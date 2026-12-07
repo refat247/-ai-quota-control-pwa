@@ -1,10 +1,11 @@
 'use strict';
-// Builds dist-ocr/ for a SEPARATE, expiring Firebase Preview channel. It never touches dist/ or the production
-// 5-file allowlist (scripts/build-hosting.cjs). Pinned engine packages must be installed first:
+// Builds dist-ocr/ for Firebase Preview or Production. It never touches the manual dist/ bundle.
+// Pinned engine packages must be installed first:
 //   npm install --no-save tesseract.js@6.0.1 tesseract.js-core@6.0.0 @tesseract.js-data/eng@1.0.0
 // (or point OCR_MODULES_DIR at a node_modules folder that has them).
 const fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto');
 const root=path.resolve(__dirname,'..'),out=path.join(root,'dist-ocr');
+const production=process.argv.includes('--production');
 const mods=process.env.OCR_MODULES_DIR?path.resolve(process.env.OCR_MODULES_DIR):path.join(root,'node_modules');
 const pins={'tesseract.js':'6.0.1','tesseract.js-core':'6.0.0','@tesseract.js-data/eng':'1.0.0'};
 for(const [name,ver] of Object.entries(pins)){
@@ -60,7 +61,8 @@ asset('sw.js',Buffer.from(swTemplate.replace('__OCR_CACHE_REVISION__',cacheRevis
 const files=[];(function walk(d){for(const e of fs.readdirSync(d,{withFileTypes:true})){const p=path.join(d,e.name);if(e.isDirectory())walk(p);else if(p!==path.join(out,'OCR-MANIFEST.json'))files.push(p)}})(out);
 if(files.length!==expected.size||files.some(f=>!expected.has(path.relative(out,f).split(path.sep).join('/'))))throw Error('Unexpected candidate asset; use a clean isolated build output.');
 for(const f of files.sort()){const b=fs.readFileSync(f);manifest.push({file:path.relative(out,f).split(path.sep).join('/'),bytes:b.length,sha256:sha(b)})}
-fs.writeFileSync(path.join(out,'OCR-MANIFEST.json'),JSON.stringify({purpose:'OCR Preview test build; not production',engine:pins,files:manifest},null,1));
+const purpose=production?'OCR Production Hosting build':'OCR Preview test build; not production';
+fs.writeFileSync(path.join(out,'OCR-MANIFEST.json'),JSON.stringify({purpose,engine:pins,files:manifest},null,1));
 const bad=files.filter(f=>/private|backup|\.json$/i.test(path.basename(f))&&!/manifest\.webmanifest$/.test(f)&&!/OCR-MANIFEST\.json$/.test(f));
 if(bad.length)throw new Error('Unexpected data-like file: '+bad.join(','));
 console.log(manifest.map(m=>`${m.file}: ${m.bytes} bytes sha256 ${m.sha256.slice(0,12)}…`).join('\n'));

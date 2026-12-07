@@ -52,6 +52,10 @@ for (const key of ['site', 'target', 'predeploy', 'postdeploy', 'rewrites', 'red
 
 assert.deepEqual(listFiles(site).sort(), [...expected, 'OCR-MANIFEST.json'].sort());
 const manifest = JSON.parse(fs.readFileSync(path.join(site, 'OCR-MANIFEST.json'), 'utf8'));
+const purpose = process.argv.includes('--production')
+  ? 'OCR Production Hosting build'
+  : 'OCR Preview test build; not production';
+assert.equal(manifest.purpose, purpose, 'Unexpected manifest purpose for this release lane');
 assert.deepEqual(manifest.files.map(file => file.file).sort(), expected);
 for (const entry of manifest.files) {
   const content = fs.readFileSync(path.join(site, entry.file));

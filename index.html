@@ -781,9 +781,30 @@ function exportFile(name,contents,type){
  try{anchor.click();} finally {anchor.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);}
 }
 function exportJSON(){exportFile('AI_Quota_Backup_'+new Date().toISOString().replace(/[:.]/g,'-')+'.json',JSON.stringify(data,null,2),'application/json')}
+function importDateError(dataset){
+ const dateFields=[
+  [dataset.subs,'Plans',[['cancelDate','Cancellation date'],['endDate','End date']]],
+  [dataset.quotas,'Quotas',[['nextReset','Next reset']]],
+  [dataset.milestones,'Dates',[['date','Date']]]
+ ];
+ for(const [rows,section,fields] of dateFields){
+  for(const [index,row] of rows.entries()){
+   for(const [key,label] of fields){
+    const value=row[key];
+    if(value==null)continue;
+    if(typeof value!=='string'||(value.trim()&&!parseBD(value))){
+     return `${section}, row ${index+1} — ${label}. Use YYYY-MM-DD or YYYY-MM-DD HH:MM (Asia/Dhaka), or leave it blank.`;
+    }
+   }
+  }
+ }
+ return '';
+}
 function importDataset(x){
  if(sharedGitHubOrigin){alert('PRIVATE IMPORT HOLD: Use a dedicated Firebase Hosting hostname, not this shared GitHub Pages URL.');return false;}
  if(!validDataset(x)){alert('Invalid JSON dataset. Check that all quotas reference subscriptions, there are no duplicate IDs, and Grok has no 5-hour entries.');return false;}
+ const dateError=importDateError(x);
+ if(dateError){alert('Import stopped. '+dateError);return false;}
  if(!confirm('Import replaces all currently saved entries. Export your existing JSON backup first if you need it. Proceed?'))return false;
  if(!commit(copy(x))){alert('Import not saved. Your prior browser records remain unchanged.');return false;}
  alert('Import saved. Reopen the same HTTPS address to verify persistence.');return true;
