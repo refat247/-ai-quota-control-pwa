@@ -31,20 +31,21 @@ const sha=b=>crypto.createHash('sha256').update(b).digest('hex');
 const manifest=[],expected=new Set();
 // Preserve the tested Hosting bytes even when CI checks out source with LF line endings.
 const previewText=name=>fs.readFileSync(path.join(root,name),'utf8').replace(/\r?\n/g,'\r\n');
+const ocrText=name=>fs.readFileSync(path.join(root,'ocr-preview',name),'utf8').replace(/\r\n/g,'\n');
 let html=previewText('index.html');
 const once=(a,b)=>{if(html.split(a).length!==2)throw new Error('Expected exactly one: '+a.slice(0,40));html=html.replace(a,()=>b)};
 const csp="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' data: blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'";
 once('<meta charset="utf-8"/>','<meta charset="utf-8"/><meta http-equiv="Content-Security-Policy" content="'+csp+'"/>');
-once('<title>AI Quota Control · Mobile PWA v3.3.1</title>','<title>AI Quota Control · OCR Candidate</title><link rel="stylesheet" href="ocr/ocr-review.css"/>');
+once('<title>AI Quota Control · Mobile PWA v3.3.1</title>','<title>AI Quota Control'+(production?'':' · OCR Candidate')+'</title><link rel="stylesheet" href="ocr/ocr-review.css"/>');
 once('<div id="usagePanel">${usagePanelHTML()}</div>','<div data-ocr-entry></div><div id="usagePanel">${usagePanelHTML()}</div>');
-once('render();setInterval(refreshLive,30000);',fs.readFileSync(path.join(root,'ocr-preview','ocr-bridge.js'),'utf8')+'\nrender();setInterval(refreshLive,30000);');
+once('render();setInterval(refreshLive,30000);',ocrText('ocr-bridge.js')+'\nrender();setInterval(refreshLive,30000);');
 once("if('serviceWorker' in navigator && location.protocol==='https:')","if('serviceWorker' in navigator && (location.protocol==='https:' || (location.protocol==='http:'&&location.hostname==='127.0.0.1')))");
 once('</body>','<script src="ocr/ocr-evidence.js"></script><script src="ocr/ocr-ui.js"></script></body>');
 const asset=(name,bytes)=>{put(name,bytes);expected.add(name)};
 asset('index.html',Buffer.from(html));
 for(const n of shell.filter(name=>name!=='sw.js'))asset(n,n==='manifest.webmanifest'?Buffer.from(previewText(n)):fs.readFileSync(path.join(root,n)));
 const app=['ocr-ui.js','ocr-evidence.js','ocr-review.css'];
-for(const name of app)asset('ocr/'+name,fs.readFileSync(path.join(root,'ocr-preview',name)));
+for(const name of app)asset('ocr/'+name,Buffer.from(ocrText(name)));
 const cached=['./',...shell.filter(name=>name!=='sw.js').map(name=>'./'+name),...app.map(name=>'./ocr/'+name),
  ...engine.filter(([,dst,opt])=>!opt).map(([,dst])=>'./'+dst)];
 for(const [src,dst,opt] of engine){
@@ -52,7 +53,8 @@ for(const [src,dst,opt] of engine){
  if(!fs.existsSync(f)){if(opt)continue;throw new Error('Missing engine file '+src)}
  asset(dst,fs.readFileSync(f));
 }
-const swTemplate=fs.readFileSync(path.join(root,'ocr-preview','ocr-sw.js'),'utf8')
+const swTemplate=ocrText('ocr-sw.js')
+ .replace('__OCR_CACHE_CHANNEL__',production?'live':'candidate')
  .replace('/* CACHED_ASSETS */[]',JSON.stringify(cached));
 const cacheInputs=cached.map(name=>name==='./'?'index.html':name.slice(2))
  .map(name=>[name,sha(fs.readFileSync(path.join(out,name)))]);

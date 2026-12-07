@@ -50,5 +50,13 @@ function apply({plan,updates,grants,cancellation}){
  revision=rawState();
  return {unchanged:false};
 }
-window.quotaOcrReview={choices,apply};
+function openOverlay(dialog){
+ if(overlayMode)return false;
+ dialog.showModal();
+ history.pushState({quotaOverlay:'ocr'},'',location.href);
+ overlayMode='ocr';
+ return true;
+}
+function closeOverlay(){if(overlayMode==='ocr')releaseOverlay();}
+window.quotaOcrReview={choices,apply,openOverlay,closeOverlay};
 })();

@@ -64,6 +64,8 @@ for (const entry of manifest.files) {
 }
 assert.match(fs.readFileSync(path.join(site, 'index.html'), 'utf8'), /data-ocr-entry/);
 const worker = fs.readFileSync(path.join(site, 'sw.js'), 'utf8');
-assert.match(worker, /ai-quota-shell-ocr-candidate-/);
+assert.match(worker, process.argv.includes('--production')
+  ? /const CACHE_PREFIX='ai-quota-shell-ocr-live-';/
+  : /const CACHE_PREFIX='ai-quota-shell-ocr-candidate-';/);
 assert.match(worker, /CACHE_PREFIX\+'[a-f0-9]{24}'/);
 console.log('PASS: exact OCR Hosting allowlist and manifest hashes');

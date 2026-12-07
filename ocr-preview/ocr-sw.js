@@ -1,4 +1,5 @@
-const CACHE_PREFIX='ai-quota-shell-ocr-candidate-';
+const LEGACY_PREFIX='ai-quota-shell-ocr-candidate-';
+const CACHE_PREFIX='ai-quota-shell-ocr-__OCR_CACHE_CHANNEL__-';
 const CACHE=CACHE_PREFIX+'__OCR_CACHE_REVISION__';
 const FILES=/* CACHED_ASSETS */[];
 const scope=self.registration.scope;
@@ -9,7 +10,7 @@ self.addEventListener('install',event=>{
 });
 self.addEventListener('activate',event=>{
  event.waitUntil(caches.keys().then(keys=>Promise.all(
-  keys.filter(key=>key.startsWith(CACHE_PREFIX)&&key!==CACHE).map(key=>caches.delete(key))
+  keys.filter(key=>key!==CACHE&&(key.startsWith(CACHE_PREFIX)||key.startsWith(LEGACY_PREFIX))).map(key=>caches.delete(key))
  )).then(()=>self.clients.claim()));
 });
 self.addEventListener('fetch',event=>{

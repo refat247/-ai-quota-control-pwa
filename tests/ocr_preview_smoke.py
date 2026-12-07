@@ -77,7 +77,13 @@ def exercise(browser, origin):
     picker.set_input_files({"name": "invalid.png", "mimeType": "image/png", "buffer": b"invalid"})
     expect(page.locator("#ocr-status")).to_contain_text("OCR could not complete")
     assert page.evaluate("(key) => localStorage.getItem(key)", STORE) == before
+    page.go_back()
+    expect(page.locator("#ocr-review")).not_to_be_visible()
+    assert page.url == origin
+    expect(page.get_by_role("button", name="Scan screenshot", exact=True)).to_be_focused()
+    assert page.evaluate("(key) => localStorage.getItem(key)", STORE) == before
 
+    page.get_by_role("button", name="Scan screenshot", exact=True).click()
     picker.set_input_files({"name": "synthetic.png", "mimeType": "image/png", "buffer": image})
     expect(page.locator("#ocr-status")).to_contain_text("Read complete", timeout=75000)
     expect(page.locator("#ocr-save")).to_be_disabled()
@@ -90,6 +96,9 @@ def exercise(browser, origin):
     page.locator("#ocr-confirm").check()
     page.get_by_role("button", name="Confirm & save").click()
     expect(page.locator("#ocr-status")).to_have_text("Saved and verified in this browser.")
+    for target in ("#ocr-status", "#ocr-close"):
+        expect(page.locator(target)).to_be_in_viewport(ratio=1)
+    expect(page.locator("#ocr-status")).to_be_focused()
 
     saved = page.evaluate("(key) => localStorage.getItem(key)", STORE)
     dataset = json.loads(saved)
