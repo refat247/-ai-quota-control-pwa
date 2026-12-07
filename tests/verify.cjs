@@ -117,12 +117,37 @@ for(const phrase of ['function rankedQuotas(', 'function compactQuotaCard(', 'da
 {
  const fs2=require('fs'),as=require('assert');
  const idx=fs2.readFileSync('index.html','utf8'),bld=fs2.readFileSync('scripts/build-ocr-preview.cjs','utf8'),ui=fs2.readFileSync('ocr-preview/ocr-ui.js','utf8'),host=fs2.readFileSync('scripts/build-hosting.cjs','utf8');
- as.ok(idx.includes('data-ocr-slot')&&idx.includes('data-usage-verify'),'index.html OCR slot and verify tick present');
+ as.ok(idx.includes('data-usage-verify'),'manual review flow preserved');
  as.ok(!/tesseract|__quotaUsageParser/i.test(idx),'production index.html must not contain OCR engine or preview hooks');
  as.ok(!/ocr/i.test(host.replace(/data-ocr-slot/g,'')),'production hosting build must not mention OCR');
- as.ok(bld.includes('__quotaUsageParser')&&bld.includes('Content-Security-Policy'),'preview build injects parser hook and CSP');
+ as.ok(bld.includes('ocr/ocr-evidence.js')&&bld.includes("'ocr-bridge.js'")&&bld.includes('data-ocr-entry')&&bld.includes('Content-Security-Policy'),'candidate-only OCR bundle and CSP');
  as.ok(!/fetch\(|XMLHttpRequest|sendBeacon|WebSocket|localStorage/.test(ui),'ocr-ui.js has no network/storage primitives');
  console.log('PASS: OCR preview boundary (production untouched, no storage/network in ocr-ui.js)');
+}
+
+{
+ const fs=require('fs'),as=require('assert'),window={};
+ new Function('window',fs.readFileSync('ocr-preview/ocr-evidence.js','utf8'))(window);
+ const {combine,knownReset}=window.quotaOcrEvidence;
+ const clear='Current usage 9% used\nResets Wednesday, 9 Dec at 21:32\nWeekly limit 3% used';
+ as.deepEqual(combine([clear,clear,'Current usage 77% used']).rows.map(r=>r.remaining),[91,97]);
+ const ambiguous='Weekly SuperGrok Limit\n0% of total\nResets Wed, 9 Dec, 9:32 pm';
+ as.equal(combine([ambiguous,ambiguous,ambiguous]).rows[0].remaining,null);
+ as.equal(combine([ambiguous,ambiguous,ambiguous]).rows[0].reset,'');
+ as.equal(knownReset('Resets 9 Dec 2026 21:32 GMT+6'),'2026-12-09T21:32');
+ as.equal(knownReset('Resets 9 Dec 2026 21:32 GMT-6'),'');
+ as.equal(knownReset('Resets 9 Dec 2026 21:32 GMT+6:30'),'');
+ as.equal(knownReset('Resets 9 Dec 2026 21:32 UTC+06:30 (Asia/Dhaka)'),'');
+ as.equal(knownReset('Resets 9 Dec 2026 UTC+06:00 at 9:32 pm'),'2026-12-09T21:32');
+ as.equal(knownReset('Resets 9 Dec 2026 UTC+06:00'),'');
+ as.equal(knownReset('Resets in 4 hours'),'');
+ const grants='Full reset · 3\nAll expire 16 Dec';
+ as.equal(combine([grants,grants,grants]).grants.length,3);
+ const uncounted=grants+'\nFull reset\nAll expire 20 Dec\nAll expire 21 Dec';
+ as.deepEqual(combine([uncounted,uncounted,uncounted]).grants.map(g=>g.partial),['12-16','12-16','12-16']);
+ const end='ChatGPT Plus Subscription\nCancels Dec 10\nYour subscription will end on December 10, 2026.';
+ as.equal(combine([end,end,end]).cancellation.date,'2026-12-10');
+ console.log('PASS: OCR evidence requires agreeing passes, explicit balance direction, and scoped time evidence');
 }
 
 {
@@ -152,7 +177,7 @@ for(const phrase of ['function rankedQuotas(', 'function compactQuotaCard(', 'da
  as.equal(a4.detected,'antigravity');as.deepEqual(a4.rows.map(r=>[r.label,r.used]),[['Gemini Models · Weekly limit',70],['Gemini Models · 5h limit',79],['Claude and GPT models · Weekly limit',14],['Claude and GPT models · 5h limit',0]]);
  as.equal(a4.rows[0].reset,'2026-11-28 19:47');
  let k=pu4('Usage\nWeekly SuperGrok Limit\n4% of total Resets Wed, 25 Nov,\n9:32 pm\nGrok Build 4% of total\nWeekly Grok Bot Limit\n54% used Resets Thu, 26 Nov, 1:16am\n',N4);
- as.equal(k.detected,'grok');as.equal(k.rows.length,2);as.equal(k.rows[0].used,4);as.ok(/of total/.test(k.rows[0].unitNote));as.equal(k.rows[0].reset,'2026-11-25 21:32');as.equal(k.rows[1].reset,'2026-11-26 01:16');
+ as.equal(k.detected,'grok');as.equal(k.rows.length,1);as.equal(k.rows[0].used,54);as.equal(k.rows[0].reset,'2026-11-26 01:16');
  // Unknown window must never auto-match one pool silently when several exist; unit-less "of" lines stay rejected.
  const subs=[{id:'s1',provider:'Google Gemini'}],qs=[{id:'a',subId:'s1',window:'5h',model:'x'},{id:'b',subId:'s1',window:'weekly',model:'y'}];
  as.equal(mu4([{id:0,window:'unknown',hint:''}],'gemini',subs,qs)[0].status,'ambiguous');

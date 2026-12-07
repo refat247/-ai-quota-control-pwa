@@ -829,9 +829,8 @@ function upPercent(line){
  const value=Number(m[1]),after=line.slice(m.index+m[0].length),before=line.slice(0,m.index);
  let u=after.match(/^\s*(?:of (?:your |the )?(?:limit|quota|allowance|plan)\s*)?(used|consumed|left|remaining|available)\b/i);
  if(!u)u=before.match(/\b(used|consumed|left|remaining|available)\s*[:=-]?\s*$/i);
- let unit=u?(/used|consumed/i.test(u[1])?'used':'left'):null,inferred=false;
- if(!u&&/^\s*of\s+total\b/i.test(after)){unit='used';inferred=true;}
- return {value,unit,text:m[0],inferred};
+ let unit=u?(/used|consumed/i.test(u[1])?'used':'left'):null;
+ return {value,unit,text:m[0]};
 }
 function upParseReset(txt,nowBD){
  let t=String(txt||'').trim();while(t.endsWith(')')&&(t.match(/\)/g)||[]).length>(t.match(/\(/g)||[]).length)t=t.slice(0,-1).trim();if(!t)return {iso:null,note:''};
@@ -906,7 +905,7 @@ function parseUsageText(text,nowBD,providerHint){
   if(r.timeOnly&&c.window==='weekly')r={iso:null,note:'Weekly reset shows a time but no date, so it was not applied.'};
   if(r.iso&&r.iso.length===10&&!r.note)r.note='Reset shows only a date; the time was not read.';
   if(r.timeOnly&&c.window==='unknown')r={iso:null,note:'This limit has no stated window and its reset shows no date, so the reset was not applied.'};
-  rows.push({id:rows.length,window:c.window,label:name,hint:hint?hint.toLowerCase():'',used,shown:c.pct.text+' '+(c.pct.unit==='used'?'used':'left'),reset:r.iso,resetNote:r.note,resetText:c.resetText||'',unitNote:c.pct.inferred?'"% of total" was read as used.':''});
+  rows.push({id:rows.length,window:c.window,label:name,hint:hint?hint.toLowerCase():'',used,shown:c.pct.text+' '+(c.pct.unit==='used'?'used':'left'),reset:r.iso,resetNote:r.note,resetText:c.resetText||''});
  });
  const resets=upParseResets(text,nowBD);
  if(!rows.length&&!resets.items.length)return {ok:false,error:'No usage lines recognised. Paste the full output of Claude Code /usage or Codex /status. Nothing was changed.',skipped};
