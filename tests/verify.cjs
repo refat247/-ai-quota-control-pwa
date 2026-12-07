@@ -136,9 +136,15 @@ for(const phrase of ['function rankedQuotas(', 'function compactQuotaCard(', 'da
  as.equal(combine([ambiguous,ambiguous,ambiguous]).rows[0].reset,'');
  as.equal(knownReset('Resets 9 Dec 2026 21:32 GMT+6'),'2026-12-09T21:32');
  as.equal(knownReset('Resets 9 Dec 2026 21:32 GMT-6'),'');
+ as.equal(knownReset('Resets 9 Dec 2026 21:32 GMT+6:30'),'');
+ as.equal(knownReset('Resets 9 Dec 2026 21:32 UTC+06:30 (Asia/Dhaka)'),'');
+ as.equal(knownReset('Resets 9 Dec 2026 UTC+06:00 at 9:32 pm'),'2026-12-09T21:32');
+ as.equal(knownReset('Resets 9 Dec 2026 UTC+06:00'),'');
  as.equal(knownReset('Resets in 4 hours'),'');
  const grants='Full reset · 3\nAll expire 16 Dec';
  as.equal(combine([grants,grants,grants]).grants.length,3);
+ const uncounted=grants+'\nFull reset\nAll expire 20 Dec\nAll expire 21 Dec';
+ as.deepEqual(combine([uncounted,uncounted,uncounted]).grants.map(g=>g.partial),['12-16','12-16','12-16']);
  const end='ChatGPT Plus Subscription\nCancels Dec 10\nYour subscription will end on December 10, 2026.';
  as.equal(combine([end,end,end]).cancellation.date,'2026-12-10');
  console.log('PASS: OCR evidence requires agreeing passes, explicit balance direction, and scoped time evidence');

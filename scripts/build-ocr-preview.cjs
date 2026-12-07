@@ -46,14 +46,17 @@ const app=['ocr-ui.js','ocr-evidence.js','ocr-review.css'];
 for(const name of app)asset('ocr/'+name,fs.readFileSync(path.join(root,'ocr-preview',name)));
 const cached=['./',...shell.filter(name=>name!=='sw.js').map(name=>'./'+name),...app.map(name=>'./ocr/'+name),
  ...engine.filter(([,dst,opt])=>!opt).map(([,dst])=>'./'+dst)];
-const sw=fs.readFileSync(path.join(root,'ocr-preview','ocr-sw.js'),'utf8')
- .replace('/* CACHED_ASSETS */[]',JSON.stringify(cached));
-asset('sw.js',Buffer.from(sw));
 for(const [src,dst,opt] of engine){
  const f=path.join(mods,src);
  if(!fs.existsSync(f)){if(opt)continue;throw new Error('Missing engine file '+src)}
  asset(dst,fs.readFileSync(f));
 }
+const swTemplate=fs.readFileSync(path.join(root,'ocr-preview','ocr-sw.js'),'utf8')
+ .replace('/* CACHED_ASSETS */[]',JSON.stringify(cached));
+const cacheInputs=cached.map(name=>name==='./'?'index.html':name.slice(2))
+ .map(name=>[name,sha(fs.readFileSync(path.join(out,name)))]);
+const cacheRevision=sha(Buffer.from(JSON.stringify([swTemplate,cacheInputs]))).slice(0,24);
+asset('sw.js',Buffer.from(swTemplate.replace('__OCR_CACHE_REVISION__',cacheRevision)));
 const files=[];(function walk(d){for(const e of fs.readdirSync(d,{withFileTypes:true})){const p=path.join(d,e.name);if(e.isDirectory())walk(p);else if(p!==path.join(out,'OCR-MANIFEST.json'))files.push(p)}})(out);
 if(files.length!==expected.size||files.some(f=>!expected.has(path.relative(out,f).split(path.sep).join('/'))))throw Error('Unexpected candidate asset; use a clean isolated build output.');
 for(const f of files.sort()){const b=fs.readFileSync(f);manifest.push({file:path.relative(out,f).split(path.sep).join('/'),bytes:b.length,sha256:sha(b)})}

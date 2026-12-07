@@ -59,5 +59,7 @@ for (const entry of manifest.files) {
   assert.equal(crypto.createHash('sha256').update(content).digest('hex'), entry.sha256, entry.file);
 }
 assert.match(fs.readFileSync(path.join(site, 'index.html'), 'utf8'), /data-ocr-entry/);
-assert.match(fs.readFileSync(path.join(site, 'sw.js'), 'utf8'), /ai-quota-shell-ocr-candidate-v1/);
+const worker = fs.readFileSync(path.join(site, 'sw.js'), 'utf8');
+assert.match(worker, /ai-quota-shell-ocr-candidate-/);
+assert.match(worker, /CACHE_PREFIX\+'[a-f0-9]{24}'/);
 console.log('PASS: exact OCR Hosting allowlist and manifest hashes');

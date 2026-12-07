@@ -21,8 +21,12 @@ function dateEvidence(text){
 
 function knownReset(text){
  const date=dateEvidence(text);
- if(!date?.year||!/\b(?:Asia\/Dhaka|(?:UTC|GMT)\s*\+0?6(?::?00)?)(?!\d)/i.test(text))return '';
- const clock=text.match(/\b(\d{1,2}):(\d{2})(?:\s*([ap])\.?m\.?)?\b/i);
+ const offsetPattern=/\b(?:UTC|GMT)\s*[+-]\s*\d+(?:(?:[:.]\d+)+)?/gi;
+ const offsets=text.match(offsetPattern)||[];
+ const dhakaOffset=/^(?:UTC|GMT)\s*\+\s*0?6(?::?00)?$/i;
+ if(!date?.year||offsets.some(offset=>!dhakaOffset.test(offset))||
+    (!offsets.length&&!/\bAsia\/Dhaka\b/i.test(text)))return '';
+ const clock=text.replace(offsetPattern,' ').match(/\b(\d{1,2}):(\d{2})(?:\s*([ap])\.?m\.?)?\b/i);
  if(!clock)return '';
  let hour=Number(clock[1]);const mins=Number(clock[2]);
  if(mins>59||hour>23||(clock[3]&&(hour<1||hour>12)))return '';
@@ -76,11 +80,11 @@ function parse(text){
   if(/\bfull\s+reset\b/i.test(line)){
    grantPending=true;
    const count=line.match(/\bfull\s+reset\b\s*[·•:x×-]?\s*(\d{1,2})\b/i);
-   if(count&&+count[1]>0&&+count[1]<=12)grantCount=+count[1];
+   grantCount=count&&+count[1]>0&&+count[1]<=12?+count[1]:null;
   }
-  if(/\ball\s+expire\b/i.test(line)&&grantCount){
+  if(grantPending&&/\ball\s+expires?\b/i.test(line)){
    const date=dateEvidence(line);
-   if(date)for(let i=0;i<grantCount;i++)grants.push(date);
+   if(date&&grantCount)for(let i=0;i<grantCount;i++)grants.push(date);
    grantPending=false;
   }else if(grantPending&&/\bexpires?\b/i.test(line)){
    const date=dateEvidence(line);
