@@ -1,0 +1,16 @@
+[data-ocr-entry] { margin: 0 0 10px; }
+#ocr-review { width: min(94vw, 46rem); max-height: 92vh; overflow: auto; overscroll-behavior: contain; color: var(--text, #212936); background: var(--panel, #fff); border: 1px solid #64748b; border-radius: 16px; padding: 16px; }
+#ocr-review::backdrop { background: rgb(10 18 31 / 60%); }
+#ocr-review [hidden] { display: none !important; }
+#ocr-review .ocr-top { display: flex; align-items: center; flex-wrap: wrap; justify-content: space-between; gap: 10px; }
+#ocr-review h2, #ocr-review h3 { margin: 0 0 8px; color: #172033; }
+#ocr-review h3 { margin-top: 15px; }
+#ocr-review label { display: grid; gap: 4px; margin: 8px 0; color: #172033; }
+#ocr-review input, #ocr-review select { width: 100%; min-width: 0; min-height: 42px; }
+#ocr-review #ocr-image { display: block; width: 100%; max-height: 52vh; object-fit: contain; }
+#ocr-review #ocr-status { min-height: 1.4em; margin: 8px 0; color: #172033; }
+#ocr-review .ocr-field-row { margin: 8px 0; padding: 9px; border: 1px solid #9aa8bb; border-radius: 8px; overflow-wrap: anywhere; }
+#ocr-review #ocr-text-wrap { margin-top: 12px; }
+#ocr-review #ocr-text { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 36vh; overflow: auto; }
+#ocr-review .ocr-check { display: flex; align-items: center; }
+#ocr-review .ocr-check input { width: 22px; min-height: 22px; margin: 10px 4px; flex-shrink: 0; }

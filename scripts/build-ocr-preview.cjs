@@ -24,27 +24,38 @@ const engine=[
  ['tesseract.js-core/LICENSE','ocr/LICENSES/tesseract.js-core-LICENSE','optional'],
  ['@tesseract.js-data/eng/README.md','ocr/LICENSES/tesseract.js-data-eng-README.md','optional']
 ];
-if(fs.existsSync(out))fs.rmSync(out,{recursive:true,force:true});
 fs.mkdirSync(out,{recursive:true});
 const put=(dst,buf)=>{const f=path.join(out,dst);fs.mkdirSync(path.dirname(f),{recursive:true});fs.writeFileSync(f,buf)};
 const sha=b=>crypto.createHash('sha256').update(b).digest('hex');
-const manifest=[];
-let html=fs.readFileSync(path.join(root,'index.html'),'utf8');
+const manifest=[],expected=new Set();
+// Preserve the tested Hosting bytes even when CI checks out source with LF line endings.
+const previewText=name=>fs.readFileSync(path.join(root,name),'utf8').replace(/\r?\n/g,'\r\n');
+let html=previewText('index.html');
 const once=(a,b)=>{if(html.split(a).length!==2)throw new Error('Expected exactly one: '+a.slice(0,40));html=html.replace(a,()=>b)};
 const csp="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' data: blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'";
 once('<meta charset="utf-8"/>','<meta charset="utf-8"/><meta http-equiv="Content-Security-Policy" content="'+csp+'"/>');
-once('/*USAGE-PARSER-END*/','/*USAGE-PARSER-END*/\nwindow.__quotaUsageParser={parseUsageText};');
-once('<title>AI Quota Control · Mobile PWA v3.3.1</title>','<title>OCR PREVIEW · AI Quota Control</title>');
-once('</body>','<script src="ocr/ocr-ui.js"></script></body>');
-put('index.html',Buffer.from(html));
-for(const n of shell)put(n,fs.readFileSync(path.join(root,n)));
-put('ocr/ocr-ui.js',fs.readFileSync(path.join(root,'ocr-preview','ocr-ui.js')));
+once('<title>AI Quota Control · Mobile PWA v3.3.1</title>','<title>AI Quota Control · OCR Candidate</title><link rel="stylesheet" href="ocr/ocr-review.css"/>');
+once('<div id="usagePanel">${usagePanelHTML()}</div>','<div data-ocr-entry></div><div id="usagePanel">${usagePanelHTML()}</div>');
+once('render();setInterval(refreshLive,30000);',fs.readFileSync(path.join(root,'ocr-preview','ocr-bridge.js'),'utf8')+'\nrender();setInterval(refreshLive,30000);');
+once("if('serviceWorker' in navigator && location.protocol==='https:')","if('serviceWorker' in navigator && (location.protocol==='https:' || (location.protocol==='http:'&&location.hostname==='127.0.0.1')))");
+once('</body>','<script src="ocr/ocr-evidence.js"></script><script src="ocr/ocr-ui.js"></script></body>');
+const asset=(name,bytes)=>{put(name,bytes);expected.add(name)};
+asset('index.html',Buffer.from(html));
+for(const n of shell.filter(name=>name!=='sw.js'))asset(n,n==='manifest.webmanifest'?Buffer.from(previewText(n)):fs.readFileSync(path.join(root,n)));
+const app=['ocr-ui.js','ocr-evidence.js','ocr-review.css'];
+for(const name of app)asset('ocr/'+name,fs.readFileSync(path.join(root,'ocr-preview',name)));
+const cached=['./',...shell.filter(name=>name!=='sw.js').map(name=>'./'+name),...app.map(name=>'./ocr/'+name),
+ ...engine.filter(([,dst,opt])=>!opt).map(([,dst])=>'./'+dst)];
+const sw=fs.readFileSync(path.join(root,'ocr-preview','ocr-sw.js'),'utf8')
+ .replace('/* CACHED_ASSETS */[]',JSON.stringify(cached));
+asset('sw.js',Buffer.from(sw));
 for(const [src,dst,opt] of engine){
  const f=path.join(mods,src);
  if(!fs.existsSync(f)){if(opt)continue;throw new Error('Missing engine file '+src)}
- put(dst,fs.readFileSync(f));
+ asset(dst,fs.readFileSync(f));
 }
-const files=[];(function walk(d){for(const e of fs.readdirSync(d,{withFileTypes:true})){const p=path.join(d,e.name);e.isDirectory()?walk(p):files.push(p)}})(out);
+const files=[];(function walk(d){for(const e of fs.readdirSync(d,{withFileTypes:true})){const p=path.join(d,e.name);if(e.isDirectory())walk(p);else if(p!==path.join(out,'OCR-MANIFEST.json'))files.push(p)}})(out);
+if(files.length!==expected.size||files.some(f=>!expected.has(path.relative(out,f).split(path.sep).join('/'))))throw Error('Unexpected candidate asset; use a clean isolated build output.');
 for(const f of files.sort()){const b=fs.readFileSync(f);manifest.push({file:path.relative(out,f).split(path.sep).join('/'),bytes:b.length,sha256:sha(b)})}
 fs.writeFileSync(path.join(out,'OCR-MANIFEST.json'),JSON.stringify({purpose:'OCR Preview test build; not production',engine:pins,files:manifest},null,1));
 const bad=files.filter(f=>/private|backup|\.json$/i.test(path.basename(f))&&!/manifest\.webmanifest$/.test(f)&&!/OCR-MANIFEST\.json$/.test(f));
