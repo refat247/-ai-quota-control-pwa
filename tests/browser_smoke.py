@@ -89,6 +89,10 @@ def main():
             assert 'primary' not in (page.locator('[data-action="import"]').get_attribute('class') or ''), 'replace-all Import must not be primary'
             if width==390:
                 data=fixture()
+                data['subs'][0].update(cancelDate='2026-12-07', endDate='2026-12-31T20:49')
+                data['quotas'][0]['nextReset']='2026-12-08 02:03'
+                data['quotas'][1]['nextReset']=None
+                data['milestones'][0]['date']='2028-02-29'
                 page.locator('#pasteJSON').fill(json.dumps(data))
                 page.locator('button[data-action="pasteImport"]').click()
                 assert page.locator('#pasteJSON').input_value()=='', 'paste not cleared'
@@ -98,8 +102,29 @@ def main():
                 assert page.evaluate('localStorage.getItem("'+STORE+'")') is not None, 'file import failed'
                 stored=json.loads(page.evaluate('localStorage.getItem("'+STORE+'")'))
                 assert [len(stored[k]) for k in ('subs','quotas','milestones')]==[6,17,6], 'import counts'
+                assert stored['subs'][0]['endDate']=='2026-12-31T20:49'
+                assert stored['quotas'][0]['nextReset']=='2026-12-08 02:03'
+                assert stored['quotas'][1]['nextReset'] is None
+                assert stored['milestones'][0]['date']=='2028-02-29'
                 # Import must reject an unsupported Grok five-hour window, even via paste.
                 before_bad=page.evaluate('localStorage.getItem("'+STORE+'")')
+                for table, field, value in (
+                    ('subs','cancelDate','not-a-date'),
+                    ('subs','endDate','2026-02-29'),
+                    ('quotas','nextReset','2026-12-07 24:01'),
+                    ('milestones','date',20261207),
+                ):
+                    bad=fixture()
+                    bad[table][0][field]=value
+                    invalid_json=json.dumps(bad)
+                    page.locator('#pasteJSON').fill(invalid_json)
+                    page.locator('[data-action="pasteImport"]').click()
+                    assert page.evaluate('localStorage.getItem("'+STORE+'")')==before_bad, f'paste accepted {field}'
+                    page.locator('#filePicker').set_input_files(
+                        {'name':'invalid-date.json','mimeType':'application/json','buffer':invalid_json.encode()})
+                    page.wait_for_function("document.querySelector('#filePicker').value === ''")
+                    assert page.evaluate('localStorage.getItem("'+STORE+'")')==before_bad, f'file accepted {field}'
+                print('PASS backup dates: valid mixed formats and missing values, malformed file/paste preserves saved bytes')
                 bad=fixture();bad['quotas'][5]['window']='5h'
                 page.locator('#pasteJSON').fill(json.dumps(bad))
                 page.locator('button[data-action="pasteImport"]').click()

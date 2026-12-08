@@ -9,9 +9,10 @@ let barcode=null,catalog=null,generation=0,preview=null;
 const template=`
 <dialog id="ocr-review" aria-labelledby="ocr-heading">
  <div class="ocr-top"><h2 id="ocr-heading">Scan quota screenshot</h2><button class="btn" id="ocr-close" type="button">Close</button></div>
+ <p id="ocr-status" role="status" aria-live="polite" tabindex="-1"></p>
+ <div class="ocr-content">
  <p class="help-note">Pick an image, check the suggestions, then choose the account and quota. The image stays on this device.</p>
  <label>Screenshot <input id="ocr-file" type="file" accept="image/png,image/jpeg,image/webp"></label>
- <p id="ocr-status" role="status" aria-live="polite"></p>
  <img id="ocr-image" alt="Selected screenshot" hidden>
  <div id="ocr-fields" hidden>
   <label>Account <select id="ocr-account"></select></label>
@@ -22,6 +23,7 @@ const template=`
   <details id="ocr-text-wrap"><summary>Read text</summary><pre id="ocr-text"></pre></details>
   <label class="ocr-check"><input type="checkbox" id="ocr-confirm"> I checked these fields and the account against the screenshot.</label>
   <button class="btn primary" id="ocr-save" disabled type="button">Confirm &amp; save</button>
+ </div>
  </div>
 </dialog>`;
 
@@ -43,6 +45,8 @@ function clear(){
  $('ocr-confirm').checked=false;
  $('ocr-save').disabled=true;
  $('ocr-status').textContent='';
+ $('ocr-text-wrap').open=false;
+ $('ocr-review').querySelector('.ocr-content').scrollTop=0;
 }
 
 function mount(){
@@ -59,7 +63,7 @@ function open(){
  clear();
  try{catalog=window.quotaOcrReview.choices();}
  catch(error){catalog=null;$('ocr-status').textContent=error.message;}
- $('ocr-review').showModal();
+ if(!window.quotaOcrReview.openOverlay($('ocr-review')))return;
  $('ocr-file').disabled=!catalog;
  if(catalog)$('ocr-file').focus();
 }
@@ -126,13 +130,19 @@ function save(){
  const grants=[...$('ocr-grants').querySelectorAll('input')].map(r=>r.value).filter(Boolean);
  const cancellation=$('ocr-cancel-date').value;
  if(!updates.some(row=>row.remaining||row.reset)&&!grants.length&&!cancellation){
-  $('ocr-status').textContent='Select a quota with a confirmed value or enter a verified date.';return;
+  announceSave('Select a quota with a confirmed value or enter a verified date.');return;
  }
  try{
   const result=window.quotaOcrReview.apply({plan,updates,grants,cancellation});
   $('ocr-confirm').checked=false; updateForm();
-  $('ocr-status').textContent=result.unchanged?'These fields already match the saved record.':'Saved and verified in this browser.';
- }catch(error){$('ocr-status').textContent=error.message;}
+  announceSave(result.unchanged?'These fields already match the saved record.':'Saved and verified in this browser.');
+ }catch(error){announceSave(error.message);}
+}
+
+function announceSave(message){
+ const status=$('ocr-status');
+ status.textContent=message;
+ status.focus({preventScroll:true});
 }
 
 function loadEngine(){
@@ -209,8 +219,16 @@ async function scan(file){
 }
 
 document.body.insertAdjacentHTML('beforeend',template);
-$('ocr-close').addEventListener('click',()=>$('ocr-review').close());
-$('ocr-review').addEventListener('close',clear);
+$('ocr-close').addEventListener('click',()=>window.quotaOcrReview.closeOverlay());
+$('ocr-review').addEventListener('cancel',event=>{
+ event.preventDefault();
+ window.quotaOcrReview.closeOverlay();
+});
+$('ocr-review').addEventListener('close',()=>{
+ clear();
+ mount();
+ document.querySelector('.ocr-launch')?.focus();
+});
 $('ocr-file').addEventListener('change',e=>{if(e.target.files[0])void scan(e.target.files[0]);});
 $('ocr-account').addEventListener('change',()=>{
  $('ocr-quotas').querySelectorAll('select').forEach(poolOptions);reviewedChange();

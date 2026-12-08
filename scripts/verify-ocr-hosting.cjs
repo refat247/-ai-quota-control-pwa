@@ -52,6 +52,10 @@ for (const key of ['site', 'target', 'predeploy', 'postdeploy', 'rewrites', 'red
 
 assert.deepEqual(listFiles(site).sort(), [...expected, 'OCR-MANIFEST.json'].sort());
 const manifest = JSON.parse(fs.readFileSync(path.join(site, 'OCR-MANIFEST.json'), 'utf8'));
+const purpose = process.argv.includes('--production')
+  ? 'OCR Production Hosting build'
+  : 'OCR Preview test build; not production';
+assert.equal(manifest.purpose, purpose, 'Unexpected manifest purpose for this release lane');
 assert.deepEqual(manifest.files.map(file => file.file).sort(), expected);
 for (const entry of manifest.files) {
   const content = fs.readFileSync(path.join(site, entry.file));
@@ -60,6 +64,8 @@ for (const entry of manifest.files) {
 }
 assert.match(fs.readFileSync(path.join(site, 'index.html'), 'utf8'), /data-ocr-entry/);
 const worker = fs.readFileSync(path.join(site, 'sw.js'), 'utf8');
-assert.match(worker, /ai-quota-shell-ocr-candidate-/);
+assert.match(worker, process.argv.includes('--production')
+  ? /const CACHE_PREFIX='ai-quota-shell-ocr-live-';/
+  : /const CACHE_PREFIX='ai-quota-shell-ocr-candidate-';/);
 assert.match(worker, /CACHE_PREFIX\+'[a-f0-9]{24}'/);
 console.log('PASS: exact OCR Hosting allowlist and manifest hashes');
