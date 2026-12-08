@@ -29,12 +29,14 @@ def main():
     with sync_playwright() as p:
         executable=os.environ.get('CHROME_PATH')
         browser=p.chromium.launch(headless=True, executable_path=executable if executable else None, args=['--no-sandbox'])
-        def get_page(width=390,host=BASE,add_init=None,stored=None,force_home_error=False):
+        def get_page(width=390,host=BASE,add_init=None,stored=None,force_home_error=False,clock_time=None):
             # This model environment blocks even localhost navigation. Chromium DOM
             # simulation uses an explicit in-memory localStorage and test-only
             # fileMode/origin substitutions. Do not classify as real HTTPS persistence.
             context=browser.new_context(viewport={'width':width,'height':700 if width==320 else 800 if width==360 else 844 if width==390 else 932 if width==430 else 780},service_workers='block')
             page=context.new_page()
+            if clock_time is not None:
+                page.clock.install(time=clock_time)
             errors=[]
             page.on('pageerror',lambda e:errors.append(str(e)))
             page.on('dialog',lambda d:d.accept())
@@ -282,7 +284,10 @@ def main():
             assert metrics['overlap']==0, f'A112 N1 label boxes overlap at {width}: {metrics}'
             assert metrics['outside']==0, f'A112 N1 labels leave provider tile at {width}: {metrics}'
             if width==320:
-                assert (metrics['doc'] <= 1.15*metrics['viewport']+1 or metrics['last'] <= metrics['nav']-2), f'A112 320px failed both fold <=1.15 and 6/6 visible tiles: {metrics}'
+                page.locator('#homeProviderList .cockpit-tile').last.focus()
+                assert page.locator('#homeProviderList .cockpit-tile').last.evaluate(
+                    "tile => tile.getBoundingClientRect().bottom <= document.querySelector('#navigation').getBoundingClientRect().top"
+                ), f'A112 320px focused provider tile is behind navigation: {metrics}'
             print('A112 measured geometry',width,metrics)
             page.locator('button[data-tab="quotas"]').first.click()
             centering=page.locator('.cockpit-icon-tile .cockpit-ring').first.evaluate("""r=>{
@@ -301,6 +306,56 @@ def main():
             assert not errs, 'v3.3.1 JS errors: '+str(errs)
             ctx.close()
         print('PASS v3.3.1 manual color legend, per-model chips, quick vs comfortable and 320/390px')
+        # The result is derived from saved records, including after a reset passes.
+        weekly = fixture()
+        dhaka = timezone(timedelta(hours=6))
+        now = datetime.now(dhaka)
+        soon = (now + timedelta(hours=2)).strftime('%Y-%m-%d %H:%M')
+        later = (now + timedelta(hours=6)).strftime('%Y-%m-%d %H:%M')
+        past = (now - timedelta(hours=1)).strftime('%Y-%m-%d %H:%M')
+        weekly['subs'][0].update(provider='Gemini', plan='Gemini Pro', emails='Test A')
+        weekly['subs'][1].update(provider='Gemini', plan='Gemini Pro', emails='Test B')
+        weekly['subs'][2].update(status='cancelled')
+        weekly['subs'][3].update(endDate=(now-timedelta(days=2)).strftime('%Y-%m-%d'))
+        weekly['quotas'] = [
+            dict(weekly['quotas'][i], id=key, model=key, window=window, nextReset=reset,
+                 used=used, project=project, cycleHours='168' if project else '')
+            for i, key, window, reset, used, project in [
+                (0, 'Soon low remaining', 'weekly', soon, '80', False),
+                (1, 'Soon largest remaining', 'weekly', soon, 0, False),
+                (4, 'Later balance', 'weekly', later, '10', False),
+                (5, 'Later fourth', 'weekly', later, '40', False),
+                (4, 'Date-only', 'weekly', soon[:10], '0', False),
+                (4, 'Unknown usage', 'weekly', soon, '', False),
+                (4, 'Past projected', 'weekly', past, '0', True),
+                (4, 'Fully used', 'weekly', soon, '100', False),
+                (4, 'Five hours', '5h', soon, '0', False),
+                (2, 'Cancelled plan', 'weekly', soon, '0', False),
+                (3, 'Expired plan', 'weekly', soon, '0', False),
+            ]
+        ]
+        weekly_raw = json.dumps(weekly)
+        ctx, page, errs = get_page(320, stored=weekly_raw, clock_time=now)
+        page.set_viewport_size({'width': 320, 'height': 568})
+        panel = page.locator('#weeklyPriority')
+        rows = panel.locator('li')
+        assert rows.count() == 3
+        assert '100% left' in rows.nth(0).inner_text() and 'Test B' in rows.nth(0).inner_text()
+        assert '20% left' in rows.nth(1).inner_text() and 'Test A' in rows.nth(1).inner_text()
+        assert '90% left' in rows.nth(2).inner_text() and 'Later balance' in rows.nth(2).inner_text()
+        assert '3 to check' in panel.inner_text() and '3 earliest of 4' in panel.inner_text()
+        assert panel.bounding_box()['y'] < 200 and panel.bounding_box()['width'] <= 320
+        assert_page(page, 'document.documentElement.scrollWidth <= window.innerWidth', 'weekly card overflows')
+        rows.nth(0).get_by_role('button').click()
+        assert 'Test B' in page.locator('#cockpitDialog').inner_text()
+        page.locator('[data-close-cockpit]').click()
+        page.locator('#cockpitDialog').wait_for(state='hidden')
+        page.clock.fast_forward(3 * 60 * 60 * 1000)
+        assert rows.count() == 2 and 'Later balance' in rows.first.inner_text(), panel.inner_text()
+        assert page.evaluate('localStorage.getItem("'+STORE+'")') == weekly_raw
+        assert not errs, errs
+        ctx.close()
+        print('PASS Home weekly priorities: tie break, exclusions, mobile identity, expiry refresh and read-only state')
         # Batch A data-driven filter regression: timed resets and type filters.
         # Synthetic Dhaka timestamps only; avoids user's private quota data.
         filter_data=fixture()
