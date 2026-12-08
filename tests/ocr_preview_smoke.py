@@ -164,8 +164,12 @@ def exercise(browser, origin):
     open_quotas(page)
     assert page.evaluate("(key) => localStorage.getItem(key)", STORE) == saved
     page.get_by_role("button", name="Open detailed list · 2 models ›").click()
-    expect(page.locator(f'.quota-card[data-quota-id="{quota_id}"]')).to_contain_text("3% used")
-    expect(page.locator('.quota-card[data-quota-id="quota-b"]')).to_contain_text("80% used")
+    for pool_id, used in [(quota_id, 3), ("quota-b", 80)]:
+        card = page.locator(f'.quota-card[data-quota-id="{pool_id}"]')
+        expect(card.locator('.cockpit-ring')).to_have_attribute(
+            "aria-label", f"Synthetic weekly weekly: {used} percent used"
+        )
+        expect(card).to_contain_text(f"{100 - used}% left")
     assert all(method == "GET" and url.startswith((origin, "data:", "blob:"))
                for method, url in requests), requests
     assert not errors, errors
