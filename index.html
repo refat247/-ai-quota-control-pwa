@@ -789,6 +789,13 @@ function visualDates(){
  return `<div class="cockpit" data-dashboard="dates"><div class="page-head"><h1>Dates & deadlines</h1><p>${future.length} upcoming · ${past.length} past timestamps</p></div><div class="cockpit-title-line"><h2>What needs attention?</h2><button class="cockpit-tiny-button" data-new="milestone">+ Add date</button></div>
  <div class="cockpit-segments">${[['today','Today'],['soon','Next 3'],['week','7 days'],['all','All']].map(([k,t])=>`<button data-date-mode="${k}" class="${v===k?'selected':''}" aria-pressed="${v===k}">${t}</button>`).join('')}</div>
  <div class="cockpit-event-list">${selected.map(eventRow).join('')||'<div class="cockpit-tiles-empty">No events in this period</div>'}</div>
+ <section class="card help weekly-priority" aria-labelledby="publicResetTitle">
+ <h2 id="publicResetTitle">Public reset announcements</h2>
+ <p>Announcements only. Check your provider account for eligibility.</p>
+ <button class="btn sm" type="button" data-public-resets>Refresh announcements</button>
+ <p data-public-reset-status role="status">Refresh to check SI Resets.</p>
+ <ul data-public-reset-list></ul>
+ </section>
  <div class="cockpit-title-line"><h2>More dates</h2></div>
  <button class="cockpit-panel-action" data-open-events="all">All events · ${all.length} ›</button> <button class="cockpit-panel-action" data-open-events="past">Past · ${past.length} ›</button>
  <div style="margin-top:7px"><button class="cockpit-panel-action" data-open-milestones="true">Manage use-before targets · ${data.milestones.length} ›</button></div><p class="cockpit-subtle">Past timestamps require provider verification; no automatic refill.</p></div>`;
@@ -826,6 +833,64 @@ function homeRenderFailure(error){
   This is a display failure, not confirmation of lost data. Continue using Quotas and export a private backup before troubleshooting.</div>
   <div class="button-row"><button class="btn primary" data-tab="quotas">Open Quotas</button><button class="btn" data-tab="backup">Open Backup</button></div>`;
 }
+const publicResetProviders=new Map([['codex','Codex'],['claude','Claude Code'],['gemini','Gemini / Antigravity'],['grok','Grok']]);
+let publicResetCache=null,publicResetMessage='',publicResetLoading=false;
+const requestPublicResets=null;
+try{publicResetCache=JSON.parse(localStorage.getItem('si-public-resets-v1'));}catch(_){}
+const publicResetTime=value=>new Date(value).toLocaleString('en-GB',{timeZone:BD});
+function publicResetRows(payload){
+ if(!Array.isArray(payload?.data))throw Error('Unexpected feed format');
+ return [...publicResetProviders].flatMap(([id,provider])=>{
+  const entry=payload.data.find(row=>row?.id===id)?.latest_reset;
+  if(!entry||!Number.isFinite(Date.parse(entry.announced_at)))return [];
+  const safeText=value=>typeof value==='string'?value.slice(0,250):'';
+  let source='';
+  try{const url=new URL(entry.source?.url);if(url.protocol==='https:'&&!url.username&&!url.password)source=url.href;}catch(_){}
+  return [{provider,type:safeText(entry.reset_type),scope:safeText(entry.scope),verification:safeText(entry.verification),
+   announced:entry.announced_at,expiry:Number.isFinite(Date.parse(entry.usable_until))?entry.usable_until:'',source}];
+ });
+}
+function renderPublicResets(){
+ const list=$('[data-public-reset-list]');
+ if(!list)return;
+ const button=$('[data-public-resets]');
+ button.disabled=publicResetLoading||!requestPublicResets;
+ const cached=publicResetCache;
+ const status=cached?.fetchedAt?
+  'Last fetched '+publicResetTime(cached.fetchedAt)+' Dhaka'+(!navigator.onLine||Date.now()-cached.fetchedAt>=300000?' · cached':''):'';
+ $('[data-public-reset-status]').textContent=[publicResetMessage,status].filter(Boolean).join(' · ')||
+  (requestPublicResets?'Refresh to check SI Resets.':'Live announcements are available in the hosted app.');
+ list.replaceChildren();
+ for(const row of Array.isArray(cached?.rows)?cached.rows.filter(Boolean):[]){
+  const li=document.createElement('li');
+  li.textContent=[row.provider,row.type,row.scope,row.verification,'Announced '+publicResetTime(row.announced)+' Dhaka',
+   row.expiry?'Usable until '+publicResetTime(row.expiry)+' Dhaka':''].filter(Boolean).join(' · ');
+  if(row.source){
+   const source=document.createElement('a');
+   source.href=row.source;
+   if(source.protocol==='https:'){
+    source.textContent=' Original source';
+    source.target='_blank';source.rel='noopener noreferrer';li.append(' · ',source);
+   }
+  }
+  list.append(li);
+ }
+}
+document.addEventListener('click',async event=>{
+ if(!event.target.closest('[data-public-resets]')||publicResetLoading||!requestPublicResets)return;
+ publicResetLoading=true;publicResetMessage='Checking SI Resets…';renderPublicResets();
+ try{
+  const response=await requestPublicResets();
+  if(!response.ok)throw Error('Feed unavailable');
+  const rows=publicResetRows(await response.json());
+  publicResetCache={fetchedAt:Date.now(),rows};
+  try{localStorage.setItem('si-public-resets-v1',JSON.stringify(publicResetCache));}catch(_){}
+  publicResetMessage=rows.length?'':'No current announcements returned.';
+ }catch(_){publicResetMessage=publicResetCache?'Refresh unavailable. Showing cached announcements.':'Announcements unavailable. Try again when online.';}
+ finally{publicResetLoading=false;renderPublicResets();}
+});
+window.addEventListener('offline',renderPublicResets);
+window.addEventListener('online',renderPublicResets);
 function render(){
   const filtersOpen=tab==='overview'&&$('#cockpitFilters')?.open;
   nav();
@@ -839,6 +904,7 @@ function render(){
   document.documentElement.dataset.quotaView=tab;
    document.documentElement.dataset.quotaVnext='yes';
   $('#appview').innerHTML=view;
+  renderPublicResets();
   if(filtersOpen&&$('#cockpitFilters'))$('#cockpitFilters').open=true;
   if(tab==='quotas')renderQuotaList();
   $('#footerVersion').textContent=`v${VERSION} · single URL · local browser data`+(storageFailed?' · STORAGE WARNING':'');
