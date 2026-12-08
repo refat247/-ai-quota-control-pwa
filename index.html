@@ -880,6 +880,7 @@ document.addEventListener('click',async event=>{
  if(!event.target.closest('[data-public-resets]')||publicResetLoading||!requestPublicResets)return;
  publicResetLoading=true;publicResetMessage='Checking SI Resets…';renderPublicResets();
  try{
+  if(!navigator.onLine)throw Error('Offline');
   const response=await requestPublicResets();
   if(!response.ok)throw Error('Feed unavailable');
   const rows=publicResetRows(await response.json());

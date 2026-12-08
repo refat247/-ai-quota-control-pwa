@@ -205,10 +205,17 @@ def public_reset_feed(browser, origin):
     expect(feed).to_contain_text("Pro <script>")
     expect(feed).to_contain_text("11/12/2026")
     expect(feed.locator("a, script")).to_have_count(0)
+    cached = page.evaluate("localStorage.getItem('si-public-resets-v1')")
+    context.set_offline(True)
+    page.locator("[data-public-resets]").click()
+    expect(page.locator("[data-public-reset-status]")).to_contain_text("Refresh unavailable")
+    assert page.evaluate("localStorage.getItem('si-public-resets-v1')") == cached
+    context.set_offline(False)
     page.unroute(endpoint)
     page.route(endpoint, lambda route: route.abort())
     page.locator("[data-public-resets]").click()
     expect(page.locator("[data-public-reset-status]")).to_contain_text("cached")
+    assert page.evaluate("localStorage.getItem('si-public-resets-v1')") == cached
     page.reload()
     page.locator('#navigation [data-tab="deadlines"]').click()
     expect(feed).to_contain_text("Claude")

@@ -36,7 +36,7 @@ let html=previewText('index.html');
 const once=(a,b)=>{if(html.split(a).length!==2)throw new Error('Expected exactly one: '+a.slice(0,40));html=html.replace(a,()=>b)};
 const csp="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' data: blob: https://si-resets.com/api/v1/trackers; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'";
 once('const requestPublicResets=null;',`const requestPublicResets=()=>fetch('https://si-resets.com/api/v1/trackers',{
- credentials:'omit',redirect:'error',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(10000)
+ cache:'no-store',credentials:'omit',redirect:'error',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(10000)
 });`);
 once('<meta charset="utf-8"/>','<meta charset="utf-8"/><meta http-equiv="Content-Security-Policy" content="'+csp+'"/>');
 once('<title>AI Quota Control · Mobile PWA v3.3.1</title>','<title>AI Quota Control'+(production?'':' · OCR Candidate')+'</title><link rel="stylesheet" href="ocr/ocr-review.css"/>');
