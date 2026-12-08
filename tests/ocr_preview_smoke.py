@@ -168,6 +168,15 @@ def exercise(browser, origin):
     expect(page.locator('.quota-card[data-quota-id="quota-b"]')).to_contain_text("80% used")
     assert all(method == "GET" and url.startswith((origin, "data:", "blob:"))
                for method, url in requests), requests
+    page.locator('#navigation [data-tab="backup"]').click()
+    build = page.locator("#buildRevision")
+    revision = build.get_attribute("title")
+    assert len(revision) == 40 and all(char in "0123456789abcdef" for char in revision)
+    expect(build).to_have_text(revision[:12])
+    page.get_by_text("What’s new · release history", exact=True).click()
+    expect(page.get_by_text("PR #30", exact=True)).to_be_visible()
+    expect(page.get_by_text("1 · Original offline HTML", exact=True)).to_be_visible()
+    assert page.evaluate("(key) => localStorage.getItem(key)", STORE) == saved
     assert not errors, errors
     context.close()
 

@@ -4,6 +4,7 @@
 //   npm install --no-save tesseract.js@6.0.1 tesseract.js-core@6.0.0 @tesseract.js-data/eng@1.0.0
 // (or point OCR_MODULES_DIR at a node_modules folder that has them).
 const fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto');
+const {execFileSync}=require('node:child_process');
 const root=path.resolve(__dirname,'..'),out=path.join(root,'dist-ocr');
 const production=process.argv.includes('--production');
 const mods=process.env.OCR_MODULES_DIR?path.resolve(process.env.OCR_MODULES_DIR):path.join(root,'node_modules');
@@ -34,6 +35,9 @@ const previewText=name=>fs.readFileSync(path.join(root,name),'utf8').replace(/\r
 const ocrText=name=>fs.readFileSync(path.join(root,'ocr-preview',name),'utf8').replace(/\r\n/g,'\n');
 let html=previewText('index.html');
 const once=(a,b)=>{if(html.split(a).length!==2)throw new Error('Expected exactly one: '+a.slice(0,40));html=html.replace(a,()=>b)};
+const revision=execFileSync('git',['rev-parse','HEAD'],{cwd:root,encoding:'utf8'}).trim();
+if(!/^[0-9a-f]{40}$/.test(revision))throw Error('Invalid Git build revision');
+once("const BUILD_REVISION='source';",`const BUILD_REVISION='${revision}';`);
 const csp="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' data: blob: https://si-resets.com/api/v1/trackers; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'";
 once('const requestPublicResets=null;',`const requestPublicResets=()=>fetch('https://si-resets.com/api/v1/trackers',{
  cache:'no-store',credentials:'omit',redirect:'error',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(10000)
