@@ -1,19 +1,25 @@
 (function(){
 'use strict';
 const rawState=()=>localStorage.getItem(STORE);
-let revision;
-function choices(){
+let revision,lockedPool;
+function choices(target){
  revision=rawState();
  const stored=revision===null?null:JSON.parse(revision);
  if(stored&&JSON.stringify(stored)!==JSON.stringify(data))throw Error('The saved data changed. Close this review and reload the app.');
- return copy({plans:data.subs.map(({id,provider,plan,emails,cancelDate})=>({id,provider,plan,account:emails,cancelDate})),
-  pools:data.quotas.map(({id,subId,model,window,used,nextReset})=>({id,subId,model,window,used,nextReset}))});
+ lockedPool=target?data.quotas.find(q=>q.id===target):null;
+ if(target&&!lockedPool)throw Error('This quota is no longer available.');
+ return copy({target:lockedPool?.id||'',plans:data.subs.filter(s=>!lockedPool||s.id===lockedPool.subId)
+  .map(({id,provider,plan,emails,cancelDate})=>({id,provider,plan,account:emails,cancelDate})),
+  pools:data.quotas.filter(q=>!lockedPool||q.id===lockedPool.id)
+  .map(({id,subId,model,window,used,nextReset})=>({id,subId,model,window,used,nextReset}))});
 }
 const exactReset=value=>/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(value)&&parseBD(value);
 const dateOnly=value=>/^\d{4}-\d{2}-\d{2}$/.test(value)&&parseBD(value)?.dateOnly===true;
 function apply({plan,updates,grants,cancellation}){
  if(recoveryRequired||sharedGitHubOrigin||!stableStorage)throw Error('Saving is unavailable on this origin or while recovering data.');
  if(revision!==rawState())throw Error('The saved data changed. Close this review and reload the app.');
+ if(lockedPool&&(plan!==lockedPool.subId||updates.some(row=>row.id!==lockedPool.id)||grants.length||cancellation))
+  throw Error('This review can only update the selected quota.');
  const next=copy(data),subscription=next.subs.find(s=>s.id===plan);
  if(!subscription)throw Error('Choose the account from this screenshot.');
  if(new Set(updates.map(r=>r.id)).size!==updates.length)throw Error('Choose each target quota once.');
@@ -58,5 +64,8 @@ function openOverlay(dialog){
  return true;
 }
 function closeOverlay(){if(overlayMode==='ocr')releaseOverlay();}
-window.quotaOcrReview={choices,apply,openOverlay,closeOverlay};
+function fromEditor(target,launch){
+ if(editor?.quick&&editor.id===target)closeSheet(()=>launch(target));
+}
+window.quotaOcrReview={choices,apply,openOverlay,closeOverlay,fromEditor};
 })();
