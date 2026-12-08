@@ -105,14 +105,67 @@ def exercise(browser, origin):
     assert len(dataset["subs"]) == len(dataset["quotas"]) == 1
     assert dataset["quotas"][0]["used"] == "3"
     assert dataset["quotas"][0]["nextReset"] == ""
+    page.locator("#ocr-close").click()
+    expect(page.locator("#ocr-review")).not_to_be_visible()
+    dataset["subs"][0]["emails"] = "Account A"
+    dataset["subs"].append(dict(dataset["subs"][0], id="account-b", emails="Account B"))
+    dataset["quotas"][0]["used"] = "12"
+    dataset["quotas"].append(dict(dataset["quotas"][0], id="quota-b", subId="account-b", used="80"))
+    page.locator('#navigation [data-tab="backup"]').click()
+    page.on("dialog", lambda dialog: dialog.accept())
+    page.locator("#pasteJSON").fill(json.dumps(dataset))
+    page.locator('[data-action="pasteImport"]').click()
+    expected = page.evaluate("(key) => localStorage.getItem(key)", STORE)
+    open_quotas(page)
+    page.locator('[data-quota-list="list"]').click()
+    quota_id=dataset["quotas"][0]["id"]
+    quick=page.locator(f'#quotaList [data-quick="{quota_id}"]')
+    quick.click()
+    expect(page.locator("#sheetTitle")).to_contain_text("Account A")
+    page.locator('#editForm [name="remaining"]').fill("103")
+    page.locator("#sheetSave").click()
+    expect(page.locator("#sheetError")).to_be_visible()
+    assert page.evaluate("(key) => localStorage.getItem(key)", STORE) == expected
+    page.locator('#editForm [name="remaining"]').fill("90")
+    expect(page.locator('#editForm [name="used"]')).to_have_value("10")
+    page.locator("#sheetSave").click()
+    expect(page.locator("#sheetback")).not_to_be_visible()
+    expected = page.evaluate("(key) => localStorage.getItem(key)", STORE)
+    assert [q["used"] for q in json.loads(expected)["quotas"]] == ["10", "80"]
+
+    def open_pinned_scan():
+        quick.click()
+        page.locator("#sheetback .ocr-launch").click()
+        expect(page.locator("#ocr-intro")).to_contain_text("Account A")
+
+    open_pinned_scan()
+    page.go_back()
+    expect(page.locator("#ocr-review")).not_to_be_visible()
+    assert page.evaluate("(key) => localStorage.getItem(key)", STORE) == expected
+    open_pinned_scan()
+    picker.set_input_files({"name": "synthetic.png", "mimeType": "image/png", "buffer": image})
+    expect(page.locator("#ocr-status")).to_contain_text("Read complete", timeout=75000)
+    expect(page.locator("#ocr-account")).to_be_disabled()
+    row = page.locator("#ocr-quotas > div")
+    expect(row.locator("[data-ocr-pool]")).to_have_value(quota_id)
+    expect(row.locator("[data-ocr-pool]")).to_be_disabled()
+    expect(row.locator("[data-ocr-percent]")).to_have_value("97")
+    expect(page.locator("#ocr-plan-extras")).not_to_be_visible()
+    expect(page.locator("#ocr-save")).to_be_disabled()
+    page.locator("#ocr-confirm").check()
+    page.locator("#ocr-save").click()
+    expect(page.locator("#ocr-status")).to_have_text("Saved and verified in this browser.")
+    saved = page.evaluate("(key) => localStorage.getItem(key)", STORE)
+    assert [q["used"] for q in json.loads(saved)["quotas"]] == ["3", "80"]
     page.close()
     context.set_offline(True)
     page = context.new_page()
     page.goto(origin, wait_until="domcontentloaded", timeout=15000)
     open_quotas(page)
     assert page.evaluate("(key) => localStorage.getItem(key)", STORE) == saved
-    page.get_by_role("button", name="Open detailed list · 1 models ›").click()
-    expect(page.locator(".quota-card").filter(has_text="Synthetic weekly")).to_contain_text("3% used")
+    page.get_by_role("button", name="Open detailed list · 2 models ›").click()
+    expect(page.locator(f'.quota-card[data-quota-id="{quota_id}"]')).to_contain_text("3% used")
+    expect(page.locator('.quota-card[data-quota-id="quota-b"]')).to_contain_text("80% used")
     assert all(method == "GET" and url.startswith((origin, "data:", "blob:"))
                for method, url in requests), requests
     assert not errors, errors

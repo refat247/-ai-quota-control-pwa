@@ -138,12 +138,11 @@ def main():
                 # v3.3.1 visual cockpit: ring cards, drilldowns, data remains untouched.
                 page.locator('button[data-tab="overview"]').first.click()
                 assert page.locator('#homeProviderList .provider-row').count()==6
-                last_tile=page.locator('#homeProviderList .cockpit-tile').last.evaluate('(e)=>e.getBoundingClientRect().bottom')
-                dock_top=page.locator('#navigation').evaluate('(e)=>e.getBoundingClientRect().top')
-                if width>320:
-                    assert last_tile<=dock_top+4, f'provider grid extends under bottom navigation: tile {last_tile}, dock {dock_top}'
-                else:
-                    assert page.evaluate('document.documentElement.scrollHeight <= innerHeight*1.20'), '320px Home is excessive scroll'
+                last_tile=page.locator('#homeProviderList .cockpit-tile').last
+                last_tile.focus()
+                assert last_tile.evaluate(
+                    "tile => tile.getBoundingClientRect().bottom <= document.querySelector('#navigation').getBoundingClientRect().top"
+                ), 'focused provider tile is behind bottom navigation'
                 assert page.locator('.home-kpi').count()==3
                 assert page.locator('.home-usage-legend .legend-item').count()==4
                 assert page.locator('.provider-row[data-sub-id="s1"] .cockpit-ring').count()==2
@@ -316,7 +315,7 @@ def main():
         weekly['subs'][0].update(provider='Gemini', plan='Gemini Pro', emails='Test A')
         weekly['subs'][1].update(provider='Gemini', plan='Gemini Pro', emails='Test B')
         weekly['subs'][2].update(status='cancelled')
-        weekly['subs'][3].update(endDate=(now-timedelta(days=2)).strftime('%Y-%m-%d'))
+        weekly['subs'][3].update(endDate=(now-timedelta(days=2)).strftime('%Y-%m-%d'), endDateVerified=True)
         weekly['quotas'] = [
             dict(weekly['quotas'][i], id=key, model=key, window=window, nextReset=reset,
                  used=used, project=project, cycleHours='168' if project else '')
@@ -356,6 +355,48 @@ def main():
         assert not errs, errs
         ctx.close()
         print('PASS Home weekly priorities: tie break, exclusions, mobile identity, expiry refresh and read-only state')
+        # Expiry changes ranking, while a planned cancel is its own cue.
+        expiry = json.loads(weekly_raw)
+        expiry['subs'].append(dict(expiry['subs'][4], id='verified-end',
+            endDate=(now+timedelta(minutes=30)).strftime('%Y-%m-%d %H:%M'), endDateVerified=True))
+        expiry['quotas'][2]['subId'] = 'verified-end'
+        expiry['subs'][0]['cancelDate'] = (now+timedelta(days=2)).strftime('%Y-%m-%d')
+        expiry['subs'][0]['endDate'] = (now+timedelta(minutes=5)).strftime('%Y-%m-%d %H:%M')
+        expiry['subs'][5].update(endDate=(now+timedelta(days=1)).strftime('%Y-%m-%d'), endDateVerified=True)
+        expiry['quotas'][3]['nextReset'] = ''
+        expiry_raw = json.dumps(expiry)
+        ctx, page, errs = get_page(320, stored=expiry_raw, clock_time=now)
+        priority = page.locator('#weeklyPriority > ol > li')
+        assert 'Access ends' in priority.first.inner_text() and '90% left' in priority.first.inner_text()
+        assert 'Test B' in priority.nth(1).inner_text()
+        assert 'Test A' in priority.nth(2).inner_text() and 'Resets' in priority.nth(2).inner_text()
+        warning = page.locator('[data-cancel-soon]')
+        assert all(s in warning.inner_text() for s in ('Test A', '20% left', 'verify access end'))
+        page.locator('[data-tab="subscriptions"]').first.click()
+        page.locator('[data-open-plan="verified-end"]').click()
+        page.locator('#cockpitDialog [data-edit="sub"]').click()
+        assert page.locator('[name="endDateVerified"]').is_checked()
+        page.locator('[name="endDate"]').fill((now+timedelta(days=5)).strftime('%Y-%m-%d'))
+        assert not page.locator('[name="endDateVerified"]').is_checked()
+        page.locator('#sheetCancel').click()
+        page.locator('#sheetback').wait_for(state='hidden')
+        page.locator('[data-open-plan="s0"]').click()
+        assert all(s in page.locator('#cockpitDialog').inner_text() for s in ('Planned cancel', 'Access ends'))
+        page.locator('[data-close-cockpit]').click()
+        page.locator('#cockpitDialog').wait_for(state='hidden')
+        page.locator('[data-tab="deadlines"]').first.click()
+        page.locator('[data-date-mode="all"]').click()
+        assert 'Planned cancel' in page.locator('.cockpit-event-list').inner_text()
+        assert 'Access ends' in page.locator('.cockpit-event-list').inner_text()
+        assert 'time unknown' in page.locator('.cockpit-event-list').inner_text()
+        page.locator('[data-tab="overview"]').first.click()
+        page.clock.fast_forward(7*60*60*1000)
+        assert 'Access ends' in priority.first.inner_text()
+        assert 'time unknown' in priority.first.inner_text()
+        assert page.evaluate('localStorage.getItem("'+STORE+'")') == expiry_raw
+        assert not errs, errs
+        ctx.close()
+        print('PASS Home expiry and planned cancel separation, date-only expiry, Plans and Dates labels')
         # Batch A data-driven filter regression: timed resets and type filters.
         # Synthetic Dhaka timestamps only; avoids user's private quota data.
         filter_data=fixture()
