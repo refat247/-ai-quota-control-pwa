@@ -156,7 +156,11 @@ def exercise(browser, origin):
     page.locator("#ocr-save").click()
     expect(page.locator("#ocr-status")).to_have_text("Saved and verified in this browser.")
     saved = page.evaluate("(key) => localStorage.getItem(key)", STORE)
-    assert [q["used"] for q in json.loads(saved)["quotas"]] == ["3", "80"]
+    account_a, account_b = json.loads(saved)["quotas"]
+    assert [account_a["used"], account_b["used"]] == ["3", "80"]
+    assert account_a["usageReading"]["source"] == "screenshot"
+    assert account_a["usageReading"]["recordedAt"].endswith("Z")
+    assert account_b == json.loads(expected)["quotas"][1]
     page.close()
     context.set_offline(True)
     page = context.new_page()
@@ -170,6 +174,7 @@ def exercise(browser, origin):
             "aria-label", f"Synthetic weekly weekly: {used} percent used"
         )
         expect(card).to_contain_text(f"{100 - used}% left")
+    expect(page.locator(f'[data-quota-id="{quota_id}"] .quota-reading')).to_contain_text("Screenshot")
     assert all(method == "GET" and url.startswith((origin, "data:", "blob:"))
                for method, url in requests), requests
     assert not errors, errors
