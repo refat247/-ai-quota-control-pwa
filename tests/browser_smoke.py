@@ -145,8 +145,8 @@ def main():
                 ), 'focused provider tile is behind bottom navigation'
                 assert page.locator('.home-kpi').count()==3
                 assert page.locator('.home-usage-legend .legend-item').count()==4
-                assert page.locator('.provider-row[data-sub-id="s1"] .cockpit-ring').count()==2
-                assert page.locator('.provider-row[data-sub-id="s1"] .cockpit-ring-more').count()==1
+                assert page.locator('.provider-row[data-sub-id="s1"] [data-window="5h"] .home-pool-entry').count()==3
+                assert 'Not tracked' in page.locator('.provider-row[data-sub-id="s1"] [data-window="weekly"]').inner_text()
                 page.locator('.provider-row[data-sub-id="s1"]').click()
                 assert page.locator('#cockpitDialog').evaluate('(x)=>x.open')
                 assert page.locator('#cockpitDialog .cockpit-detail-row').count()==3
@@ -245,11 +245,12 @@ def main():
         color_raw=json.dumps(color_fixture)
         for width in (320,360,390,430):
             ctx,page,errs=get_page(width,stored=color_raw)
-            for tone in ('low','high','critical'):
-                assert page.locator('.cockpit-ring.tone-'+tone).count()>0, 'missing Home semantic '+tone+' ring'
+            assert page.locator('#homeProviderList .home-balance.good').count()>0, 'missing Home 100% Left balance'
+            assert page.locator('#homeProviderList .home-balance.warn').count()>0, 'missing Home near/at-limit balance'
+            assert page.locator('#homeProviderList .home-balance.unknown').count()>0, 'missing Home Unknown balance'
+            assert page.locator('#homeProviderList .home-balance.untracked').count()>0, 'missing Home Not tracked balance'
             assert page.locator('.home-usage-legend').is_visible(), 'usage legend is missing'
-            # Critical-first Home can hide 0% / Unknown. They MUST remain reachable,
-            # accurately distinguished in the complete model list, and never averaged.
+            # 0% Left, 100% Left, Unknown and Not tracked stay distinct on Home and Quotas.
             page.locator('button[data-tab="quotas"]').first.click()
             page.locator('[data-quota-list="list"]').click()
             assert page.locator('#quotaList .cockpit-ring.tone-low .meter-text').filter(has_text='0%').count()>=1, 'zero must not be unknown'
@@ -257,18 +258,17 @@ def main():
             page.locator('button[data-tab="overview"]').first.click()
             assert page.locator('#homeProviderList .provider-row').count()==6, 'six provider compact rows required'
 
-            # A112: measure actual DOM geometry, not just element counts.
+            # Measure actual DOM geometry: no overlapping columns or text leaving account cards.
             metrics=page.evaluate("""() => {
-              const tiles=[...document.querySelectorAll('#homeProviderList .cockpit-tile')];
-              let overlap=0,outside=0,clippedWidth=0;
+              const tiles=[...document.querySelectorAll('#homeProviderList .home-account-card')];
+              let overlap=0,outside=0;
               for(const tile of tiles){
                 const box=tile.getBoundingClientRect();
-                const labels=[...tile.querySelectorAll('.cockpit-ring-label')];
-                const rects=labels.map(l=>l.getBoundingClientRect());
+                const cols=[...tile.querySelectorAll('.home-window-col')];
+                const rects=cols.map(c=>c.getBoundingClientRect());
                 for(let i=0;i<rects.length;i++){
                   const r=rects[i];
                   if(r.left<box.left-.5||r.right>box.right+.5)outside++;
-                  if(labels[i].scrollWidth>labels[i].clientWidth+.5)clippedWidth++;
                   for(let j=i+1;j<rects.length;j++){
                     const x=Math.min(r.right,rects[j].right)-Math.max(r.left,rects[j].left);
                     const y=Math.min(r.bottom,rects[j].bottom)-Math.max(r.top,rects[j].top);
@@ -276,18 +276,18 @@ def main():
                   }
                 }
               }
-              return {overlap,outside,clippedWidth,doc:document.documentElement.scrollHeight,
-                      viewport:innerHeight,last:tiles.at(-1)?.getBoundingClientRect().bottom,
+              return {overlap,outside,doc:document.documentElement.scrollHeight,
+                      viewport:innerHeight,secondBottom:tiles[1]?.getBoundingClientRect().bottom,
                       nav:document.querySelector('#navigation')?.getBoundingClientRect().top};
             }""")
-            assert metrics['overlap']==0, f'A112 N1 label boxes overlap at {width}: {metrics}'
-            assert metrics['outside']==0, f'A112 N1 labels leave provider tile at {width}: {metrics}'
+            assert metrics['overlap']==0, f'Home window columns overlap at {width}: {metrics}'
+            assert metrics['outside']==0, f'Home window columns leave card at {width}: {metrics}'
             if width==320:
                 page.locator('#homeProviderList .cockpit-tile').last.focus()
                 assert page.locator('#homeProviderList .cockpit-tile').last.evaluate(
                     "tile => tile.getBoundingClientRect().bottom <= document.querySelector('#navigation').getBoundingClientRect().top"
-                ), f'A112 320px focused provider tile is behind navigation: {metrics}'
-            print('A112 measured geometry',width,metrics)
+                ), f'320px focused account card is behind navigation: {metrics}'
+            print('Home measured geometry',width,metrics)
             page.locator('button[data-tab="quotas"]').first.click()
             centering=page.locator('.cockpit-icon-tile .cockpit-ring').first.evaluate("""r=>{
               const outer=r.getBoundingClientRect(),t=r.querySelector('.meter-text').getBoundingClientRect();
@@ -297,9 +297,11 @@ def main():
             assert centering['dx']<=1.5 and centering['dy']<=1.5, f'A112 N2 ring text off-center {width}: {centering}'
             page.locator('button[data-tab="overview"]').first.click()
 
-            assert '100%' in page.locator('.provider-row[data-sub-id="s1"]').inner_text(), '100% critical quota hidden behind +N'
-            assert '95%' in page.locator('.provider-row[data-sub-id="s2"]').inner_text(), '95% critical quota hidden behind +N'
-            assert 'Test Pool 13' in page.locator('.provider-row[data-sub-id="s1"]').inner_text(), 'individual model identity not shown'
+            s1_text=page.locator('.provider-row[data-sub-id="s1"]').inner_text()
+            s2_text=page.locator('.provider-row[data-sub-id="s2"]').inner_text()
+            assert '0% Left' in s1_text and 'At limit' in s1_text, s1_text
+            assert '5% Left' in s2_text and 'Test Pool 2' in s2_text and 'Not tracked' in s2_text, s2_text
+            assert 'Test Pool 13' in s1_text, 'individual model identity not shown'
             assert_page(page,'document.documentElement.scrollWidth <= window.innerWidth','v3.3.1 compact UI overflow')
             assert page.evaluate('localStorage.getItem("'+STORE+'")')==color_raw, 'UI changed original quota JSON'
             assert not errs, 'v3.3.1 JS errors: '+str(errs)
@@ -308,7 +310,7 @@ def main():
         # The result is derived from saved records, including after a reset passes.
         weekly = fixture()
         dhaka = timezone(timedelta(hours=6))
-        now = datetime.now(dhaka)
+        now = datetime(2026, 12, 8, 12, 0, tzinfo=dhaka)
         soon = (now + timedelta(hours=2)).strftime('%Y-%m-%d %H:%M')
         later = (now + timedelta(hours=6)).strftime('%Y-%m-%d %H:%M')
         past = (now - timedelta(hours=1)).strftime('%Y-%m-%d %H:%M')
@@ -343,7 +345,7 @@ def main():
         assert '20% left' in rows.nth(1).inner_text() and 'Test A' in rows.nth(1).inner_text()
         assert '90% left' in rows.nth(2).inner_text() and 'Later balance' in rows.nth(2).inner_text()
         assert '3 to check' in panel.inner_text() and '3 earliest of 4' in panel.inner_text()
-        assert panel.bounding_box()['y'] < 200 and panel.bounding_box()['width'] <= 320
+        assert page.locator('#homeNextWeekly').bounding_box()['y'] < 200 and panel.bounding_box()['width'] <= 320
         assert_page(page, 'document.documentElement.scrollWidth <= window.innerWidth', 'weekly card overflows')
         rows.nth(0).get_by_role('button').click()
         assert 'Test B' in page.locator('#cockpitDialog').inner_text()
