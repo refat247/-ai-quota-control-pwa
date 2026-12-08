@@ -177,11 +177,54 @@ def main():
         Thread(target=server.serve_forever, daemon=True).start()
         try:
             browser = playwright.chromium.launch(executable_path=os.environ.get("CHROME_PATH"))
-            exercise(browser, f"http://127.0.0.1:{server.server_port}/")
+            origin = f"http://127.0.0.1:{server.server_port}/"
+            exercise(browser, origin)
+            public_reset_feed(browser, origin)
             browser.close()
         finally:
             server.shutdown()
     print("PASS combined Hosting: invalid image, OCR review, explicit save, offline reopen and local-only requests")
+
+
+def public_reset_feed(browser, origin):
+    context = browser.new_context(viewport={"width": 320, "height": 568}, service_workers="block")
+    page = context.new_page()
+    endpoint = "https://si-resets.com/api/v1/trackers"
+    payload = {"data": [{"id": "claude", "latest_reset": {
+        "announced_at": "2026-11-10T21:59:58Z", "usable_until": "2026-12-10T22:00:00Z",
+        "scope": "Pro <script>", "reset_type": "banked", "verification": "curated",
+        "source": {"url": "javascript:alert(1)"}
+    }}]}
+    page.route(endpoint, lambda route: route.fulfill(json=payload, headers={"Access-Control-Allow-Origin": "*"}))
+    page.goto(origin)
+    home = page.locator("#weeklyPriority").inner_text()
+    state = page.evaluate("(key) => localStorage.getItem(key)", STORE)
+    page.locator('#navigation [data-tab="deadlines"]').click()
+    page.locator("[data-public-resets]").click()
+    feed = page.locator("[data-public-reset-list]")
+    expect(feed).to_contain_text("Pro <script>")
+    expect(feed).to_contain_text("11/12/2026")
+    expect(feed.locator("a, script")).to_have_count(0)
+    cached = page.evaluate("localStorage.getItem('si-public-resets-v1')")
+    context.set_offline(True)
+    page.locator("[data-public-resets]").click()
+    expect(page.locator("[data-public-reset-status]")).to_contain_text("Refresh unavailable")
+    assert page.evaluate("localStorage.getItem('si-public-resets-v1')") == cached
+    context.set_offline(False)
+    page.unroute(endpoint)
+    page.route(endpoint, lambda route: route.abort())
+    page.locator("[data-public-resets]").click()
+    expect(page.locator("[data-public-reset-status]")).to_contain_text("cached")
+    assert page.evaluate("localStorage.getItem('si-public-resets-v1')") == cached
+    page.reload()
+    page.locator('#navigation [data-tab="deadlines"]').click()
+    expect(feed).to_contain_text("Claude")
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    page.locator('#navigation [data-tab="overview"]').click()
+    assert page.locator("#weeklyPriority").inner_text() == home
+    assert page.evaluate("(key) => localStorage.getItem(key)", STORE) == state
+    context.close()
+    print("PASS public feed, untrusted content, cached failure and unchanged quota/Home")
 
 
 if __name__ == "__main__":
