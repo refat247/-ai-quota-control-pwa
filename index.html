@@ -165,7 +165,7 @@ html[data-quota-vnext="yes"] .main-content>.footnote{display:none}
 .cockpit-hero{border-radius:17px;background:linear-gradient(120deg,#263975 0%,#465ac4 75%,#7178d1 100%);color:#fff;padding:11px 13px;display:flex;gap:8px;align-items:center;justify-content:space-between;min-height:67px}
 .cockpit-hero strong{display:block;font-size:19px;line-height:1.2;letter-spacing:-.03em}
 .cockpit-hero small{font-size:10px;opacity:.87}
-.cockpit-hero-tag{font-size:10px;white-space:nowrap;border:1px solid #ffffff66;background:#ffffff22;border-radius:30px;padding:6px 8px}
+.cockpit-hero-tag{font-size:10px;white-space:nowrap;border:1px solid #ffffff66;background:#354783;color:#fff;border-radius:30px;padding:6px 8px}
 .cockpit-glance{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:8px 0}
 .cockpit-glance .cockpit-metric{border-radius:12px;border:1px solid #dee5f0;background:#fff;min-width:0;min-height:86px;text-align:center;padding:7px 4px}
 .cockpit-metric-circle{margin:0 auto 5px;border-radius:50%;display:grid;place-items:center;background:#e9edfc;color:#3f50a8;width:38px;height:38px;font-size:12px;font-weight:850;font-variant-numeric:tabular-nums}
@@ -228,7 +228,7 @@ dialog.cockpit-dialog::backdrop{background:#081532a8}
 .cockpit-dialog-grab{width:38px;height:4px;border-radius:12px;background:#ccd5e8;margin:0 auto 12px}
 .cockpit-dialog-head{display:flex;align-items:center;gap:9px;margin-bottom:10px}
 .cockpit-dialog-head h2{font-size:17px;margin:0}
-.cockpit-dialog-head small{font-size:10px;color:#697990}
+.cockpit-dialog-head small{font-size:10px;color:#52637c}
 .cockpit-dialog-close{margin-left:auto;border:0;border-radius:10px;width:44px;height:44px;background:#e9eef7;color:#2a3a58;font-size:21px}
 .cockpit-detail-row{display:flex;align-items:center;gap:10px;background:#fff;border:1px solid #dde5ee;border-radius:12px;padding:10px;margin-top:7px;min-width:0}
 .cockpit-detail-text{flex:1;min-width:0}
@@ -286,7 +286,6 @@ html[data-quota-vnext="yes"] .sheet-error[hidden]{display:none}
 html[data-quota-vnext="yes"] input[aria-invalid="true"]{border:2px solid #bf4254}
 html[data-quota-vnext="yes"] .date-chip-row{display:flex;gap:5px;flex-wrap:wrap;margin-top:4px}
 html[data-quota-vnext="yes"] .date-chip-row button{padding:7px 9px;min-height:44px;border-radius:9px;border:1px solid #d9e1f0;background:#f7f9ff;font-size:11px;color:#344c99}
-html[data-quota-vnext="yes"] .sheethead h2{hyphens:none;overflow-wrap:normal}
 @media(max-width:350px){html[data-quota-vnext="yes"] .cockpit-ring{width:43px;height:43px}html[data-quota-vnext="yes"] .cockpit-ring svg{width:43px;height:43px}html[data-quota-vnext="yes"] .cockpit-tile{padding:5px 4px}html[data-quota-vnext="yes"] .cockpit-ring-label{max-width:61px}html[data-quota-vnext="yes"] .cockpit-ring-more{width:43px;height:43px}html[data-quota-vnext="yes"] .cockpit-tile-name small{font-size:11px}}
 
 
@@ -314,8 +313,9 @@ html[data-quota-vnext="yes"] .cockpit-disclosure .home-filter-chips button{
   min-height:44px;
 }
 html[data-quota-vnext="yes"] .sheethead h2{
-  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;
+  overflow-wrap:anywhere;min-width:0;
 }
+#sheetClose{width:44px;height:44px;flex-shrink:0}
 @media(max-width:350px){
  html[data-quota-vnext="yes"] .cockpit[data-dashboard="home"] .cockpit-hero{
   min-height:42px;padding:5px 8px;
@@ -338,7 +338,7 @@ html[data-quota-vnext="yes"] .sheethead h2{
 
 .usage-row{border-top:1px solid var(--line);padding:10px 0}.usage-row select,.usage-preview select{width:100%;min-height:44px;margin:6px 0}.usage-paste textarea{display:block;width:100%;min-height:120px;padding:12px;border:1px solid var(--line);border-radius:10px;color:var(--ink);background:var(--paper)}.usage-paste summary{font-weight:750;font-size:13px;cursor:pointer;min-height:36px}.usage-paste,.usage-preview{margin:10px 0}
 
-html[data-quota-vnext="yes"][data-quota-density="comfortable"] .cockpit-tile{min-height:118px;padding:12px 8px}
+html[data-quota-vnext="yes"][data-quota-density="comfortable"] .cockpit[data-dashboard="home"] .cockpit-tile{min-height:118px;padding:12px 8px}
 .cockpit-icon-tile .quota-account{overflow-wrap:anywhere;margin:3px 0}
 [data-quota-list],#providerFilter,#sortFilter,.ocr-launch,
 [data-action="pasteImport"],[data-action="reset"],.page-actions [data-new="quota"],
