@@ -1,8 +1,18 @@
 # Changelog
 
-Quota Control history from the original offline HTML through PR #33. Pull request numbers distinguish updates that shared the same app version. Merged work and offline milestones are listed without inferring separate Firebase deployments.
+Quota Control history from the original offline HTML through PR #34 and Option 1 PWA Polish. Pull request numbers distinguish updates that shared the same app version. Merged work and offline milestones are listed without inferring separate Firebase deployments.
 
-## [Unreleased]
+## [Unreleased] · Option 1 PWA Polish
+
+- Added one-tap Service Worker update banner (`New version ready · Tap to refresh`) and Backup `Check for app update` button with live status (`Up to date`, `Update ready — tap to refresh`, or `Offline`).
+- Calmed mobile color palette, typography, and spacing to reduce visual clutter and eye strain while keeping first two accounts and compact `Next weekly reset` cleanly above navigation on `320×568`.
+- Eliminated duplicate window/pool labels (e.g. hiding `Weekly` directly under `Weekly`), surfaced direct quota `Update` actions first inside the Home account detail sheet, and added clean focus restoration.
+
+## PR #34 ([PR #34](https://github.com/refat247/-ai-quota-control-pwa/pull/34))
+
+- Paired 5-hour and Weekly `% Left` balances by account on the first mobile Home screen, keeping separate pools, truthful `Unknown`/`Not tracked`/`At limit` states, and preserved priority ordering.
+
+## PR #31 ([PR #31](https://github.com/refat247/-ai-quota-control-pwa/pull/31))
 
 - Backup shows the running build revision and an offline-readable release history.
 
