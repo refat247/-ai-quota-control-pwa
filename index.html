@@ -343,12 +343,47 @@ html[data-quota-vnext="yes"][data-quota-density="comfortable"] .cockpit[data-das
 #weeklyPriority button small{color:var(--quota-muted);font-size:12px;line-height:1.35}
 #weeklyPriority .priority-left{color:var(--quota-accent);font-variant-numeric:tabular-nums}
 #weeklyPriority .priority-account,#weeklyPriority .priority-deadline{grid-column:1/-1}
-#weeklyPriority .weekly-next{margin:0 0 9px;padding:8px var(--quota-inset);border:1px solid #a7cbbf;border-radius:12px;background:#eef8f4}
-#weeklyPriority .weekly-next h3{margin:0;color:var(--quota-accent);font-size:16px;line-height:1.25}
-#weeklyPriority .weekly-next button{padding:3px 0 0}
-#weeklyPriority .weekly-next strong{font-size:18px}
-#weeklyPriority .weekly-next .priority-left{font-size:19px;white-space:nowrap}
-#weeklyPriority .weekly-next .priority-deadline{font-size:14px;font-weight:650;color:var(--quota-ink)}
+#weeklyPriority .weekly-next,#homeNextWeekly .weekly-next{margin:0 0 8px;padding:7px 10px;border:1px solid #a7cbbf;border-radius:11px;background:#eef8f4}
+#weeklyPriority .weekly-next h3,#homeNextWeekly .weekly-next h3{margin:0 0 2px;color:#104b3a;font-size:12px;font-weight:800;line-height:1.25;letter-spacing:.01em}
+#weeklyPriority .weekly-next button,#homeNextWeekly .weekly-next button{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:1px 8px;align-items:baseline;width:100%;min-height:44px;padding:2px 0 0;border:0;background:transparent;text-align:left;color:var(--quota-ink)}
+#homeNextWeekly .weekly-next button:focus-visible{outline:3px solid #465ac4;outline-offset:2px;border-radius:6px}
+#weeklyPriority .weekly-next strong,#homeNextWeekly .weekly-next strong{font-size:14px;line-height:1.25;overflow-wrap:anywhere}
+#weeklyPriority .weekly-next .priority-left,#homeNextWeekly .weekly-next .priority-left{font-size:15px;font-weight:820;color:#104b3a;white-space:nowrap;font-variant-numeric:tabular-nums}
+#homeNextWeekly .weekly-next .priority-account{grid-column:1/-1;color:var(--quota-muted);font-size:11px;line-height:1.3;overflow-wrap:anywhere}
+#weeklyPriority .weekly-next .priority-deadline,#homeNextWeekly .weekly-next .priority-deadline{grid-column:1/-1;font-size:12px;font-weight:680;color:var(--quota-ink);line-height:1.3}
+#homeNextWeekly .weekly-next p{margin:3px 0 0;font-size:12px;color:var(--quota-muted)}
+#homeNextWeekly .weekly-next .quota-warning{grid-column:1/-1;margin-top:2px}
+.home-account-list{display:grid;grid-template-columns:minmax(0,1fr);gap:7px;margin-top:4px}
+.home-account-card{display:block;width:100%;min-width:0;min-height:44px;padding:8px 10px;border:1px solid #d4e0ed;border-radius:10px;background:#fff;box-shadow:none;text-align:left;color:var(--quota-ink)}
+.home-account-card:active{transform:scale(.995)}
+.home-account-card:focus-visible{outline:3px solid #465ac4;outline-offset:2px}
+.home-account-head{display:flex;align-items:baseline;justify-content:space-between;gap:6px;margin-bottom:5px;min-width:0}
+.home-account-title{font-size:14px;font-weight:800;line-height:1.25;color:var(--quota-ink);overflow-wrap:anywhere;min-width:0}
+.home-account-sub{font-weight:560;color:var(--quota-muted)}
+.home-account-pin{font-size:10px;font-weight:750;color:#394f98;background:#eef0ff;padding:1px 5px;border-radius:5px;margin-left:4px;white-space:nowrap}
+.home-account-chevron{font-size:15px;color:#52637c;flex-shrink:0;line-height:1}
+.home-windows{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;min-width:0}
+.home-window-col{min-width:0}
+.home-window-col+.home-window-col{padding-left:8px;border-left:1px solid #d4e0ed}
+.home-window-label{display:block;font-size:11px;font-weight:700;color:#354d67;line-height:1.2;margin-bottom:2px}
+.home-pool-entry{display:block;min-width:0}
+.home-pool-entry+.home-pool-entry{margin-top:4px;padding-top:4px;border-top:1px dashed #e2e8f2}
+.home-pool-name{display:block;font-size:11px;font-weight:650;color:var(--quota-muted);line-height:1.2;overflow-wrap:anywhere}
+.home-balance{display:block;font-size:16px;font-weight:820;line-height:1.2;color:var(--quota-ink);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.home-balance.good{color:#115b49}
+.home-balance.warn{color:#8b2339}
+.home-balance.unknown,.home-balance.untracked{color:#42556a;font-size:13px;font-weight:720}
+.home-pool-meta{display:block;font-size:11px;line-height:1.25;color:var(--quota-muted);margin-top:1px;overflow-wrap:anywhere}
+.home-pool-meta.alert{color:#8b2339;font-weight:720}
+.home-pool-meta.stale{color:#694300;font-weight:680}
+.home-extra-pools{display:block;margin-top:5px;padding-top:4px;border-top:1px solid #edf2f7;font-size:11px;color:var(--quota-muted);line-height:1.25;overflow-wrap:anywhere}
+html[data-quota-vnext="yes"][data-quota-density="comfortable"] .home-account-card{padding:11px 12px}
+html[data-quota-vnext="yes"][data-quota-density="comfortable"] .home-balance{font-size:18px}
+@media(min-width:680px){.home-account-list{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}}
+.home-accounts-head{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:2px 1px 2px}
+.home-accounts-head h1{margin:0;font-size:15px;font-weight:820;letter-spacing:-.02em;color:var(--quota-ink)}
+.home-accounts-head .cockpit-tiny-button{min-height:36px;padding:4px 4px}
+@media(pointer:coarse){.home-accounts-head .cockpit-tiny-button{min-height:44px}}
 .quota-start-check{margin:0 0 8px;padding-block:4px;border-bottom:1px solid var(--quota-line)}
 #weeklyPriority .quota-start-check h3{margin:0;color:var(--quota-ink);font-size:13px}
 #weeklyPriority .quota-start-check button{grid-template-columns:minmax(0,1fr) minmax(0,auto);gap:1px 6px;padding-block:2px}
@@ -577,7 +612,7 @@ function homeMatchingProviders(){
     a.i-b.i
   );
 }
-function homeProviderMarkup(groups){if(!data.subs.length)return '<div class="cockpit-tiles-empty"><strong>No plans yet</strong><p>Create a Plan, or restore a private backup.</p><button class="cockpit-panel-action" data-new="sub">+ Add first Plan</button> <button class="cockpit-panel-action" data-action="import" '+(sharedGitHubOrigin?'disabled':'')+'>Import backup</button></div>';return groups.map(({s})=>visualTile(s)).join('')||'<div class="cockpit-tiles-empty">No matching plans. Clear search & filters.</div>'}
+function homeProviderMarkup(groups){if(!data.subs.length)return '<div class="cockpit-tiles-empty"><strong>No plans yet</strong><p>Create a Plan, or restore a private backup.</p><button class="cockpit-panel-action" data-new="sub">+ Add first Plan</button> <button class="cockpit-panel-action" data-action="import" '+(sharedGitHubOrigin?'disabled':'')+'>Import backup</button></div>';const nameCounts=new Map();for(const s of data.subs){const k=planDisplayName(s).toLowerCase();nameCounts.set(k,(nameCounts.get(k)||0)+1);}const seen=new Map();return groups.map(({s})=>{const k=planDisplayName(s).toLowerCase();const idx=(seen.get(k)||0)+1;seen.set(k,idx);return visualTile(s,nameCounts.get(k)>1?idx:0);}).join('')||'<div class="cockpit-tiles-empty">No matching plans. Clear search & filters.</div>'}
 function refreshHomeResults(){
   const results=homeMatchingProviders(),displayed=showAllProviders?results:results.slice(0,6);
   const list=$('#homeProviderList'),count=$('#homeResultCount'),button=$('#homeExpand');
@@ -741,7 +776,7 @@ function legacyOverview(){
   <p class="home-footnote">Quota percentages are not combined across models or accounts. “Checked” indicates an owner-marked verification, not a live API update. Renewal day is an estimate; billing time and payment remain unconfirmed.</p>
   <details class="home-extras"><summary>Upcoming decisions · tap for details</summary><section class="section-block">${section('Upcoming decisions','First two tracked events')}<div class="quicklist">${upcoming.map(eventRow).join('')||'<div class="card empty">No upcoming dated events.</div>'}</div><div style="margin-top:8px"><button class="btn sm soft" data-tab="deadlines">All dates</button></div></section></details>`;
 }
-let cockpitQuotaMode='grid',cockpitDateMode='soon',weeklyPriorityLastMarkup='';
+let cockpitQuotaMode='grid',cockpitDateMode='soon',weeklyPriorityLastMarkup='',nextWeeklyLastMarkup='',homeAccountsLastMarkup='';
 function rankedQuotas(rows){return rows.map((q,i)=>({q,i})).sort((a,b)=>{const ak=a.q.used!==''&&a.q.used!==null&&Number.isFinite(Number(a.q.used)),bk=b.q.used!==''&&b.q.used!==null&&Number.isFinite(Number(b.q.used));return Number(bk)-Number(ak)||(bk?Number(b.q.used)-Number(a.q.used):0)||a.i-b.i}).map(x=>x.q)}
 function maxHiddenUsed(rows){
  const q=rankedQuotas(rows).find(q=>q.used!==''&&q.used!==null&&Number.isFinite(Number(q.used)));
@@ -763,10 +798,61 @@ function visualMeter(q){
  const dash=(p*1.13097).toFixed(2);
  return `<span class="cockpit-ring tone-${tone}" role="img" aria-label="${escapeHTML(q.model+' '+q.window+': '+(known?p+' percent used':'Usage unknown'))}" style="--meter:${color}"><svg aria-hidden="true" viewBox="0 0 43 43"><circle class="meter-track" cx="21.5" cy="21.5" r="18"/><circle class="meter-used" cx="21.5" cy="21.5" r="18" stroke-dasharray="${dash} 113.1"/></svg><span class="meter-text"><span>${known?quotaPercent(p)+'<small>Used</small>':'—<small>Unknown</small>'}</span></span></span>`;
 }
-function visualTile(s){
- const [cl,av]=providerStyle(s.provider),qs=rankedQuotas(data.quotas.filter(q=>q.subId===s.id));
- const rings=qs.slice(0,2).map(q=>`<span class="cockpit-ring-item" title="${escapeHTML(q.model+' · '+q.window)}">${visualMeter(q)}<span class="cockpit-ring-label">${escapeHTML(q.model)}</span></span>`).join('');
- return `<button class="cockpit-tile provider-row" data-sub-id="${escapeHTML(s.id)}" data-open-provider="${escapeHTML(s.id)}" type="button" aria-label="Open ${escapeHTML(s.provider+' '+s.plan)} and ${qs.length} individual quotas"><span class="cockpit-tile-top"><span class="cockpit-avatar ${cl}">${av}</span><span class="cockpit-tile-name"><b>${escapeHTML(s.provider)}</b><small>${escapeHTML(s.plan)} · ${qs.length} pools${isPinnedProvider(s.id)?' · pinned':''}</small></span><span class="cockpit-tile-chevron">›</span></span><span class="cockpit-ring-line">${rings}${qs.length>2?`<span class="cockpit-ring-item"><span class="cockpit-ring-more">+${qs.length-2}</span><span class="cockpit-ring-label" title="${escapeHTML(maxHiddenUsed(qs.slice(2)))}">${escapeHTML(maxHiddenUsed(qs.slice(2)))}</span></span>`:''}${qs.length===0?'<small>No model quotas yet</small>':''}</span></button>`;
+function compactReadingCue(q,now){
+ const reading=readingInfo(q);
+ if(!reading||reading.time.getTime()>now)return {text:'Reading time unknown',stale:false};
+ const age=now-reading.time.getTime(),threshold=(q.window==='5h'?5:24)*3600000;
+ const mins=Math.floor(age/60000),hrs=Math.floor(mins/60),days=Math.floor(hrs/24);
+ const ago=mins<1?'just now':mins<60?`${mins}m ago`:hrs<24?`${hrs}h ago`:`${days}d ago`;
+ return {text:`${reading.label} · ${ago}${age>=threshold?' · Old reading':''}`,stale:age>=threshold};
+}
+function homeWindowPoolMarkup(q,showName,now,day){
+ const known=q.used!==''&&q.used!==null&&Number.isFinite(Number(q.used));
+ const used=known?Number(q.used):NaN;
+ const left=known?100-used:NaN;
+ const storedReset=parseBD(q.nextReset);
+ const passed=Boolean(storedReset&&(storedReset.dateOnly?storedReset.ymd<day:storedReset.ms<=now));
+ const tone=!known?'unknown':used>=90?'warn':left===100?'good':'';
+ const balanceText=!known?'Unknown':`${quotaPercent(left)} Left`;
+ let meta='',metaClass='';
+ if(passed){
+  meta='Reset passed · check provider';
+  metaClass='stale';
+ }else if(known&&used===100){
+  meta='At limit';
+  metaClass='alert';
+ }else if(known&&used>=90){
+  meta='Near limit';
+  metaClass='alert';
+ }else if(known){
+  const cue=compactReadingCue(q,now);
+  meta=cue.text;
+  metaClass=cue.stale?'stale':'';
+ }
+ const readingSuffix=(passed||metaClass==='alert')&&known?(()=>{const c=compactReadingCue(q,now);return c.stale?' · Old reading':'';})():'';
+ return `<span class="home-pool-entry" data-pool-id="${escapeHTML(q.id)}">${showName?`<span class="home-pool-name">${escapeHTML(q.model)}</span>`:''}<strong class="home-balance ${tone}">${balanceText}</strong>${meta?`<span class="home-pool-meta ${metaClass}">${escapeHTML(meta+readingSuffix)}</span>`:''}</span>`;
+}
+function homeWindowColumn(sub,rows,windowKey,label,now,day){
+ const matching=rows.filter(q=>q.window===windowKey);
+ if(!matching.length){
+  const naNote=windowKey==='5h'&&isGrokProvider(sub.provider)?'<span class="home-pool-meta">N/A for Grok</span>':'';
+  return `<span class="home-window-col" data-window="${windowKey}"><span class="home-window-label">${label}</span><span class="home-balance untracked">Not tracked</span>${naNote}</span>`;
+ }
+ const showName=matching.length>1;
+ const visible=matching.slice(0,3).map(q=>homeWindowPoolMarkup(q,showName,now,day)).join('');
+ const more=matching.length>3?`<span class="home-pool-meta">+${matching.length-3} more · tap for details</span>`:'';
+ return `<span class="home-window-col" data-window="${windowKey}"><span class="home-window-label">${label}</span>${visible}${more}</span>`;
+}
+function visualTile(s,dupIndex=0,now=Date.now()){
+ const day=today();
+ const rows=data.quotas.filter(q=>q.subId===s.id);
+ const planName=planDisplayName(s);
+ const emailText=(s.emails||'').trim();
+ const subLabel=emailText&&emailText!==s.plan.trim()?emailText:(dupIndex?`Account ${dupIndex}`:'');
+ const customRows=rows.filter(q=>q.window!=='5h'&&q.window!=='weekly');
+ const extraSummary=customRows.length?`<span class="home-extra-pools">+${customRows.length} custom: ${customRows.slice(0,2).map(q=>{const k=q.used!==''&&q.used!==null&&Number.isFinite(Number(q.used));return `${escapeHTML(q.model)} ${k?quotaPercent(100-Number(q.used))+' Left':'Unknown'}`;}).join(', ')}${customRows.length>2?` (+${customRows.length-2})`:''}</span>`:'';
+ const ariaAccount=[planName,subLabel].filter(Boolean).join(' · ');
+ return `<button class="cockpit-tile provider-row home-account-card" data-sub-id="${escapeHTML(s.id)}" data-open-provider="${escapeHTML(s.id)}" type="button" aria-label="Open ${escapeHTML(ariaAccount)} and ${rows.length} quota pools"><span class="home-account-head"><span class="home-account-title">${escapeHTML(planName)}${subLabel?` <span class="home-account-sub">· ${escapeHTML(subLabel)}</span>`:''}${isPinnedProvider(s.id)?'<span class="home-account-pin">★ Pinned</span>':''}</span><span class="home-account-chevron" aria-hidden="true">›</span></span><span class="home-windows">${homeWindowColumn(s,rows,'5h','5-hour',now,day)}${homeWindowColumn(s,rows,'weekly','Weekly',now,day)}</span>${extraSummary}</button>`;
 }
 function weeklyPriority(now){
  const plans=new Map(data.subs.map(s=>[s.id,s]));
@@ -863,8 +949,18 @@ function startCheckMarkup(now){
  return `<section class="quota-start-check" aria-labelledby="quotaStartTitle"><h3 id="quotaStartTitle">Check before starting</h3>
  <button type="button" data-open-provider="${escapeHTML(s.id)}"><strong>${escapeHTML(planDisplayName(s))}</strong><span class="quota-start-reason">${escapeHTML(reason)}</span><small>${escapeHTML([s.emails,q.model,q.window==='5h'?'5-hour':q.window==='weekly'?'Weekly':'Custom'].filter(Boolean).join(' · '))}</small></button></section>`;
 }
+function nextWeeklyMarkup(now=Date.now()){
+ const {earliestWeekly}=weeklyPriority(now);
+ if(!earliestWeekly)return '<div class="weekly-next"><h3>Next weekly reset</h3><p>No upcoming weekly reset time recorded for active access.</p></div>';
+ const {q,s,reset,remaining,uncertain}=earliestWeekly;
+ const plan=planDisplayName(s);
+ const account=[s.emails===s.plan?'':s.emails,q.model===s.plan?'':q.model].filter(Boolean).join(' · ');
+ const when=`${fullFmt.format(new Date(reset.ms))} Dhaka${uncertain?' · access also ends on this date':''}`;
+ const warning=Number.isFinite(remaining)?quotaWarning(100-remaining,reset,now):'';
+ return `<div class="weekly-next"><h3>Next weekly reset</h3><button type="button" data-open-provider="${escapeHTML(s.id)}"><strong>${escapeHTML(plan)}</strong><span class="priority-left">${Number.isFinite(remaining)?quotaPercent(remaining)+' Left':'Left unknown'}</span>${account?`<small class="priority-account">${escapeHTML(account)}</small>`:''}<small class="priority-deadline">${escapeHTML(when)}</small>${warning}</button></div>`;
+}
 function weeklyPriorityMarkup(now=Date.now()){
- const {rows,unchecked,cancelSoon,earliestWeekly}=weeklyPriority(now);
+ const {rows,unchecked,cancelSoon}=weeklyPriority(now);
  const rowButton=({q,s,remaining,reset},when)=>{
   const windowName={weekly:'Weekly','5h':'5-hour',custom:'Custom'}[q.window]||q.window;
   const plan=planDisplayName(s);
@@ -872,8 +968,6 @@ function weeklyPriorityMarkup(now=Date.now()){
   const warning=quotaWarning(100-remaining,q.window==='weekly'?reset:null,now);
   return `<button type="button" data-open-provider="${escapeHTML(s.id)}"><strong>${escapeHTML(plan)}</strong><span class="priority-left">${Number.isFinite(remaining)?quotaPercent(remaining)+' left':'Left unknown'}</span><small class="priority-account">${escapeHTML(account)}</small><small class="priority-deadline">${escapeHTML(when)}</small>${warning}</button>`;
  };
- const next=earliestWeekly?`<div class="weekly-next"><h3>Earliest weekly reset</h3>${rowButton(earliestWeekly,`Resets ${fullFmt.format(new Date(earliestWeekly.reset.ms))} Dhaka${earliestWeekly.uncertain?' · access also ends on this date':''}`)}</div>`:
-  '<div class="weekly-next"><h3>Earliest weekly reset</h3><p>No upcoming weekly reset time recorded for active access.</p></div>';
  const items=rows.slice(0,3).map(row=>{
   const {expiryFirst,deadline}=row;
   const date=fullFmt.format(new Date(deadline.ms));
@@ -882,32 +976,36 @@ function weeklyPriorityMarkup(now=Date.now()){
   return `<li>${rowButton(row,row.uncertain?when+' · reset also on this date':when)}</li>`;
  }).join('');
  const warnings=cancelSoon.slice(0,3).map(row=>`<li>${rowButton(row,`Planned cancel ${fmtDate(row.s.cancelDate)} · verify access end`)}</li>`).join('');
- return `${next}${startCheckMarkup(now)}<h2 id="weeklyPriorityTitle">Use first · before reset or access ends</h2>${items?`<ol>${items}</ol>`:unchecked||warnings?'':'<p>No unused quota with an upcoming recorded deadline.</p>'}
+ return `${startCheckMarkup(now)}<h2 id="weeklyPriorityTitle">Use first · before reset or access ends</h2>${items?`<ol>${items}</ol>`:unchecked||warnings?'':'<p>No unused quota with an upcoming recorded deadline.</p>'}
  ${unchecked?`<p>${unchecked} to check · Usage unknown or reset time missing or passed.</p>`:''}
  ${rows.length>3?`<p>Showing the 3 earliest of ${rows.length} eligible quotas.</p>`:''}
  ${warnings?`<div data-cancel-soon><h3>Cancel soon</h3><ol>${warnings}</ol>${cancelSoon.length>3?`<p>Showing 3 of ${cancelSoon.length} quota pools.</p>`:''}</div>`:''}`;
 }
 function visualHome(){
- const reset=data.quotas.map(q=>({q,r:nextReset(q)})).filter(o=>{const p=parseBD(o.r.date);return p&&!p.dateOnly&&p.ms>Date.now()}).sort((a,b)=>parseBD(a.r.date).ms-parseBD(b.r.date).ms)[0];
+ const now=Date.now();
+ const reset=data.quotas.map(q=>({q,r:nextReset(q)})).filter(o=>{const p=parseBD(o.r.date);return p&&!p.dateOnly&&p.ms>now}).sort((a,b)=>parseBD(a.r.date).ms-parseBD(b.r.date).ms)[0];
  const pay=data.subs.filter(s=>s.status!=='cancelled').map(s=>({s,date:monthly(s.renewDay)})).filter(x=>x.date).sort((a,b)=>a.date.localeCompare(b.date))[0];
- const passed=data.quotas.filter(q=>{const p=parseBD(nextReset(q).date);return p&&!p.dateOnly&&p.ms<Date.now()}).length;
+ const passed=data.quotas.filter(q=>{const p=parseBD(nextReset(q).date);return p&&!p.dateOnly&&p.ms<now}).length;
  const groups=homeMatchingProviders(),list=showAllProviders?groups:groups.slice(0,6);
- weeklyPriorityLastMarkup=weeklyPriorityMarkup();
+ nextWeeklyLastMarkup=nextWeeklyMarkup(now);
+ homeAccountsLastMarkup=homeProviderMarkup(list);
+ weeklyPriorityLastMarkup=weeklyPriorityMarkup(now);
  return `<div class="cockpit" data-dashboard="home">
+ <section id="homeNextWeekly" aria-label="Next weekly reset">${nextWeeklyLastMarkup}</section>
+ <div class="home-accounts-head"><h1>Quota by account · ${data.subs.length}</h1><button type="button" class="cockpit-tiny-button" data-tab="quotas">All models ›</button></div>
+ <div class="home-account-list" id="homeProviderList">${homeAccountsLastMarkup}</div>
+ <button class="cockpit-panel-action" data-expand-providers="true" id="homeExpand" ${groups.length>6?'':'hidden'}>${showAllProviders?'Show fewer':'See all accounts'}</button>
  <section class="weekly-priority" id="weeklyPriority" aria-labelledby="weeklyPriorityTitle">${weeklyPriorityLastMarkup}</section>
  <div class="cockpit-glance">
  <div class="cockpit-metric home-kpi"><span class="cockpit-metric-circle">${reset?`<span data-countdown-date="${escapeHTML(reset.r.date)}">${escapeHTML(difference(reset.r.date).text)}</span>`:'—'}</span><b>${reset?.q.window==='5h'?'Next 5-hour reset':reset?.q.window==='weekly'?'Next weekly reset':'Next reset'}</b><small>${reset?escapeHTML(reset.q.model+(reset.r.estimated?' · estimate':'')):'Not tracked'}</small></div>
  <div class="cockpit-metric home-kpi"><span class="cockpit-metric-circle warn">${pay?escapeHTML(difference(pay.date).text):'—'}</span><b>Expected renewal</b><small>${pay?escapeHTML(pay.s.provider):'Unknown'}</small></div>
  <div class="cockpit-metric home-kpi"><span class="cockpit-metric-circle ${passed?'alert':''}">${passed}</span><b>Past resets</b><small>Check provider UI</small></div></div>
- <div class="cockpit-title-line"><h2>Providers · ${data.subs.length}</h2><button type="button" class="cockpit-tiny-button" data-tab="quotas">All models ›</button></div>
- <div class="cockpit-provider-grid" id="homeProviderList">${homeProviderMarkup(list)}</div>
- <button class="cockpit-panel-action" data-expand-providers="true" id="homeExpand" ${groups.length>6?'':'hidden'}>${showAllProviders?'Show fewer':'See all providers'}</button>
- <div class="home-usage-legend cockpit-legend" aria-label="Used percent color legend"><strong>Used</strong><span class="legend-item"><i class="dot good"></i>&lt;75%</span><span class="legend-item"><i class="dot warn"></i>75–89%</span><span class="legend-item"><i class="dot danger"></i>90%+</span><span class="legend-item"><i class="dot unknown"></i>Unknown</span></div>
- <details class="cockpit-disclosure" id="cockpitFilters"><summary>Search & filter providers</summary><div class="home-search-controls"><input id="homeSearch" class="search" type="search" placeholder="Provider, plan, model" aria-label="Search provider, plan or model" value="${escapeHTML(homeQuery)}"><button class="btn sm" data-clear-home="true">Clear</button></div>
+ <div class="home-usage-legend cockpit-legend" aria-label="Balance status legend"><strong>Status</strong><span class="legend-item"><i class="dot good"></i>100% Left</span><span class="legend-item"><i class="dot warn"></i>Reset passed / Old</span><span class="legend-item"><i class="dot danger"></i>≤10% Left / At limit</span><span class="legend-item"><i class="dot unknown"></i>Unknown / Not tracked</span></div>
+ <details class="cockpit-disclosure" id="cockpitFilters"><summary>Search & filter accounts</summary><div class="home-search-controls"><input id="homeSearch" class="search" type="search" placeholder="Provider, plan, model" aria-label="Search provider, plan or model" value="${escapeHTML(homeQuery)}"><button class="btn sm" data-clear-home="true">Clear</button></div>
  <div class="home-filter-chips">${[['all','All'],['pinned','Pinned'],['soon','Reset ≤24h'],['overdue','Overdue'],['weekly','Weekly'],['5h','5-hour']].map(([k,v])=>`<button class="chip ${homeFilter===k?'selected':''}" data-home-filter="${k}" aria-pressed="${homeFilter===k}">${v}</button>`).join('')}</div>
  <div class="home-density-controls">Display ${[['quick','Quick'],['comfortable','Comfortable']].map(([k,v])=>`<button class="density-btn ${homePrefs.density===k?'selected':''}" data-home-density="${k}" aria-pressed="${homePrefs.density===k}">${v}</button>`).join('')}</div>
  <p id="homeResultCount" class="cockpit-subtle">${groups.length} matching / ${data.subs.length} total</p><p id="homePreferenceNotice" class="cockpit-subtle"></p></details>
- <p class="cockpit-subtle">Used % is manual. Past reset timestamp ≠ automatic refill. Tap a provider for full model details.</p></div>`;
+ <p class="cockpit-subtle">Balances are manual. Past reset timestamp ≠ automatic refill. Tap an account for full pool details.</p></div>`;
 }
 function visualQuotas(){
  if(cockpitQuotaMode==='list')return `<div class="cockpit"><button class="cockpit-panel-action" data-quota-list="grid">‹ Provider overview</button></div>${legacyQuotas()}`;
@@ -1070,6 +1168,23 @@ function render(){
   refreshLive();
 }
 function refreshLive(){$('#localClock').textContent=new Intl.DateTimeFormat('en-GB',{timeZone:BD,day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit',hour12:true}).format(new Date());$('#lastEdit').textContent='Last edit '+(data.meta.updated||'not yet edited');$$('[data-countdown-date]').forEach(n=>n.textContent=difference(n.getAttribute('data-countdown-date')).text);
+ const nextWeekly=$('#homeNextWeekly');
+ if(nextWeekly){
+  const nw=nextWeeklyMarkup();
+  if(nw!==nextWeeklyLastMarkup){
+   nextWeekly.innerHTML=nw;
+   nextWeeklyLastMarkup=nw;
+  }
+ }
+ const accountsList=$('#homeProviderList');
+ if(accountsList&&tab==='overview'){
+  const groups=homeMatchingProviders(),list=showAllProviders?groups:groups.slice(0,6);
+  const am=homeProviderMarkup(list);
+  if(am!==homeAccountsLastMarkup){
+   accountsList.innerHTML=am;
+   homeAccountsLastMarkup=am;
+  }
+ }
  const weekly=$('#weeklyPriority');
  if(weekly){
   const markup=weeklyPriorityMarkup();

@@ -151,22 +151,29 @@ def main():
             baseline.close()
 
             context, page, raw, errors, start = open_home(browser, local, width, height, data)
-            next_weekly = page.locator(".weekly-next")
+            next_weekly = page.locator("#homeNextWeekly .weekly-next")
             next_weekly.wait_for(state="visible", timeout=5000)
             assert all(text in next_weekly.inner_text() for text in (
-                "Earliest weekly reset", "ChatGPT Business", "Test Account A", "66% left",
+                "Next weekly reset", "ChatGPT Business", "Test Account A", "66% Left",
                 "09 Dec", "09:04 pm", "Dhaka",
             )), next_weekly.inner_text()
+            check_first_screen(page, next_weekly)
+            accounts = page.locator("#homeProviderList .home-account-card")
+            assert accounts.count() >= 2
+            first_text = accounts.nth(0).inner_text()
+            second_text = accounts.nth(1).inner_text()
+            assert all(text in first_text for text in ("ChatGPT Business", "Test Account A", "5-hour", "Not tracked", "Weekly", "66% Left")), first_text
+            assert all(text in second_text for text in ("SuperGrok", "Test Account B", "5-hour", "Not tracked", "Weekly", "100% Left")), second_text
+            check_first_screen(page, accounts.nth(0))
+            check_first_screen(page, accounts.nth(1))
             urgent = page.locator("#weeklyPriority > ol > li").nth(2)
             assert all(text in urgent.inner_text() for text in (
                 "SuperGrok", "100% left", "High unused quota · reset within 48h",
             )), urgent.inner_text()
-            check_first_screen(page, next_weekly)
             start_check = page.locator(".quota-start-check")
             assert all(label in start_check.inner_text() for label in (
                 "Check before starting", "Test Account C", "5-hour", "8% left", "Near limit",
             ))
-            check_first_screen(page, start_check)
             elapsed = monotonic() - start
             assert elapsed < 5, elapsed
             assert order(page) == expected
@@ -174,8 +181,10 @@ def main():
             assert "Next 5-hour reset" in page.locator(".cockpit-glance").inner_text()
             assert page.evaluate("document.documentElement.scrollWidth === innerWidth")
             contrasts = [check_contrast(page, selector) for selector in (
-                ".weekly-next h3", ".weekly-next strong", ".weekly-next .priority-left",
-                ".weekly-next .priority-deadline", "#weeklyPriority .quota-warning",
+                "#homeNextWeekly .weekly-next h3", "#homeNextWeekly .weekly-next strong",
+                "#homeNextWeekly .weekly-next .priority-left", "#homeNextWeekly .weekly-next .priority-deadline",
+                ".home-account-title", ".home-window-label", ".home-balance",
+                "#weeklyPriority .quota-warning",
             )]
             page.screenshot(path=args.evidence / f"home-{width}x{height}.png")
 
@@ -213,14 +222,17 @@ def main():
 
         data["quotas"][0]["used"] = ""
         context, page, *_ = open_home(browser, local, 320, 568, data)
-        assert "Left unknown" in page.locator(".weekly-next").inner_text()
-        assert page.locator(".weekly-next .quota-warning").count() == 0
+        assert "Left unknown" in page.locator("#homeNextWeekly .weekly-next").inner_text()
+        assert page.locator("#homeNextWeekly .weekly-next .quota-warning").count() == 0
+        assert "Unknown" in page.locator('[data-sub-id="s0"] [data-window="weekly"]').inner_text()
         assert order(page) == ["s3", "s1", "s4"]
         context.close()
         data["quotas"][0]["used"] = 100
         context, page, *_ = open_home(browser, local, 320, 568, data)
-        assert "0% left" in page.locator(".weekly-next").inner_text()
-        assert "At limit" in page.locator(".weekly-next").inner_text()
+        assert "0% Left" in page.locator("#homeNextWeekly .weekly-next").inner_text()
+        assert "At limit" in page.locator("#homeNextWeekly .weekly-next").inner_text()
+        assert "0% Left" in page.locator('[data-sub-id="s0"] [data-window="weekly"]').inner_text()
+        assert "At limit" in page.locator('[data-sub-id="s0"] [data-window="weekly"]').inner_text()
         assert order(page) == ["s3", "s1", "s4"]
         context.close()
         print("PASS unknown and exhausted usage stay out of the priority list")
