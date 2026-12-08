@@ -162,7 +162,11 @@ def main():
                 "SuperGrok", "100% left", "High unused quota · reset within 48h",
             )), urgent.inner_text()
             check_first_screen(page, next_weekly)
-            check_first_screen(page, urgent.locator(".quota-warning"))
+            start_check = page.locator(".quota-start-check")
+            assert all(label in start_check.inner_text() for label in (
+                "Check before starting", "Test Account C", "5-hour", "8% left", "Near limit",
+            ))
+            check_first_screen(page, start_check)
             elapsed = monotonic() - start
             assert elapsed < 5, elapsed
             assert order(page) == expected
@@ -180,6 +184,8 @@ def main():
             page.locator('[data-quota-list="list"]').click()
             low = page.locator('[data-quota-id="shorter"]')
             assert all(text in low.inner_text() for text in ("92%", "Used", "8% left", "Near limit"))
+            assert "Reading time unknown" in low.inner_text()
+            assert "Test Account C" in low.locator("..").locator("h2").inner_text()
             contrasts += [check_contrast(page, selector) for selector in (
                 ".compact-quota .quota-balance", ".compact-quota .quota-warning.near-limit",
             )]
@@ -188,6 +194,18 @@ def main():
             for quota_id in ("unknown-time", "waste-too-far"):
                 assert page.locator(f'[data-quota-id="{quota_id}"] .quota-warning').count() == 0
             assert page.evaluate("(key) => localStorage.getItem(key)", STORE) == raw
+            if width == 320:
+                low.locator("button[data-quick]").click()
+                assert "5-hour" in page.locator("#sheetTitle").inner_text()
+                page.locator('[name="used"]').fill("85")
+                page.locator("#sheetSave").click()
+                page.locator("#sheetback").wait_for(state="hidden")
+                updated = json.loads(page.evaluate("(key) => localStorage.getItem(key)", STORE))
+                saved = updated["quotas"][2]
+                assert saved["used"] == "85" and saved["usageReading"]["source"] == "manual"
+                assert saved["usageReading"]["recordedAt"].startswith("2026-12-08T09:10:")
+                assert updated["quotas"][:2] == data["quotas"][:2]
+                assert updated["quotas"][3:] == data["quotas"][3:]
             assert not errors, errors
             context.close()
             print(f"PASS {width}x{height}: first-screen answers in {elapsed:.2f}s, "
