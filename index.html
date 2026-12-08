@@ -162,10 +162,6 @@ html[data-quota-vnext="yes"] .main-content>.footnote{display:none}
 .cockpit-title-line{display:flex;justify-content:space-between;align-items:center;gap:7px;margin:7px 1px 3px}
 .cockpit-title-line h2{margin:0;font-size:14px;letter-spacing:-.025em}
 .cockpit-tiny-button{border:0;background:transparent;color:#3c52af;padding:7px 3px;min-height:44px;font-size:11px;font-weight:750}
-.cockpit-hero{border-radius:17px;background:linear-gradient(120deg,#263975 0%,#465ac4 75%,#7178d1 100%);color:#fff;padding:11px 13px;display:flex;gap:8px;align-items:center;justify-content:space-between;min-height:67px}
-.cockpit-hero strong{display:block;font-size:19px;line-height:1.2;letter-spacing:-.03em}
-.cockpit-hero small{font-size:10px;opacity:.87}
-.cockpit-hero-tag{font-size:10px;white-space:nowrap;border:1px solid #ffffff66;background:#354783;color:#fff;border-radius:30px;padding:6px 8px}
 .cockpit-glance{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:8px 0}
 .cockpit-glance .cockpit-metric{border-radius:12px;border:1px solid #dee5f0;background:#fff;min-width:0;min-height:86px;text-align:center;padding:7px 4px}
 .cockpit-metric-circle{margin:0 auto 5px;border-radius:50%;display:grid;place-items:center;background:#e9edfc;color:#3f50a8;width:38px;height:38px;font-size:12px;font-weight:850;font-variant-numeric:tabular-nums}
@@ -243,9 +239,6 @@ dialog.cockpit-dialog::backdrop{background:#081532a8}
 
 
 /* v3.3.1: independent A109 mobile UI/UX repairs */
-html[data-quota-vnext="yes"] .cockpit[data-dashboard="home"] .cockpit-hero{min-height:50px;padding:6px 11px}
-html[data-quota-vnext="yes"] .cockpit[data-dashboard="home"] .cockpit-hero strong{font-size:17px}
-html[data-quota-vnext="yes"] .cockpit[data-dashboard="home"] .cockpit-hero small{font-size:11px}
 html[data-quota-vnext="yes"] .cockpit[data-dashboard="home"] .cockpit-glance{margin:5px 0}
 html[data-quota-vnext="yes"] .cockpit[data-dashboard="home"] .cockpit-glance .cockpit-metric{min-height:72px;padding:4px 3px}
 html[data-quota-vnext="yes"] .cockpit-metric-circle{width:34px;height:34px;font-size:12px;margin:0 auto 2px}
@@ -261,7 +254,6 @@ html[data-quota-vnext="yes"] .cockpit-ring-label{font-size:11px;line-height:1.13
 html[data-quota-vnext="yes"] .cockpit-ring-more{min-width:46px;height:46px;font-size:11px}
 html[data-quota-vnext="yes"] .cockpit-legend{font-size:11px;margin:4px 2px 0}
 html[data-quota-vnext="yes"] .cockpit-subtle{font-size:11px}
-html[data-quota-vnext="yes"] .cockpit-hero-tag{font-size:11px}
 html[data-quota-vnext="yes"] .cockpit-icon-tile{min-height:120px}
 html[data-quota-vnext="yes"] .cockpit-icon-tile small{font-size:11px}
 html[data-quota-vnext="yes"] .cockpit-icon-tile .cockpit-ring{margin:1px auto 4px}
@@ -317,15 +309,6 @@ html[data-quota-vnext="yes"] .sheethead h2{
 }
 #sheetClose{width:44px;height:44px;flex-shrink:0}
 @media(max-width:350px){
- html[data-quota-vnext="yes"] .cockpit[data-dashboard="home"] .cockpit-hero{
-  min-height:42px;padding:5px 8px;
- }
- html[data-quota-vnext="yes"] .cockpit[data-dashboard="home"] .cockpit-hero strong{
-  font-size:15px;white-space:nowrap;
- }
- html[data-quota-vnext="yes"] .cockpit[data-dashboard="home"] .cockpit-hero-tag{
-  font-size:10px;padding:5px 6px;
- }
  html[data-quota-vnext="yes"] .cockpit[data-dashboard="home"] .cockpit-glance .cockpit-metric{
   min-height:64px;padding:3px 2px;
  }
@@ -349,6 +332,33 @@ html[data-quota-vnext="yes"][data-quota-density="comfortable"] .cockpit[data-das
 .weekly-priority button strong,.weekly-priority button small{overflow-wrap:anywhere}
 .weekly-priority button small{grid-column:1/-1;color:#465d57;font-size:11px}
 .weekly-priority button span{color:#115b49;font-size:13px;font-weight:800}
+.cockpit{--quota-ink:#17263b;--quota-muted:#42556a;--quota-accent:#115b49;--quota-line:#d6e1e9;--quota-inset:.75rem}
+#weeklyPriority{padding:0;border:0;background:transparent;color:var(--quota-ink)}
+#weeklyPriority h2{color:var(--quota-ink);font-size:15px}
+#weeklyPriority ol{margin:3px 0 0}
+#weeklyPriority li+li{border-color:var(--quota-line)}
+#weeklyPriority button{column-gap:var(--quota-inset);color:var(--quota-ink)}
+#weeklyPriority button:focus-visible{outline:3px solid #465ac4;outline-offset:2px}
+#weeklyPriority button strong{font-size:14px;line-height:1.25}
+#weeklyPriority button small{color:var(--quota-muted);font-size:12px;line-height:1.35}
+#weeklyPriority .priority-left{color:var(--quota-accent);font-variant-numeric:tabular-nums}
+#weeklyPriority .priority-account,#weeklyPriority .priority-deadline{grid-column:1/-1}
+#weeklyPriority .weekly-next{margin:0 0 9px;padding:8px var(--quota-inset);border:1px solid #a7cbbf;border-radius:12px;background:#eef8f4}
+#weeklyPriority .weekly-next h3{margin:0;color:var(--quota-accent);font-size:16px;line-height:1.25}
+#weeklyPriority .weekly-next button{padding:3px 0 0}
+#weeklyPriority .weekly-next strong{font-size:18px}
+#weeklyPriority .weekly-next .priority-left{font-size:19px;white-space:nowrap}
+#weeklyPriority .weekly-next .priority-deadline{font-size:14px;font-weight:650;color:var(--quota-ink)}
+.quota-warning,#weeklyPriority button .quota-warning{display:inline-block;width:fit-content;padding:1px 6px;border-radius:5px;background:#fff0d8;color:#694300;font-size:12px;font-weight:750;line-height:1.35}
+#weeklyPriority button .quota-warning{grid-column:1/-1;margin-top:2px}
+.quota-warning.near-limit,#weeklyPriority button .quota-warning.near-limit{background:#fce8ec;color:#8b2339}
+html[data-quota-vnext="yes"] .compact-quota-name strong{font-size:14px}
+html[data-quota-vnext="yes"] .compact-quota-name small{font-size:12px;color:#42556a;line-height:1.35;overflow-wrap:anywhere}
+html[data-quota-vnext="yes"] .compact-quota-name .quota-balance{font-weight:750;color:#115b49}
+html[data-quota-vnext="yes"] .compact-quota .mini-details>summary{font-size:13px}
+.cockpit-ring .meter-text>span{display:flex;flex-direction:column;align-items:center;line-height:1.03}
+.cockpit-ring .meter-text small{font-size:9px;font-weight:750;color:inherit}
+html[data-quota-vnext="yes"] .cockpit-icon-tile .meter-text small{font-size:9px}
 .quick-update-details{grid-column:1/-1}
 .quick-update-details summary{min-height:44px;padding-block:11px;cursor:pointer}
 .quick-update-details .formlabel{margin-bottom:7px}
@@ -683,24 +693,37 @@ function legacyOverview(){
 }
 let cockpitQuotaMode='grid',cockpitDateMode='soon',weeklyPriorityLastMarkup='';
 function rankedQuotas(rows){return rows.map((q,i)=>({q,i})).sort((a,b)=>{const ak=a.q.used!==''&&a.q.used!==null&&Number.isFinite(Number(a.q.used)),bk=b.q.used!==''&&b.q.used!==null&&Number.isFinite(Number(b.q.used));return Number(bk)-Number(ak)||(bk?Number(b.q.used)-Number(a.q.used):0)||a.i-b.i}).map(x=>x.q)}
-function maxHiddenUsed(rows){const q=rankedQuotas(rows).find(q=>q.used!==''&&q.used!==null&&Number.isFinite(Number(q.used)));return q?Number(q.used)+'%':'Unknown'}
+function maxHiddenUsed(rows){
+ const q=rankedQuotas(rows).find(q=>q.used!==''&&q.used!==null&&Number.isFinite(Number(q.used)));
+ return q?`Max ${Number(q.used)}% used`:'Usage unknown';
+}
+function quotaPercent(value){
+ return value>0&&value<0.01?'&lt;0.01%':Number(value.toFixed(2))+'%';
+}
+function quotaWarning(used,weeklyReset,now){
+ if(used>=90&&used<=100)return '<span class="quota-warning near-limit">'+(used===100?'At limit':'Near limit')+'</span>';
+ if(used>=0&&used<=25&&weeklyReset&&weeklyReset.ms>now&&weeklyReset.ms-now<=48*3600000)
+  return '<span class="quota-warning">High unused quota · reset within 48h</span>';
+ return '';
+}
 function visualMeter(q){
  const known=q.used!==''&&q.used!==null&&Number.isFinite(Number(q.used)),p=known?Number(q.used):0;
  const tone=!known?'unknown':p>=90?'critical':p>=75?'high':'low';
  const color={low:'#148767',high:'#c8892f',critical:'#c3495b',unknown:'#8b98a9'}[tone];
  const dash=(p*1.13097).toFixed(2);
- return `<span class="cockpit-ring tone-${tone}" role="img" aria-label="${escapeHTML(q.model+' '+q.window+': '+(known?p+' percent used':'Unknown'))}" style="--meter:${color}"><svg aria-hidden="true" viewBox="0 0 43 43"><circle class="meter-track" cx="21.5" cy="21.5" r="18"/><circle class="meter-used" cx="21.5" cy="21.5" r="18" stroke-dasharray="${dash} 113.1"/></svg><span class="meter-text">${known?p+'%':'—'}</span></span>`;
+ return `<span class="cockpit-ring tone-${tone}" role="img" aria-label="${escapeHTML(q.model+' '+q.window+': '+(known?p+' percent used':'Usage unknown'))}" style="--meter:${color}"><svg aria-hidden="true" viewBox="0 0 43 43"><circle class="meter-track" cx="21.5" cy="21.5" r="18"/><circle class="meter-used" cx="21.5" cy="21.5" r="18" stroke-dasharray="${dash} 113.1"/></svg><span class="meter-text"><span>${known?quotaPercent(p)+'<small>Used</small>':'—<small>Unknown</small>'}</span></span></span>`;
 }
 function visualTile(s){
  const [cl,av]=providerStyle(s.provider),qs=rankedQuotas(data.quotas.filter(q=>q.subId===s.id));
  const rings=qs.slice(0,2).map(q=>`<span class="cockpit-ring-item" title="${escapeHTML(q.model+' · '+q.window)}">${visualMeter(q)}<span class="cockpit-ring-label">${escapeHTML(q.model)}</span></span>`).join('');
- return `<button class="cockpit-tile provider-row" data-sub-id="${escapeHTML(s.id)}" data-open-provider="${escapeHTML(s.id)}" type="button" aria-label="Open ${escapeHTML(s.provider+' '+s.plan)} and ${qs.length} individual quotas"><span class="cockpit-tile-top"><span class="cockpit-avatar ${cl}">${av}</span><span class="cockpit-tile-name"><b>${escapeHTML(s.provider)}</b><small>${escapeHTML(s.plan)} · ${qs.length} pools${isPinnedProvider(s.id)?' · pinned':''}</small></span><span class="cockpit-tile-chevron">›</span></span><span class="cockpit-ring-line">${rings}${qs.length>2?`<span class="cockpit-ring-item"><span class="cockpit-ring-more">+${qs.length-2}</span><span class="cockpit-ring-label">max ${escapeHTML(maxHiddenUsed(qs.slice(2)))}</span></span>`:''}${qs.length===0?'<small>No model quotas yet</small>':''}</span></button>`;
+ return `<button class="cockpit-tile provider-row" data-sub-id="${escapeHTML(s.id)}" data-open-provider="${escapeHTML(s.id)}" type="button" aria-label="Open ${escapeHTML(s.provider+' '+s.plan)} and ${qs.length} individual quotas"><span class="cockpit-tile-top"><span class="cockpit-avatar ${cl}">${av}</span><span class="cockpit-tile-name"><b>${escapeHTML(s.provider)}</b><small>${escapeHTML(s.plan)} · ${qs.length} pools${isPinnedProvider(s.id)?' · pinned':''}</small></span><span class="cockpit-tile-chevron">›</span></span><span class="cockpit-ring-line">${rings}${qs.length>2?`<span class="cockpit-ring-item"><span class="cockpit-ring-more">+${qs.length-2}</span><span class="cockpit-ring-label" title="${escapeHTML(maxHiddenUsed(qs.slice(2)))}">${escapeHTML(maxHiddenUsed(qs.slice(2)))}</span></span>`:''}${qs.length===0?'<small>No model quotas yet</small>':''}</span></button>`;
 }
 function weeklyPriority(now){
  const plans=new Map(data.subs.map(s=>[s.id,s]));
  const localDate=new Date(now+21600000).toISOString().slice(0,10);
  const lastCancelDay=new Date(now+21600000+3*86400000).toISOString().slice(0,10);
  const rows=[],cancelSoon=[];
+ let earliestWeekly=null;
  let unchecked=0;
  for(const q of data.quotas){
   const s=plans.get(q.subId);
@@ -708,46 +731,63 @@ function weeklyPriority(now){
   const end=s.endDateVerified===true?parseBD(s.endDate):null;
   if(end&&(end.dateOnly?end.ymd<localDate:end.ms<=now))continue;
   const used=typeof q.used==='number'||typeof q.used==='string'&&q.used.trim()?Number(q.used):NaN;
-  if(used===100)continue;
   const storedReset=parseBD(q.nextReset);
+  const reset=storedReset&&!storedReset.dateOnly&&storedReset.ms>now?storedReset:null;
+  const expiryFirst=end&&(!reset||end.ymd<reset.ymd||(!end.dateOnly&&end.ms<=reset.ms));
+  const remaining=100-used;
+  const reported=Number.isFinite(used)&&used>=0&&used<=100;
+  // This is the next recorded weekly reset, independent of the use-first ranking.
+  if(q.window==='weekly'&&reset&&!expiryFirst&&(!earliestWeekly||reset.ms<earliestWeekly.reset.ms||
+    (reset.ms===earliestWeekly.reset.ms&&reported&&(!Number.isFinite(earliestWeekly.remaining)||remaining>earliestWeekly.remaining)))){
+   earliestWeekly={q,s,reset,remaining:reported?remaining:NaN,uncertain:Boolean(end?.dateOnly&&end.ymd===reset.ymd)};
+  }
+  if(used===100)continue;
   const resetPassed=storedReset&&(storedReset.dateOnly?storedReset.ymd<localDate:storedReset.ms<=now);
   const known=!resetPassed&&Number.isFinite(used)&&used>=0&&used<100;
-  const remaining=100-used;
   const cancel=parseBD(s.cancelDate);
   if(known&&!end&&cancel&&(cancel.dateOnly?cancel.ymd>=localDate:cancel.ms>=now)&&cancel.ymd<=lastCancelDay)cancelSoon.push({q,s,remaining,cancel});
   if(q.window!=='weekly'&&!end)continue;
-  const reset=storedReset&&!storedReset.dateOnly&&storedReset.ms>now?storedReset:null;
   if(!known||(!reset&&!end)){
    if(q.window==='weekly')unchecked++;
    continue;
   }
-  const expiryFirst=end&&(!reset||end.ymd<reset.ymd||(!end.dateOnly&&end.ms<=reset.ms));
   // On the same date, a date-only expiry could occur before the timed reset.
   const uncertain=Boolean(end?.dateOnly&&reset&&end.ymd===reset.ymd);
   if(q.window!=='weekly'&&!expiryFirst&&!uncertain)continue;
-  rows.push({q,s,remaining,deadline:expiryFirst||uncertain?end:reset,expiryFirst,uncertain});
+  rows.push({q,s,remaining,reset,deadline:expiryFirst||uncertain?end:reset,expiryFirst,uncertain});
  }
  rows.sort((a,b)=>a.deadline.ymd.localeCompare(b.deadline.ymd)||
   Number(b.deadline.dateOnly)-Number(a.deadline.dateOnly)||a.deadline.ms-b.deadline.ms||b.remaining-a.remaining);
  cancelSoon.sort((a,b)=>a.cancel.ymd.localeCompare(b.cancel.ymd)||b.remaining-a.remaining);
- return {rows,unchecked,cancelSoon};
+ return {rows,unchecked,cancelSoon,earliestWeekly};
+}
+function planDisplayName(s){
+ const provider=(s.provider||'').trim();
+ const plan=(s.plan||'').trim();
+ const qualifier=plan.slice(provider.length,provider.length+1);
+ const includesProvider=plan.toLowerCase().startsWith(provider.toLowerCase())&&(!qualifier||/[^a-z0-9]/i.test(qualifier));
+ return !provider||includesProvider?plan:[provider,plan].filter(Boolean).join(' · ');
 }
 function weeklyPriorityMarkup(now=Date.now()){
- const {rows,unchecked,cancelSoon}=weeklyPriority(now);
- const priorityRow=({q,s,remaining},when)=>{
-  const percent=remaining<0.01?'&lt;0.01':Number(remaining.toFixed(2));
-  const identity=[s.provider,accountLabel(s)].filter(Boolean).join(' · ');
-  return `<li><button type="button" data-open-provider="${escapeHTML(s.id)}"><strong>${escapeHTML(identity)}</strong><span>${percent}% left</span><small>${escapeHTML(q.model)} · ${escapeHTML(when)}</small></button></li>`;
+ const {rows,unchecked,cancelSoon,earliestWeekly}=weeklyPriority(now);
+ const rowButton=({q,s,remaining,reset},when)=>{
+  const windowName={weekly:'Weekly','5h':'5-hour',custom:'Custom'}[q.window]||q.window;
+  const plan=planDisplayName(s);
+  const account=[s.emails===s.plan?'':s.emails,q.model===s.plan?'':q.model,windowName].filter(Boolean).join(' · ');
+  const warning=quotaWarning(100-remaining,q.window==='weekly'?reset:null,now);
+  return `<button type="button" data-open-provider="${escapeHTML(s.id)}"><strong>${escapeHTML(plan)}</strong><span class="priority-left">${Number.isFinite(remaining)?quotaPercent(remaining)+' left':'Left unknown'}</span><small class="priority-account">${escapeHTML(account)}</small><small class="priority-deadline">${escapeHTML(when)}</small>${warning}</button>`;
  };
+ const next=earliestWeekly?`<div class="weekly-next"><h3>Earliest weekly reset</h3>${rowButton(earliestWeekly,`Resets ${fullFmt.format(new Date(earliestWeekly.reset.ms))} Dhaka${earliestWeekly.uncertain?' · access also ends on this date':''}`)}</div>`:
+  '<div class="weekly-next"><h3>Earliest weekly reset</h3><p>No upcoming weekly reset time recorded for active access.</p></div>';
  const items=rows.slice(0,3).map(row=>{
-  const {expiryFirst,uncertain,deadline}=row;
+  const {expiryFirst,deadline}=row;
   const date=fullFmt.format(new Date(deadline.ms));
   const when=deadline.dateOnly?`Access ends ${dayFmt.format(new Date(deadline.ms))} · time unknown`:
    `${expiryFirst?'Access ends':'Resets'} ${date} Dhaka`;
-  return priorityRow(row,uncertain?when+' · reset also on this date':when);
+  return `<li>${rowButton(row,row.uncertain?when+' · reset also on this date':when)}</li>`;
  }).join('');
- const warnings=cancelSoon.slice(0,3).map(row=>priorityRow(row,`Planned cancel ${fmtDate(row.s.cancelDate)} · verify access end`)).join('');
- return `<h2 id="weeklyPriorityTitle">Use first · Weekly resets &amp; access ends</h2>${items?`<ol>${items}</ol>`:unchecked||warnings?'':'<p>No unused quota with an upcoming recorded deadline.</p>'}
+ const warnings=cancelSoon.slice(0,3).map(row=>`<li>${rowButton(row,`Planned cancel ${fmtDate(row.s.cancelDate)} · verify access end`)}</li>`).join('');
+ return `${next}<h2 id="weeklyPriorityTitle">Use first</h2>${items?`<ol>${items}</ol>`:unchecked||warnings?'':'<p>No unused quota with an upcoming recorded deadline.</p>'}
  ${unchecked?`<p>${unchecked} to check · Usage unknown or reset time missing or passed.</p>`:''}
  ${rows.length>3?`<p>Showing the 3 earliest of ${rows.length} eligible quotas.</p>`:''}
  ${warnings?`<div data-cancel-soon><h3>Cancel soon</h3><ol>${warnings}</ol>${cancelSoon.length>3?`<p>Showing 3 of ${cancelSoon.length} quota pools.</p>`:''}</div>`:''}`;
@@ -759,16 +799,15 @@ function visualHome(){
  const groups=homeMatchingProviders(),list=showAllProviders?groups:groups.slice(0,6);
  weeklyPriorityLastMarkup=weeklyPriorityMarkup();
  return `<div class="cockpit" data-dashboard="home">
- <div class="cockpit-hero"><span><strong>Quota cockpit</strong><small>${data.subs.length} plans · ${data.quotas.length} separate model pools</small></span><span class="cockpit-hero-tag">Manual · local</span></div>
  <section class="weekly-priority" id="weeklyPriority" aria-labelledby="weeklyPriorityTitle">${weeklyPriorityLastMarkup}</section>
  <div class="cockpit-glance">
- <div class="cockpit-metric home-kpi"><span class="cockpit-metric-circle">${reset?`<span data-countdown-date="${escapeHTML(reset.r.date)}">${escapeHTML(difference(reset.r.date).text)}</span>`:'—'}</span><b>Next reset</b><small>${reset?escapeHTML(reset.q.model):'Not tracked'}</small></div>
+ <div class="cockpit-metric home-kpi"><span class="cockpit-metric-circle">${reset?`<span data-countdown-date="${escapeHTML(reset.r.date)}">${escapeHTML(difference(reset.r.date).text)}</span>`:'—'}</span><b>${reset?.q.window==='5h'?'Next 5-hour reset':reset?.q.window==='weekly'?'Next weekly reset':'Next reset'}</b><small>${reset?escapeHTML(reset.q.model+(reset.r.estimated?' · estimate':'')):'Not tracked'}</small></div>
  <div class="cockpit-metric home-kpi"><span class="cockpit-metric-circle warn">${pay?escapeHTML(difference(pay.date).text):'—'}</span><b>Expected renewal</b><small>${pay?escapeHTML(pay.s.provider):'Unknown'}</small></div>
  <div class="cockpit-metric home-kpi"><span class="cockpit-metric-circle ${passed?'alert':''}">${passed}</span><b>Past resets</b><small>Check provider UI</small></div></div>
  <div class="cockpit-title-line"><h2>Providers · ${data.subs.length}</h2><button type="button" class="cockpit-tiny-button" data-tab="quotas">All models ›</button></div>
  <div class="cockpit-provider-grid" id="homeProviderList">${homeProviderMarkup(list)}</div>
  <button class="cockpit-panel-action" data-expand-providers="true" id="homeExpand" ${groups.length>6?'':'hidden'}>${showAllProviders?'Show fewer':'See all providers'}</button>
- <div class="home-usage-legend cockpit-legend" aria-label="Used percent color legend"><span class="legend-item"><i class="dot good"></i>&lt;75%</span><span class="legend-item"><i class="dot warn"></i>75–89%</span><span class="legend-item"><i class="dot danger"></i>90%+</span><span class="legend-item"><i class="dot unknown"></i>Unknown</span></div>
+ <div class="home-usage-legend cockpit-legend" aria-label="Used percent color legend"><strong>Used</strong><span class="legend-item"><i class="dot good"></i>&lt;75%</span><span class="legend-item"><i class="dot warn"></i>75–89%</span><span class="legend-item"><i class="dot danger"></i>90%+</span><span class="legend-item"><i class="dot unknown"></i>Unknown</span></div>
  <details class="cockpit-disclosure" id="cockpitFilters"><summary>Search & filter providers</summary><div class="home-search-controls"><input id="homeSearch" class="search" type="search" placeholder="Provider, plan, model" aria-label="Search provider, plan or model" value="${escapeHTML(homeQuery)}"><button class="btn sm" data-clear-home="true">Clear</button></div>
  <div class="home-filter-chips">${[['all','All'],['pinned','Pinned'],['soon','Reset ≤24h'],['overdue','Overdue'],['weekly','Weekly'],['5h','5-hour']].map(([k,v])=>`<button class="chip ${homeFilter===k?'selected':''}" data-home-filter="${k}" aria-pressed="${homeFilter===k}">${v}</button>`).join('')}</div>
  <div class="home-density-controls">Display ${[['quick','Quick'],['comfortable','Comfortable']].map(([k,v])=>`<button class="density-btn ${homePrefs.density===k?'selected':''}" data-home-density="${k}" aria-pressed="${homePrefs.density===k}">${v}</button>`).join('')}</div>
@@ -777,7 +816,7 @@ function visualHome(){
 }
 function visualQuotas(){
  if(cockpitQuotaMode==='list')return `<div class="cockpit"><button class="cockpit-panel-action" data-quota-list="grid">‹ Provider overview</button></div>${legacyQuotas()}`;
- return `<div class="cockpit" data-dashboard="quotas"><div class="page-head"><h1>Model quotas</h1><p>${data.quotas.length} separate pools · select a provider</p></div><div class="cockpit-title-line"><h2>Provider shortcuts</h2><button class="cockpit-tiny-button" data-new="quota">+ Add quota</button></div><div class="cockpit-icon-grid">${data.subs.map(s=>{const [cl,av]=providerStyle(s.provider),rows=data.quotas.filter(q=>q.subId===s.id),n=rows.length,worst=rankedQuotas(rows)[0];return `<button class="cockpit-icon-tile" data-open-provider="${escapeHTML(s.id)}"><span class="cockpit-avatar ${cl}">${av}</span>${worst?visualMeter(worst):''}<strong>${escapeHTML(s.provider)}</strong><small class="quota-account">${escapeHTML(accountLabel(s))}</small><small>${n} pools · max ${maxHiddenUsed(rows)}</small></button>`}).join('')}</div>${!data.subs.length?'<div class="notice warn">Start with a Plan: tap Add quota to create a Plan first.</div>':''}<div id="usagePanel">${usagePanelHTML()}</div><div class="cockpit-title-line"><h2>All models</h2></div><button class="cockpit-panel-action" data-quota-list="list">Open detailed list · ${data.quotas.length} models ›</button><p class="cockpit-subtle">Grok has no 5-hour quota. Blank usage is Unknown, not 0%.</p></div>`;
+ return `<div class="cockpit" data-dashboard="quotas"><div class="page-head"><h1>Model quotas</h1><p>${data.quotas.length} separate pools · select a provider</p></div><div class="cockpit-title-line"><h2>Provider shortcuts</h2><button class="cockpit-tiny-button" data-new="quota">+ Add quota</button></div><div class="cockpit-icon-grid">${data.subs.map(s=>{const [cl,av]=providerStyle(s.provider),rows=data.quotas.filter(q=>q.subId===s.id),n=rows.length,worst=rankedQuotas(rows)[0];return `<button class="cockpit-icon-tile" data-open-provider="${escapeHTML(s.id)}"><span class="cockpit-avatar ${cl}">${av}</span>${worst?visualMeter(worst):''}<strong>${escapeHTML(s.provider)}</strong><small class="quota-account">${escapeHTML(accountLabel(s))}</small><small>${n} pools · ${escapeHTML(maxHiddenUsed(rows))}</small></button>`}).join('')}</div>${!data.subs.length?'<div class="notice warn">Start with a Plan: tap Add quota to create a Plan first.</div>':''}<div id="usagePanel">${usagePanelHTML()}</div><div class="cockpit-title-line"><h2>All models</h2></div><button class="cockpit-panel-action" data-quota-list="list">Open detailed list · ${data.quotas.length} models ›</button><p class="cockpit-subtle">Grok has no 5-hour quota. Blank usage is Unknown, not 0%.</p></div>`;
 }
 function visualPlans(){
  return `<div class="cockpit" data-dashboard="plans"><div class="page-head"><h1>Subscriptions</h1><p>${data.subs.length} plans · open a tile to edit details</p></div><div class="cockpit-title-line"><h2>My plans</h2><button class="cockpit-tiny-button" data-new="sub">+ Add plan</button></div><div class="cockpit-plan-grid">${data.subs.map(s=>{const [cl,av]=providerStyle(s.provider),d=monthly(s.renewDay),status=statusNames[s.status]||'Unknown';return `<button class="cockpit-plan-tile" data-open-plan="${escapeHTML(s.id)}"><span class="cockpit-avatar ${cl}">${av}</span><strong>${escapeHTML(s.plan)}</strong><small>${escapeHTML(s.provider)} · ${d?escapeHTML(difference(d).text):'Unknown renewal'}</small><span class="inline-tag ${s.status==='keep'?'good':s.status==='cancel-planned'?'warn':''}">${escapeHTML(status)}</span></button>`}).join('')}</div><p class="cockpit-subtle">Cancel planned ≠ cancelled. Renewal day is not access expiry. Details and delete are second-level actions.</p></div>`;
@@ -821,8 +860,12 @@ function legacyPlans(){return `${pageHead('Subscriptions','কোনটা র�
 function legacyDeadlines(){const rows=allEvents(),future=rows.filter(e=>difference(e.date).state!=='expired'),past=rows.filter(e=>difference(e.date).state==='expired');return `${pageHead('Dates & deadlines','Use-before targets, quota resets, renewals এবং cancellation plans।')}<div class="page-actions"><div class="section-label"><h2>Upcoming</h2><small>${future.length} items</small></div><button class="btn sm primary" data-new="milestone">${svg('plus')} Add</button></div><div class="deadline-rows">${(allDeadlines?future:future.slice(0,12)).map(eventRow).join('')||'<div class="empty card">No upcoming dates</div>'}</div>${future.length>12?`<button class="btn full soft" style="margin-top:10px" data-expand-dates="true">${allDeadlines?'Show fewer':'See all '+future.length+' upcoming dates'}</button>`:''}<section class="section-block">${section('Past · needs verification',past.length+' entries')}<div class="deadline-rows">${past.slice(0,allDeadlines?1000:5).map(eventRow).join('')||'<div class="card empty">Nothing to review</div>'}</div>${past.length>5&&!allDeadlines?'<button class="btn full soft" data-expand-dates="true" style="margin-top:9px">Show all past dates</button>':''}</section><section class="section-block">${section('Editable use-before targets','Custom milestones')}<div class="deadline-notes">${data.milestones.map(m=>`<div class="card"><strong>${escapeHTML(m.title)}</strong><div class="muted">${escapeHTML(fmtDate(m.date))} · ${escapeHTML(m.kind)}</div><div class="muted">${escapeHTML(m.note)}</div><div class="button-row"><button class="btn sm" data-edit="milestone" data-id="${escapeHTML(m.id)}">Edit</button><button class="btn sm danger" data-delete="milestone" data-id="${escapeHTML(m.id)}">Delete</button></div></div>`).join('')}</div></section>`}
 function backup(){return `${pageHead('Backup & settings','Import private data only after hosting on a dedicated origin.')}<div class="notice"><strong>${sharedGitHubOrigin?'PRIVATE IMPORT ON HOLD — shared GitHub origin':'One-time setup — isolated hostname required'}:</strong> ${sharedGitHubOrigin?'This github.io address shares its storage origin with other projects. No private account data should be imported here. Use a dedicated Firebase web.app site first.':'Before importing sensitive details, confirm this site has its own hostname and no untrusted scripts. Save remains browser-local; no per-edit HTML downloads.'}</div><div class="backup-grid"><div class="card help"><h3>Private data / one-time import</h3><p>Use file import or paste JSON. Both use the same validation. <strong>Existing records will be replaced.</strong> Export a JSON backup before replacing anything. Do not put private JSON in GitHub, Firebase assets or public logs.</p><div class="button-row"><button class="btn primary" data-action="exportJSON">Export private JSON backup</button><button class="btn" data-action="import" ${sharedGitHubOrigin?'disabled title="Blocked on shared GitHub Pages origin"':''}>Import JSON (replaces all)</button></div><label for="pasteJSON" class="paste-label">Alternatively, paste JSON privately in this browser:</label><textarea id="pasteJSON" rows="5" maxlength="5000000" placeholder="Paste a JSON backup here (not on the shared GitHub origin)" autocomplete="off" autocapitalize="off" spellcheck="false" ${sharedGitHubOrigin?'disabled':''}></textarea><button class="btn" data-action="pasteImport" ${sharedGitHubOrigin?'disabled title="Blocked on shared GitHub Pages origin"':''}>Validate & import pasted JSON</button><p class="help-note">Paste will be cleared after processing. Clipboard history may retain copied text; prefer file import when available.</p></div><div class="card help"><h3>Storage & recovery</h3><p>Chrome must allow site storage. Use the same exact website address and avoid incognito. Do not clear this site's data. An occasional JSON backup is recommended before browser reset, phone replacement or SSD migration.</p><p>Last edit: ${escapeHTML(data.meta.updated||'Not yet edited')} · Version ${VERSION}</p><button class="btn danger" data-action="reset">Reset all personal data</button></div><div class="card help"><h3>Quota tracking rules</h3><details open><summary>ChatGPT / Claude</summary><p>5-hour window tracked as usage-triggered per your convention, not auto-advanced.</p></details><details><summary>Gemini</summary><p>5-hour estimated rolling projection applies only when enabled; not a live provider guarantee.</p></details><details><summary>Grok</summary><p>Weekly and Bot custom limits only; no 5-hour limit added.</p></details></div><div class="card help"><h3>Privacy and limitations</h3><p>The hosted app code is publicly accessible, but no personal quota data is included in it. Browser storage is device/browser-specific, not cloud sync. It can be lost if site data is cleared or Chrome is reset.</p><p>There is no automatic provider quota API and this app cannot cancel subscriptions or send background notifications.</p></div></div>`}
 function compactQuotaCard(q){
- const s=subFor(q),used=q.used===''||q.used===null?'Unknown':Number(q.used)+'% used',reset=nextReset(q);
- return `<article class="compact-quota quota-card" data-quota-id="${escapeHTML(q.id)}"><div class="compact-quota-main">${visualMeter(q)}<div class="compact-quota-name"><strong>${escapeHTML(q.model)}</strong><small>${escapeHTML(s.provider)} · ${escapeHTML(accountLabel(s))}</small><small>${escapeHTML(q.window)} · ${escapeHTML(used)}</small><small>Reset: ${escapeHTML(difference(reset.date).text)} · verify</small></div><button class="tiny-btn" data-quick="${escapeHTML(q.id)}" aria-label="Quick update ${escapeHTML(q.model)}">Update</button></div><details class="mini-details"><summary>Details & more actions</summary><div class="detail-content"><div class="details-row">${escapeHTML(q.note||'No notes')} · ${escapeHTML(q.behavior||'manual')}</div><div class="detail-actions"><button class="btn sm" data-edit="quota" data-id="${escapeHTML(q.id)}">Full edit</button><button class="btn sm soft" data-copy="${escapeHTML(q.id)}">Duplicate</button><button class="btn sm danger" data-delete="quota" data-id="${escapeHTML(q.id)}">Delete</button></div></div></details></article>`;
+ const s=subFor(q),reset=nextReset(q),now=Date.now(),tracked=parseBD(q.nextReset);
+ const used=q.used===''||q.used==null?NaN:Number(q.used);
+ const usage=Number.isFinite(used)?quotaPercent(100-used)+' left':'Left unknown';
+ const countdown=difference(reset.date);
+ const warning=countdown.state==='expired'||reset.estimated?'':quotaWarning(used,q.window==='weekly'&&!tracked?.dateOnly?tracked:null,now);
+ return `<article class="compact-quota quota-card" data-quota-id="${escapeHTML(q.id)}"><div class="compact-quota-main">${visualMeter(q)}<div class="compact-quota-name"><strong>${escapeHTML(q.model)}</strong><small>${escapeHTML([q.model===s.plan?s.provider:planDisplayName(s),s.emails===s.plan?'':s.emails].filter(Boolean).join(' · '))}</small><small>${escapeHTML(q.window==='5h'?'5-hour':q.window==='weekly'?'Weekly':q.window)} · <span class="quota-balance">${usage}</span></small><small>${countdown.state==='expired'?'Reset passed · check provider':(reset.estimated?'Estimated reset: ':'Reset: ')+escapeHTML(countdown.text)}</small>${warning}</div><button class="tiny-btn" data-quick="${escapeHTML(q.id)}" aria-label="Quick update ${escapeHTML(q.model)}">Update</button></div><details class="mini-details"><summary>Details & more actions</summary><div class="detail-content"><div class="details-row">${escapeHTML(q.note||'No notes')} · ${escapeHTML(q.behavior||'manual')}</div><div class="detail-actions"><button class="btn sm" data-edit="quota" data-id="${escapeHTML(q.id)}">Full edit</button><button class="btn sm soft" data-copy="${escapeHTML(q.id)}">Duplicate</button><button class="btn sm danger" data-delete="quota" data-id="${escapeHTML(q.id)}">Delete</button></div></div></details></article>`;
 }
 function renderQuotaList(){if(!$('#quotaList'))return;const arr=filtered();$('#quotaList').innerHTML=arr.map(compactQuotaCard).join('')||'<div class="card empty">No matching pool. Clear filters or add a new entry.</div>';$('#filterCount').textContent=`${arr.length} of ${data.quotas.length} pools`}
 function homeRenderFailure(error){
