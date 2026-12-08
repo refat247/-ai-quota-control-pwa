@@ -156,7 +156,11 @@ def exercise(browser, origin):
     page.locator("#ocr-save").click()
     expect(page.locator("#ocr-status")).to_have_text("Saved and verified in this browser.")
     saved = page.evaluate("(key) => localStorage.getItem(key)", STORE)
-    assert [q["used"] for q in json.loads(saved)["quotas"]] == ["3", "80"]
+    account_a, account_b = json.loads(saved)["quotas"]
+    assert [account_a["used"], account_b["used"]] == ["3", "80"]
+    assert account_a["usageReading"]["source"] == "screenshot"
+    assert account_a["usageReading"]["recordedAt"].endswith("Z")
+    assert account_b == json.loads(expected)["quotas"][1]
     page.close()
     context.set_offline(True)
     page = context.new_page()
@@ -164,8 +168,13 @@ def exercise(browser, origin):
     open_quotas(page)
     assert page.evaluate("(key) => localStorage.getItem(key)", STORE) == saved
     page.get_by_role("button", name="Open detailed list · 2 models ›").click()
-    expect(page.locator(f'.quota-card[data-quota-id="{quota_id}"]')).to_contain_text("3% used")
-    expect(page.locator('.quota-card[data-quota-id="quota-b"]')).to_contain_text("80% used")
+    for pool_id, used in [(quota_id, 3), ("quota-b", 80)]:
+        card = page.locator(f'.quota-card[data-quota-id="{pool_id}"]')
+        expect(card.locator('.cockpit-ring')).to_have_attribute(
+            "aria-label", f"Synthetic weekly weekly: {used} percent used"
+        )
+        expect(card).to_contain_text(f"{100 - used}% left")
+    expect(page.locator(f'[data-quota-id="{quota_id}"] .quota-reading')).to_contain_text("Screenshot")
     assert all(method == "GET" and url.startswith((origin, "data:", "blob:"))
                for method, url in requests), requests
     page.locator('#navigation [data-tab="backup"]').click()
@@ -174,7 +183,12 @@ def exercise(browser, origin):
     assert len(revision) == 40 and all(char in "0123456789abcdef" for char in revision)
     expect(build).to_have_text(revision[:12])
     page.get_by_text("What’s new · release history", exact=True).click()
+    entries = page.locator('[aria-labelledby="buildVersionTitle"] dt')
+    expect(entries.first).to_have_text("PR #33")
+    expect(entries.nth(1)).to_have_text("PR #32")
+    expect(entries).to_have_count(28)
     expect(page.get_by_text("PR #30", exact=True)).to_be_visible()
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
     expect(page.get_by_text("1 · Original offline HTML", exact=True)).to_be_visible()
     assert page.evaluate("(key) => localStorage.getItem(key)", STORE) == saved
     assert not errors, errors

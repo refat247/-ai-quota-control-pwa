@@ -33,7 +33,9 @@ function apply({plan,updates,grants,cancellation}){
   if(!row.remaining&&!row.reset)continue;
   if(row.remaining!==''){
    const used=String(Number((100-Number(row.remaining)).toFixed(2)));
-   if(String(pool.used)!==used){pool.used=used;count++;}
+   pool.used=used;
+   recordUsage(pool,'screenshot');
+   count++;
   }
   if(row.reset&&pool.nextReset!==row.reset.replace('T',' ')){pool.nextReset=row.reset.replace('T',' ');count++;}
  }

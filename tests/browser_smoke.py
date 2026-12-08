@@ -536,7 +536,7 @@ def main():
         page.locator('#usagePaste').fill('hello world 50% used'); page.locator('[data-usage-action="preview"]').click()
         assert 'No usage lines recognised' in page.locator('#usagePanel').inner_text()
         assert page.evaluate('localStorage.getItem("'+STORE+'")')==raw0,'garbage changed storage'
-        # Confirm Codex (remaining -> used): only matched pools change, schema/key unchanged.
+        # Confirm Codex (remaining -> used): only matched pools get a new reading.
         page.locator('#usagePaste').fill(CODEX_TXT); page.locator('[data-usage-action="preview"]').click()
         assert page.locator('[data-usage-action="confirm"]').is_enabled()
         page.locator('[data-usage-action="confirm"]').click()
@@ -545,7 +545,12 @@ def main():
         assert qs['u3']['used']=='4' and qs['u4']['used']=='6', qs
         assert qs['u3']['nextReset'] and qs['u4']['nextReset'].endswith('-11-28 14:30'), qs
         assert qs['u1']['used']=='10' and qs['u2']['used']=='20','unrelated pools changed'
-        assert set(st.keys())==set(old.keys()) and all(set(a.keys())==set(b.keys()) for a,b in zip(st['quotas'],old['quotas'])),'schema changed'
+        assert set(st)==set(old)
+        assert all(qs[key]==old['quotas'][i] for i,key in enumerate(('u1','u2')))
+        for key in ('u3','u4'):
+            reading=qs[key]['usageReading']
+            assert reading['source']=='paste'
+            assert datetime.fromisoformat(reading['recordedAt']).tzinfo is not None
         assert 'read-back verified' in page.locator('#usagePanel').inner_text()
         page.locator('#usagePanel summary').click()
         assert page.locator('#usagePaste').input_value()=='','textarea not cleared after save'
