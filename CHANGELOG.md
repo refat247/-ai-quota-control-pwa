@@ -5,7 +5,7 @@ Quota Control history from the original offline HTML through PR #34 and Option 1
 ## [Unreleased] · Option 1 PWA Polish
 
 - Added one-tap Service Worker update banner (`New version ready · Tap to refresh`) and Backup `Check for app update` button with live status (`Up to date`, `Update ready — tap to refresh`, or `Offline`).
-- Calmed mobile color palette, typography, and spacing to reduce visual clutter and eye strain while keeping first two accounts and compact `Next weekly reset` cleanly above navigation on `320×568`.
+- Adopted Dr. Ajoy Majumder's calm aqua/teal palette (`#E3FDFD` canvas, `#FFFFFF` cards, `#A6E3E9` borders, `#CBF1F5` highlights, `#0B3B45`/`#085463` ink & accent) and cleaner spacing while keeping first two accounts and compact `Next weekly reset` cleanly above navigation on `320×568`.
 - Eliminated duplicate window/pool labels (e.g. hiding `Weekly` directly under `Weekly`), surfaced direct quota `Update` actions first inside the Home account detail sheet, and added clean focus restoration.
 
 ## PR #34 ([PR #34](https://github.com/refat247/-ai-quota-control-pwa/pull/34))
