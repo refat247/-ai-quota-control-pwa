@@ -1,120 +1,119 @@
 # Changelog
 
-All notable changes follow SemVer and Keep a Changelog.
+Quota Control history from the original offline HTML through PR #33. Pull request numbers distinguish updates that shared the same app version. Merged work and offline milestones are listed without inferring separate Firebase deployments.
 
-## [Unreleased] (local branch feat/paste-usage-import; no PR, not merged, not deployed; version not bumped)
+## [Unreleased]
 
-### Added
-- Quotas: **Paste usage text**. The user pastes Claude Code `/usage` or Codex `/status` text; a local parser extracts used % (converts "left/remaining" to used), the 5-hour or weekly window and, when it is unambiguous and in Asia/Dhaka, the reset time. A preview (pool, old -> new) is shown first; nothing is saved until Confirm. Rows that match no pool, or more than one pool, need an explicit choice or Skip; two rows aimed at the same pool block Confirm. Unit-less percentages and unparseable text are skipped or rejected with no data change.
+- Backup shows the running build revision and an offline-readable release history.
 
-- Paste usage text also reads a "Usage limit resets" list (full resets with expiry, GMT+6 only). It is saved only if you choose a pool, as one line in that pool's note; schema unchanged.
+## PR #33 ([PR #33](https://github.com/refat247/-ai-quota-control-pwa/pull/33))
 
-- Paste usage text also understands Gemini, Antigravity and Grok layouts (unknown window needs an explicit pool; "% of total" read as used and flagged). OCR Preview adds black/white threshold passes for low-contrast screenshots.
+- Home adds Check before starting. Quotas groups pools by account and records when and how a usage reading was saved. Unknown and old readings are labelled.
 
-### Limits and evidence
-- This is still **manual paste**, not provider API sync, background sync or automatic quota update. No network call was added.
-- Storage key `ai-quota-control-center-v1`, JSON schema, Backup/Import, F1 recovery and the 5-file Hosting allowlist are unchanged.
-- Parser tested with **synthetic** samples plus two layouts transcribed from owner screenshots of the Claude desktop Usage page and the ChatGPT/Codex Usage & billing page (24 Nov 2026; text re-typed, not raw copy). It is **UNVERIFIED against real Claude Code `/usage` and Codex CLI `/status` output**, and vendors may change formats without notice. A weekly reset shown as a time without a date is not applied. Real Android Chrome acceptance NOT RUN. Independent review NOT RUN.
+## PR #32 ([PR #32](https://github.com/refat247/-ai-quota-control-pwa/pull/32))
 
-## [3.3.1] - 2026-11-18 (A109 bounded repair DRAFT; not deployed)
+- Made the earliest weekly reset and Dhaka time easier to scan on mobile. Quotas makes Used, Left and warnings clearer.
 
-### Fixed
-- Critical-first model usage rings, model identity, hidden max and mobile readability.
-- Compact quotas list, provider worst-value preview, export-first Backup, correct empty state.
-- Provider return after Quick Save, dialog/editor back handling, inline validation and date shortcuts.
-- Preserve storage schema and original model order; synthetic/browser regression required.
+## PR #30 ([PR #30](https://github.com/refat247/-ai-quota-control-pwa/pull/30))
 
-## [3.3.0] - 2026-11-18 (DRAFT, not merged/deployed)
+- Dates shows read-only SI Resets announcements with source links, Dhaka timestamps and an offline cache that retains the last successful fetch time.
 
-### Changed
-- Home visual cockpit with compact date metrics, 2×3 provider tiles, separate circular model used-percent indicators and provider detail dialog.
-- Quotas: provider shortcuts at entry, optional full original model list; retain one-tap quota update, validation and Grok 5h N/A.
-- Plans: compact status tiles with existing detail/edit/delete on tap. Dates: Today / Next 3 / 7 days / All; full event and past timestamp lists on demand.
-- Color+text semantics and compact saved status; never merge percentages across distinct models/accounts.
+## PR #29 ([PR #29](https://github.com/refat247/-ai-quota-control-pwa/pull/29))
 
-### Evidence and limits
-- Original quota localStorage key, JSON schema, import/export, F1 recovery and origin rules unchanged. No new network calls.
-- Synthetic-browser regression checks mobile overflow, source data byte identity, new navigation and editing. Actual Android acceptance, independent source review, canonical Version Manager CLI and owner exact-SHA release approval remain pending.
+- Home ranks unused quota by its reset or verified access end. Planned cancellation is separate. Quick Update and scoped OCR pin the account and pool.
 
-## [3.2.0] - 2026-11-18 (Firebase deployed; owner UX acceptance subsequently rejected)
+## PR #28 ([PR #28](https://github.com/refat247/-ai-quota-control-pwa/pull/28))
 
-### Changed
-- Compact Quick Home now displays each model's separate manually-entered used percentage in labeled color chips: green <75%, amber 75–89%, red >=90%, grey Unknown; no cross-model/account aggregation.
-- Visible legend, 2-row filter grid, shorter success notice and KPIs, and expandable upcoming decisions reduce scrolling. Comfortable retains detailed 5h/weekly cards and model actions.
-- Passed reset timestamps are labeled as verification reminders, not proof of quota refill. Subscription decisions are not quota health.
+- Home surfaces unused weekly pools in reset order and shows their remaining balances.
 
-### Safety and evidence
-- Original quota JSON schema and storage key, backup/import, error/recovery behavior and separate optional UI preferences are unchanged.
-- Synthetic Playwright regression targets 320/390px, color thresholds, per-model cards and byte-identical local quota JSON.
-- Owner merge and Firebase deployment verified on 2026-11-18 (Firebase workflow #44265590988); independent PR review, canonical version-manager CLI, private backup integrity and Android persistence acceptance were not verified. Owner later rejected the scroll-heavy UX.
+## PR #27 ([PR #27](https://github.com/refat247/-ai-quota-control-pwa/pull/27))
 
-## [3.1.0] - 2026-11-18 (Firebase deployed; earlier draft notes preserved below)
+- Improved mobile account labels and Quick Update, added OCR Back and visible save confirmation, and rejected invalid import dates before replacing data.
 
-### Added
-- Batch A mobile Home provider/plan/model search + clear; All/Pinned/Reset ≤24h/Overdue/Weekly/5-hour filters.
-- Per-account pinning and Quick/Comfortable display density; these preferences use a separate non-sensitive UI key and never rewrite the existing quota dataset.
-- Provider-level quick actions: single model edit, multiple model details, or Add quota for an empty plan.
-- Focus-visible UI and 44px touch targets with small-screen layouts. Synthetic Playwright regression verifies no quota localStorage mutation.
+## PR #26 ([PR #26](https://github.com/refat247/-ai-quota-control-pwa/pull/26))
 
-### Safety / pending acceptance
-- No quota schema migration, provider API, AI usage history, remote sync or background alerts.
-- Owner private JSON export and Android actual-data acceptance remain unverified. Draft branch must not deploy automatically.
+- Shipped on-device screenshot OCR to Firebase. Review account and quota, balance, reset and expiry suggestions before saving.
 
+## PR #25 ([PR #25](https://github.com/refat247/-ai-quota-control-pwa/pull/25))
 
-## [3.0.3] - 2026-11-18 (draft, not deployed)
+- Added Gemini, Antigravity and Grok layouts to the usage paste and OCR review work.
 
-### Fixed (review candidate)
-- Home render exceptions no longer leave the entire Home blank; a non-destructive diagnostic panel links to Quotas and Backup.
-- Browser regression injects a synthetic Home TypeError and verifies records remain unchanged and backup navigation stays accessible.
-- Bump the PWA service-worker cache identifier so a future owner-approved release updates the app shell without deleting browser localStorage.
+## PR #24 ([PR #24](https://github.com/refat247/-ai-quota-control-pwa/pull/24))
 
-### Root-cause repair (2026-11-18, review candidate)
-- Fixed the Home “Expected renewal” sort comparator: `o.date.localeCompare(b.date)` referenced undefined variable `o` when comparing two or more monthly renewal dates. Changed to comparator argument `a`.
-- Added deterministic two-renewal Chromium regression verifying nonblank Home, earliest expected renewal and unchanged browser records. This reproduces the original JavaScript ReferenceError using synthetic data only.
-- No schema change. Version stays 3.0.3 because the previous merged v3.0.3 Firebase release is awaiting Production approval.
+- Added review of full-reset entries and their expiry dates. No automatic redemption.
 
-### Still open
-- Exact owner-device console stack was not collected, but the source's ReferenceError and blank Home condition are independently reproduced. Android acceptance remains pending.
-- Actual Android/iPhone recovery and persistence unverified. No deployment from this draft.
+## PR #23 ([PR #23](https://github.com/refat247/-ai-quota-control-pwa/pull/23))
 
+- Added reset-time suggestions to OCR review.
 
-## [3.0.2] - 2026-11-14
+## PR #22 ([PR #22](https://github.com/refat247/-ai-quota-control-pwa/pull/22))
 
-### Fixed
-- First-time Quotas → Add guides through Add Plan if no subscription exists; then opens the quota form with the saved Plan selected.
-- An empty Plan list no longer silently produces a blank selector and failed quota submission.
-- Cancelling the guided Plan setup clears onboarding state; the JSON schema is unchanged.
-- Added synthetic browser regression test for Plan → quota onboarding.
+- Introduced Paste usage text and the local OCR preview.
 
-### Unverified
-- Physical Android Chrome Custom Tab/browser restart persistence and offline/PWA install remain unverified.
-- Private JSON onboarding still requires privacy and device acceptance; no personal data is included.
+## [3.3.1] · PR #19 ([PR #19](https://github.com/refat247/-ai-quota-control-pwa/pull/19))
 
-## [3.0.1] - 2026-11-14
+- Improved compact quota lists, usage rings, the Backup flow, date shortcuts and mobile editing.
 
-### Fixed
-- Block manual editing and local persistence on the shared GitHub Pages host; existing browser data is not deleted.
-- Detect `xAI` as a Grok provider alias for unsupported five-hour quotas.
-- Revalidate `/` responses with Firebase Hosting `Cache-Control: no-cache`.
-- Block private JSON import at the known shared `refat247.github.io` browser origin; require a dedicated hostname before private onboarding.
-- Reject imported Grok 5-hour quotas in the same cross-record validation path used by both import methods.
-- Add explicit export-first confirmation before replacing browser records.
-- Correct stale HTML submit label; improve contrast and modal background focus isolation.
-- Correct release/Pages documentation and add browser regression tests beyond static checks.
+## [3.3.0] · PR #18 ([PR #18](https://github.com/refat247/-ai-quota-control-pwa/pull/18))
 
-### Added
-- Paste JSON import for Android download workarounds, through the same validator as file import.
-- Firebase Hosting Spark deployment preparation using an explicit five-asset `dist/` allowlist; no Firebase project/account mutation or real deployment was made.
+- Introduced provider and model tiles, compact Plans and date filters.
 
-### Not yet verified
-- Real Android Chrome import / close-reopen persistence, PWA offline and installation on dedicated Firebase hostname.
-- Threat model and privacy acceptance of plaintext browser storage on any hosted origin.
+## [3.2.0] · PR #17 ([PR #17](https://github.com/refat247/-ai-quota-control-pwa/pull/17))
 
-## [3.0.0] - 2026-11-14
+- Added individual model summaries, a usage colour legend and expandable upcoming dates.
 
-### Added
-- First public-safe PWA app shell, per-origin localStorage, JSON import/export, service-worker assets.
-- GitHub Pages build and deployment workflow successful for commit `084b4abf67fdb4bd5aedd93eb9d7f34ca1f52654`.
+## [3.1.0] · PR #16 ([PR #16](https://github.com/refat247/-ai-quota-control-pwa/pull/16))
 
-### Limitations
-- Prior v3.0.0 browser-level Android persistence remains unverified. Original user-private JSON was never committed to GitHub.
+- Added Home search, reset and window filters, pinned accounts and two display densities.
+
+## [3.0.3] · PR #15 ([PR #15](https://github.com/refat247/-ai-quota-control-pwa/pull/15))
+
+- Fixed renewal-date sorting so Home renders when multiple plans have renewals.
+
+## [3.0.3] · PR #14 ([PR #14](https://github.com/refat247/-ai-quota-control-pwa/pull/14))
+
+- Added a safe Backup route if Home cannot render.
+
+## PR #13 ([PR #13](https://github.com/refat247/-ai-quota-control-pwa/pull/13))
+
+- Integrated the compact Home view with the storage recovery changes.
+
+## PR #12 ([PR #12](https://github.com/refat247/-ai-quota-control-pwa/pull/12))
+
+- Grouped provider quotas on Home with separate 5-hour and weekly summaries.
+
+## PR #11 ([PR #11](https://github.com/refat247/-ai-quota-control-pwa/pull/11))
+
+- Added read-only recovery for malformed records and safer quota writes.
+
+## PR #5 ([PR #5](https://github.com/refat247/-ai-quota-control-pwa/pull/5))
+
+- Added checks for dependency updates.
+
+## PR #4 ([PR #4](https://github.com/refat247/-ai-quota-control-pwa/pull/4))
+
+- Added the protected Firebase Hosting release workflow.
+
+## [3.0.2] · PR #3 ([PR #3](https://github.com/refat247/-ai-quota-control-pwa/pull/3))
+
+- Guided first-time users through creating a Plan before adding a quota.
+
+## [3.0.1] · PR #2 ([PR #2](https://github.com/refat247/-ai-quota-control-pwa/pull/2))
+
+- Added pasted JSON, export-before-replace confirmation and stronger shared-origin import protection.
+
+## [3.0.0] · PR #1 ([PR #1](https://github.com/refat247/-ai-quota-control-pwa/pull/1))
+
+- First public PWA with browser-local quota records, JSON backup and an offline shell.
+
+## 2.1.0 · Offline HTML
+
+- Added a saved HTML download so edits could be carried into another browser session.
+
+## 2.0.0 · Offline HTML
+
+- Added a mobile-first, standalone dashboard with offline use.
+
+## 1 · Original offline HTML
+
+- The first standalone quota dashboard.

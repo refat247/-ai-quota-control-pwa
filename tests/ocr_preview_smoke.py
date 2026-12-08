@@ -177,6 +177,20 @@ def exercise(browser, origin):
     expect(page.locator(f'[data-quota-id="{quota_id}"] .quota-reading')).to_contain_text("Screenshot")
     assert all(method == "GET" and url.startswith((origin, "data:", "blob:"))
                for method, url in requests), requests
+    page.locator('#navigation [data-tab="backup"]').click()
+    build = page.locator("#buildRevision")
+    revision = build.get_attribute("title")
+    assert len(revision) == 40 and all(char in "0123456789abcdef" for char in revision)
+    expect(build).to_have_text(revision[:12])
+    page.get_by_text("What’s new · release history", exact=True).click()
+    entries = page.locator('[aria-labelledby="buildVersionTitle"] dt')
+    expect(entries.first).to_have_text("PR #33")
+    expect(entries.nth(1)).to_have_text("PR #32")
+    expect(entries).to_have_count(28)
+    expect(page.get_by_text("PR #30", exact=True)).to_be_visible()
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    expect(page.get_by_text("1 · Original offline HTML", exact=True)).to_be_visible()
+    assert page.evaluate("(key) => localStorage.getItem(key)", STORE) == saved
     assert not errors, errors
     context.close()
 
