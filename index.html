@@ -387,7 +387,7 @@ html[data-quota-vnext="yes"][data-quota-density="comfortable"] .cockpit[data-das
 .home-pool-meta.alert{color:#742A2A;font-weight:680}
 .home-pool-meta.stale{color:#78490A;font-weight:640}
 .home-extra-pools{display:block;margin-top:6px;padding-top:5px;border-top:1px solid #CBF1F5;font-size:11px;color:var(--quota-muted);line-height:1.3;overflow-wrap:anywhere}
-@media(max-width:360px){#homeNextWeekly .weekly-next{margin:0 0 7px;padding:7px 9px}.home-account-list{gap:6px}.home-account-card{padding:8px 10px}.home-account-head{margin-bottom:4px}.home-windows{gap:8px}.home-window-col+.home-window-col{padding-left:8px}.home-balance{font-size:15.5px}}
+@media(max-width:360px),(max-height:740px){#homeNextWeekly .weekly-next{margin:0 0 6px;padding:6px 9px}.home-accounts-head{margin:1px 2px 2px}.home-account-list{gap:6px}.home-account-card{padding:7px 10px}.home-account-head{margin-bottom:4px}.home-windows{gap:8px}.home-window-col+.home-window-col{padding-left:8px}.home-balance{font-size:15.5px}.home-pool-entry+.home-pool-entry{margin-top:3px;padding-top:3px}.home-extra-pools{margin-top:4px;padding-top:3px}}
 html[data-quota-vnext="yes"][data-quota-density="comfortable"] .home-account-card{padding:12px 13px}
 html[data-quota-vnext="yes"][data-quota-density="comfortable"] .home-balance{font-size:18px}
 @media(min-width:680px){.home-account-list{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}}
@@ -464,6 +464,7 @@ const BUILD_REVISION='source';
 const releaseHistory=[
  ["PWA polish · Option 1", "Added one-tap update banner and Backup update check, adopted Dr. Ajoy Majumder's calm aqua/teal palette and typography, deduplicated window/pool labels, and surfaced direct quota updates first in the Home account sheet."],
  ["PR #34", "Paired 5-hour and Weekly % Left balances by account on the first mobile Home screen, keeping separate pools, truthful Unknown/Not tracked/At limit states, and preserved priority ordering."],
+ ["PR #31", "Backup shows the running build revision and an offline-readable release history."],
  ["PR #33", "Home adds Check before starting. Quotas groups pools by account and records when and how a usage reading was saved. Unknown and old readings are labelled."],
  ["PR #32", "Made the earliest weekly reset and Dhaka time easier to scan on mobile. Quotas makes Used, Left and warnings clearer."],
  ["PR #30", "Dates shows read-only SI Resets announcements with source links, Dhaka timestamps and an offline cache that retains the last successful fetch time."],
@@ -493,7 +494,7 @@ const releaseHistory=[
  ["2.0.0 · Offline HTML", "Added a mobile-first, standalone dashboard with offline use."],
  ["1 · Original offline HTML", "The first standalone quota dashboard."]
 ];
-let swReg=null,swUpdateReady=false,swHadController=Boolean('serviceWorker' in navigator&&navigator.serviceWorker.controller),swCheckStatus='',swChecking=false;
+let swReg=null,swUpdateReady=false,swHadController=Boolean('serviceWorker' in navigator&&navigator.serviceWorker.controller),swInitialWorker=null,swCheckStatus='',swChecking=false;
 function syncUpdateUI(){
  const banner=$('#pwaUpdateBanner');if(banner)banner.hidden=!swUpdateReady;
  const status=$('#swUpdateStatus');if(status)status.textContent=swCheckStatus;
@@ -502,15 +503,21 @@ function syncUpdateUI(){
 function markUpdateReady(){
  swUpdateReady=true;swChecking=false;swCheckStatus='Update ready — tap to refresh';syncUpdateUI();
 }
+function watchInstallingWorker(nw){
+ if(!nw||nw===swInitialWorker)return;
+ nw.addEventListener('statechange',()=>{
+  if(nw.state==='installed')markUpdateReady();
+ });
+}
 function attachSwRegistration(reg){
  if(!reg||swReg===reg)return;
  swReg=reg;
- if(reg.waiting&&swHadController)markUpdateReady();
+ if(!swHadController&&!swInitialWorker&&(reg.installing||reg.waiting))swInitialWorker=reg.installing||reg.waiting;
+ if(swHadController&&reg.waiting&&reg.waiting!==swInitialWorker)markUpdateReady();
  reg.addEventListener('updatefound',()=>{
   const nw=reg.installing;if(!nw)return;
-  nw.addEventListener('statechange',()=>{
-   if((nw.state==='installed'||nw.state==='activated')&&swHadController)markUpdateReady();
-  });
+  if(!swHadController){swInitialWorker=nw;return;}
+  watchInstallingWorker(nw);
  });
 }
 if('serviceWorker' in navigator){
@@ -529,9 +536,18 @@ async function checkForAppUpdate(){
   if(reg){
    attachSwRegistration(reg);
    await reg.update();
-   if(swUpdateReady||reg.waiting){markUpdateReady();return;}
-   if(reg.installing){
-    swCheckStatus='Update ready — tap to refresh';swUpdateReady=true;
+   if(swUpdateReady||(swHadController&&reg.waiting&&reg.waiting!==swInitialWorker)){markUpdateReady();return;}
+   const nw=reg.installing;
+   if(swHadController&&nw&&nw!==swInitialWorker){
+    const outcome=await new Promise(resolve=>{
+     const done=res=>{nw.removeEventListener('statechange',onState);clearTimeout(t);resolve(res)};
+     const onState=()=>{if(nw.state==='installed'||nw.state==='activated')done('ready');else if(nw.state==='redundant')done('failed');};
+     const t=setTimeout(()=>done('ready'),4000);
+     nw.addEventListener('statechange',onState);
+     onState();
+    });
+    if(outcome==='ready'){markUpdateReady();return;}
+    swCheckStatus='Update check failed — try again';
    }else{
     swCheckStatus='Up to date';
    }
@@ -539,7 +555,7 @@ async function checkForAppUpdate(){
    swCheckStatus='Up to date';
   }
  }catch(_){
-  swCheckStatus=navigator.onLine?'Up to date':'Offline';
+  swCheckStatus=navigator.onLine?'Update check failed — try again':'Offline';
  }finally{
   swChecking=false;syncUpdateUI();
  }
