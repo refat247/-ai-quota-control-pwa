@@ -166,6 +166,9 @@ def main():
             assert all(text in second_text for text in ("SuperGrok", "Test Account B", "5-hour", "Not tracked", "Weekly", "100% Left")), second_text
             check_first_screen(page, accounts.nth(0))
             check_first_screen(page, accounts.nth(1))
+            # Duplicate window/pool label ("Weekly" under "Weekly") must be suppressed on s4.
+            s4_pool_names = page.locator('[data-sub-id="s4"] [data-window="weekly"] .home-pool-name').all_inner_texts()
+            assert s4_pool_names == ["Long window"], s4_pool_names
             urgent = page.locator("#weeklyPriority > ol > li").nth(2)
             assert all(text in urgent.inner_text() for text in (
                 "SuperGrok", "100% left", "High unused quota · reset within 48h",
