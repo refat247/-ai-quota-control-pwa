@@ -415,6 +415,12 @@ html[data-quota-vnext="yes"] .cockpit-icon-tile .meter-text small{font-size:9px}
 .quick-update-details{grid-column:1/-1}
 .quick-update-details summary{min-height:44px;padding-block:11px;cursor:pointer}
 .quick-update-details .formlabel{margin-bottom:7px}
+.duet-card{margin:12px 0;padding:12px;border:1px solid var(--line);border-radius:12px;overflow-wrap:anywhere}
+.duet-card h3,.duet-card dt{font-size:14px;font-weight:750;margin:0 0 4px}
+.duet-card dd{margin:0 0 10px}
+.duet-card p,.duet-card dd,.duet-card li{font-size:13px}
+#cancelledPlans>summary::after{content:'›';margin-left:auto}
+#cancelledPlans[open]>summary::after{transform:rotate(90deg)}
 .cockpit-icon-tile .quota-account{overflow-wrap:anywhere;margin:3px 0}
 [data-quota-list],#providerFilter,#sortFilter,.ocr-launch,
 [data-action="pasteImport"],[data-action="reset"],.page-actions [data-new="quota"],
@@ -606,10 +612,27 @@ const preferCache=hasCached && (!fileMode || stamp(cached)>stamp(original));
 data=preferCache?copy(cached):copy(original);
 lastSaved=preferCache && !storageFailed;
 function isGrokProvider(provider){return /grok|\bxai\b/i.test(String(provider||''));}
+function supportsDuet(s){return /\b(?:claude|anthropic)\b/i.test(s.provider);}
+function duetWindows(){return [['weekly','Weekly promo'],['daily','24-hour limit']];}
+function validDuetWindow(row){
+ if(!row||typeof row!=='object'||Array.isArray(row))return false;
+ const {limit,used,reset}=row;
+ return Number.isSafeInteger(limit)&&limit>0&&
+  (used===null||(Number.isSafeInteger(used)&&used>=0&&used<=limit))&&
+  typeof reset==='string'&&(reset===''||Boolean(parseBD(reset)));
+}
+function validDuet(s){
+ const d=s.duet;
+ if(d===undefined)return true;
+ if(!supportsDuet(s)||!d||typeof d!=='object'||Array.isArray(d))return false;
+ const {weekly,daily,expires}=d;
+ return Boolean(weekly||daily)&&[weekly,daily].every(row=>row===null||validDuetWindow(row))&&
+  typeof expires==='string'&&(expires===''||Boolean(parseBD(expires)));
+}
 function validDataset(x){
  if(!x||typeof x!=='object'||Array.isArray(x)||!x.meta||typeof x.meta!=='object')return false;
  if(!Array.isArray(x.quotas)||!Array.isArray(x.subs)||!Array.isArray(x.milestones))return false;
- if(!x.subs.every(s=>s&&typeof s.id==='string'&&s.id.length>0&&typeof s.plan==='string'&&typeof s.provider==='string'))return false;
+ if(!x.subs.every(s=>s&&typeof s.id==='string'&&s.id.length>0&&typeof s.plan==='string'&&typeof s.provider==='string'&&validDuet(s)))return false;
  if(!x.milestones.every(m=>m&&typeof m.id==='string'&&m.id.length>0))return false;
  const ids=[...x.subs.map(s=>s.id),...x.quotas.map(q=>q?.id),...x.milestones.map(m=>m.id)];
  if(new Set(ids).size!==ids.length)return false;
@@ -1114,8 +1137,21 @@ function visualQuotas(){
  if(cockpitQuotaMode==='list')return `<div class="cockpit"><button class="cockpit-panel-action" data-quota-list="grid">‹ Provider overview</button></div>${legacyQuotas()}`;
  return `<div class="cockpit" data-dashboard="quotas"><div class="page-head"><h1>Model quotas</h1><p>${data.quotas.length} separate pools · select a provider</p></div><div class="cockpit-title-line"><h2>Provider shortcuts</h2><button class="cockpit-tiny-button" data-new="quota">+ Add quota</button></div><div class="cockpit-icon-grid">${data.subs.map(s=>{const [cl,av]=providerStyle(s.provider),rows=data.quotas.filter(q=>q.subId===s.id),n=rows.length,worst=rankedQuotas(rows)[0];return `<button class="cockpit-icon-tile" data-open-provider="${escapeHTML(s.id)}"><span class="cockpit-avatar ${cl}">${av}</span>${worst?visualMeter(worst):''}<strong>${escapeHTML(s.provider)}</strong><small class="quota-account">${escapeHTML(accountLabel(s))}</small><small>${n} pools · ${escapeHTML(maxHiddenUsed(rows))}</small></button>`}).join('')}</div>${!data.subs.length?'<div class="notice warn">Start with a Plan: tap Add quota to create a Plan first.</div>':''}<div id="usagePanel">${usagePanelHTML()}</div><div class="cockpit-title-line"><h2>All models</h2></div><button class="cockpit-panel-action" data-quota-list="list">Open detailed list · ${data.quotas.length} models ›</button><p class="cockpit-subtle">Grok has no 5-hour quota. Blank usage is Unknown, not 0%.</p></div>`;
 }
+function cancelledAccessLabel(s){
+ const end=s.endDateVerified===true&&parseBD(s.endDate);
+ if(!end)return 'Access end unverified';
+ const label=difference(s.endDate).state==='expired'?'Access ended':'Access ends';
+ return `${label} ${fmtDate(s.endDate)}${end.dateOnly?' · time unknown':' Dhaka'}`;
+}
+function planTile(s){
+ const [cl,av]=providerStyle(s.provider),status=statusNames[s.status]||'Unknown';
+ const renewal=s.status==='cancelled'?'':monthly(s.renewDay);
+ const timing=s.status==='cancelled'?cancelledAccessLabel(s):renewal?difference(renewal).text:'Unknown renewal';
+ return `<button class="cockpit-plan-tile" data-open-plan="${escapeHTML(s.id)}"><span class="cockpit-avatar ${cl}">${av}</span><strong>${escapeHTML(s.plan)}</strong><small>${escapeHTML(s.provider)} · ${escapeHTML(timing)}</small><span class="inline-tag ${s.status==='keep'?'good':s.status==='cancel-planned'?'warn':''}">${escapeHTML(status)}</span></button>`;
+}
 function visualPlans(){
- return `<div class="cockpit" data-dashboard="plans"><div class="page-head"><h1>Subscriptions</h1><p>${data.subs.length} plans · open a tile to edit details</p></div><div class="cockpit-title-line"><h2>My plans</h2><button class="cockpit-tiny-button" data-new="sub">+ Add plan</button></div><div class="cockpit-plan-grid">${data.subs.map(s=>{const [cl,av]=providerStyle(s.provider),d=monthly(s.renewDay),status=statusNames[s.status]||'Unknown';return `<button class="cockpit-plan-tile" data-open-plan="${escapeHTML(s.id)}"><span class="cockpit-avatar ${cl}">${av}</span><strong>${escapeHTML(s.plan)}</strong><small>${escapeHTML(s.provider)} · ${d?escapeHTML(difference(d).text):'Unknown renewal'}</small><span class="inline-tag ${s.status==='keep'?'good':s.status==='cancel-planned'?'warn':''}">${escapeHTML(status)}</span></button>`}).join('')}</div><p class="cockpit-subtle">Cancel planned ≠ cancelled. Renewal day is not access expiry. Details and delete are second-level actions.</p></div>`;
+ const active=data.subs.filter(s=>s.status!=='cancelled'),cancelled=data.subs.filter(s=>s.status==='cancelled');
+ return `<div class="cockpit" data-dashboard="plans"><div class="page-head"><h1>Subscriptions</h1><p>${data.subs.length} plans · open a tile to edit details</p></div><div class="cockpit-title-line"><h2>My plans</h2><button class="cockpit-tiny-button" data-new="sub">+ Add plan</button></div><div class="cockpit-plan-grid">${active.map(planTile).join('')}</div>${cancelled.length?`<details class="cockpit-disclosure" id="cancelledPlans"><summary>Cancelled history · ${cancelled.length}</summary><div class="cockpit-plan-grid">${cancelled.map(planTile).join('')}</div></details>`:''}</div>`;
 }
 function visualDates(){
  const all=allEvents(),future=all.filter(e=>difference(e.date).state!=='expired'),past=all.filter(e=>difference(e.date).state==='expired'),v=cockpitDateMode;
@@ -1141,6 +1177,7 @@ function visualDialog(kind,id){
  if(kind==='provider'){const s=data.subs.find(x=>x.id===id);if(!s)return;[cl,av]=providerStyle(s.provider);title=s.provider;const rows=data.quotas.filter(q=>q.subId===s.id);sub=accountLabel(s)+' · '+rows.length+' model quotas';
  body=rows.map(q=>{const wLabel=q.window==='5h'?'5-hour':q.window==='weekly'?'Weekly':'Custom';const dupWin=isDuplicateWindowLabel(q.model,q.window);const known=q.used!==''&&q.used!==null&&Number.isFinite(Number(q.used));const bal=known?`${quotaPercent(100-Number(q.used))} Left · ${q.used}% used`:'Unknown';return `<div class="cockpit-detail-row">${visualMeter(q)}<div class="cockpit-detail-text"><strong>${escapeHTML(q.model)}</strong><small>${dupWin?'':escapeHTML(wLabel)+' · '}${escapeHTML(bal)}</small><small>${escapeHTML(difference(nextReset(q).date).text)} · verify provider UI</small><small class="quota-reading">${escapeHTML(usageReadingLabel(q))}</small></div><button class="tiny-btn" data-quick="${escapeHTML(q.id)}" aria-label="Update ${escapeHTML(q.model)}">Update</button></div>`;}).join('');
  if(isGrokProvider(s.provider))body+='<p class="cockpit-subtle">5-hour pool: N/A for Grok.</p>';
+ if(supportsDuet(s))body+=duetCard(s);
  body+=`<div class="button-row sheet-secondary-actions"><button class="btn sm" data-pin-provider="${escapeHTML(s.id)}">${isPinnedProvider(s.id)?'★ Pinned':'☆ Pin'}</button><button class="btn sm" data-edit="sub" data-id="${escapeHTML(s.id)}">Edit plan</button><button class="btn sm" data-new="quota" data-sub-id="${escapeHTML(s.id)}">+ Add model</button></div>`;
  }else if(kind==='plan'){const s=data.subs.find(x=>x.id===id);if(!s)return;[cl,av]=providerStyle(s.provider);title=s.provider;sub=s.plan;body=planCard(s);}
  else if(kind==='events'){title=id==='past'?'Past timestamps':'All tracked dates';const items=allEvents().filter(e=>id==='past'?difference(e.date).state==='expired':true);sub=items.length+' events';body=`<div class="cockpit-event-list">${items.map(eventRow).join('')||'<div class="cockpit-tiles-empty">Nothing tracked</div>'}</div>`;}
@@ -1153,7 +1190,35 @@ function plans(){return visualPlans()}
 function deadlines(){return visualDates()}
 function filtered(){let arr=data.quotas.filter(q=>(category==='all'||q.window===category)&&(provider==='all'||subFor(q).provider===provider)&&(!query||[q.model,q.scope,q.note,subFor(q).plan,subFor(q).emails].join(' ').toLowerCase().includes(query.toLowerCase())));if(sort==='used')arr=arr.slice().sort((a,b)=>(b.used===''?-1:Number(b.used))-(a.used===''?-1:Number(a.used)));if(sort==='reset')arr=arr.slice().sort((a,b)=>(parseBD(nextReset(a).date)?.ms??Infinity)-(parseBD(nextReset(b).date)?.ms??Infinity));return arr}
 function legacyQuotas(){return `${pageHead('Model quotas','5-hour, weekly এবং custom limit আলাদা। One-tap Update দিয়ে দ্রুত বদলান।')}<div class="page-actions"><div class="section-label"><h2>All quota pools</h2><small>${data.quotas.length} total</small></div><button class="btn primary sm" data-new="quota">${svg('plus')} Add</button></div><div class="toolbar"><input class="search" id="quotaSearch" type="search" autocomplete="off" aria-label="Search quotas" placeholder="Search model, plan or email…" value="${escapeHTML(query)}"><div class="count" id="filterCount"></div></div><div class="filter-chips" role="group" aria-label="Quota type filter">${[['all','All'],['weekly','Weekly'],['5h','5-hour'],['custom','Custom / Bot']].map(([key,label])=>`<button class="chip ${category===key?'selected':''}" data-category="${key}" aria-pressed="${category===key}">${label}</button>`).join('')}</div><div class="filters-lower" style="margin:8px 0 14px"><select class="form-select" id="providerFilter" aria-label="Filter by provider"><option value="all">All providers</option>${[...new Set(data.subs.map(s=>s.provider))].map(x=>`<option ${provider===x?'selected':''} value="${escapeHTML(x)}">${escapeHTML(x)}</option>`).join('')}</select><select class="form-select" id="sortFilter" aria-label="Sort quotas"><option value="default" ${sort==='default'?'selected':''}>By account</option><option value="used" ${sort==='used'?'selected':''}>Highest usage</option><option value="reset" ${sort==='reset'?'selected':''}>Soonest tracked reset</option></select></div>${data.subs.length?'':'<div class="notice warn"><strong>Start with a Plan:</strong> Quota entries need a subscription. Tap Add to create your first Plan; the quota form opens automatically after saving.</div>'}<div class="quota-grid" id="quotaList"></div>`}
-function planCard(s){const cl=s.status==='keep'||s.status==='conditional-keep'?'good':s.status==='cancel-planned'?'warn':'';const facts=[['Planned cancel',s.cancelDate],['Access ends',s.endDate]].map(([label,date])=>`<div class="fact"><small>${label}</small><b>${escapeHTML(fmtDate(date))}</b>${parseBD(date)?.dateOnly?'<small>Time unknown</small>':''}${label==='Access ends'&&date&&s.endDateVerified!==true?'<small>Verify date</small>':''}</div>`).join('');return `<article class="card plan"><div class="plan-top"><h3>${escapeHTML(s.plan)}</h3><span class="inline-tag ${cl} status">${escapeHTML(statusNames[s.status]||s.status)}</span></div><div class="account">${escapeHTML(s.emails)}</div><div class="facts"><div class="fact"><small>Monthly renewal</small><b>${s.renewDay?'Day '+escapeHTML(s.renewDay):'Not specified'}</b></div>${facts}</div>${s.credit?`<p class="detail"><strong>Credit note:</strong> ${escapeHTML(s.credit)}</p>`:''}<p class="detail">${escapeHTML(s.memo||'')}</p><div class="plan-actions"><button class="btn sm" data-edit="sub" data-id="${escapeHTML(s.id)}">Edit plan</button><button class="btn sm danger" data-delete="sub" data-id="${escapeHTML(s.id)}">Delete</button></div></article>`}
+function centsText(cents){
+ return `${Math.floor(cents/100)}.${String(cents%100).padStart(2,'0')}`;
+}
+function duetDate(date){
+ const parsed=parseBD(date);
+ return parsed?`${fmtDate(date)} · ${parsed.dateOnly?'time unknown':'Dhaka'}`:'Unknown';
+}
+function duetCard(s){
+ const promo=s.duet;
+ return `<section class="duet-card" aria-label="Claude Duet promo credit"><h3>Claude Duet promo credit</h3>
+ ${promo?`<dl>${duetWindows().map(([key,label])=>{
+  const row=promo[key];
+  if(!row)return `<dt>${label}</dt><dd>Not tracked</dd>`;
+  const reading=row.used===null?`Used unknown / $${centsText(row.limit)} limit`:`$${centsText(row.used)} / $${centsText(row.limit)} used · $${centsText(row.limit-row.used)} left`;
+  const resetPassed=row.reset&&difference(row.reset).state==='expired';
+  return `<dt>${label}</dt><dd>${reading}<br>Recorded reset: ${escapeHTML(duetDate(row.reset))}${resetPassed?' · check provider':''}</dd>`;
+ }).join('')}</dl><p>Promo expiry: ${escapeHTML(duetDate(promo.expires))}${promo.expires&&difference(promo.expires).state==='expired'?' · past date':''}</p><p>Saved readings · both limits apply.</p>`:''}
+ <button class="btn sm" data-edit="duet" data-id="${escapeHTML(s.id)}">${promo?'Edit':'Add'} Duet credit</button></section>`;
+}
+function planCard(s){
+ const cancelled=s.status==='cancelled',linked=data.quotas.filter(q=>q.subId===s.id);
+ const cl=s.status==='keep'||s.status==='conditional-keep'?'good':s.status==='cancel-planned'?'warn':'';
+ const facts=[['Planned cancel',s.cancelDate],['Access ends',s.endDate]].map(([label,date])=>`<div class="fact"><small>${label}</small><b>${escapeHTML(fmtDate(date))}</b>${parseBD(date)?.dateOnly?'<small>Time unknown</small>':''}${label==='Access ends'&&date&&s.endDateVerified!==true?'<small>Verify date</small>':''}</div>`).join('');
+ return `<article class="card plan"><div class="plan-top"><h3>${escapeHTML(s.plan)}</h3><span class="inline-tag ${cl} status">${escapeHTML(statusNames[s.status]||s.status)}</span></div><div class="account">${escapeHTML(s.emails)}</div>
+ <div class="facts">${cancelled?`<div class="fact"><b>${escapeHTML(cancelledAccessLabel(s))}</b></div>`:`<div class="fact"><small>Monthly renewal</small><b>${s.renewDay?'Day '+escapeHTML(s.renewDay):'Not specified'}</b></div>${facts}`}</div>
+ ${cancelled&&linked.length?`<section class="duet-card" aria-label="Linked quota history"><h3>Linked quota history · ${linked.length}</h3><ul>${linked.map(q=>`<li>${escapeHTML(q.model)} · ${{'5h':'5-hour',weekly:'Weekly',custom:'Custom'}[q.window]} · ${q.used===''||q.used===null?'Usage unknown':escapeHTML(q.used)+'% used'}</li>`).join('')}</ul></section>`:''}
+ ${s.credit?`<p class="detail"><strong>Credit note:</strong> ${escapeHTML(s.credit)}</p>`:''}<p class="detail">${escapeHTML(s.memo||'')}</p>
+ ${supportsDuet(s)?duetCard(s):''}<div class="plan-actions"><button class="btn sm" data-edit="sub" data-id="${escapeHTML(s.id)}">Edit plan</button>${cancelled&&linked.length?'':`<button class="btn sm danger" data-delete="sub" data-id="${escapeHTML(s.id)}">Delete</button>`}</div></article>`;
+}
 function legacyPlans(){return `${pageHead('Subscriptions','কোনটা রাখবেন, কখন renew বা cancel করবেন—সব এক জায়গায়।')}<div class="page-actions"><div class="section-label"><h2>Plan inventory</h2><small>${data.subs.length} plans</small></div><button class="btn primary sm" data-new="sub">${svg('plus')} Add</button></div><div class="notice warn"><strong>Reminder:</strong> Cancel planned ≠ cancelled. Renewal date ≠ access expiry. এই HTML কোনো subscription cancel করে না।</div><div class="plans">${data.subs.map(planCard).join('')}</div>`}
 function legacyDeadlines(){const rows=allEvents(),future=rows.filter(e=>difference(e.date).state!=='expired'),past=rows.filter(e=>difference(e.date).state==='expired');return `${pageHead('Dates & deadlines','Use-before targets, quota resets, renewals এবং cancellation plans।')}<div class="page-actions"><div class="section-label"><h2>Upcoming</h2><small>${future.length} items</small></div><button class="btn sm primary" data-new="milestone">${svg('plus')} Add</button></div><div class="deadline-rows">${(allDeadlines?future:future.slice(0,12)).map(eventRow).join('')||'<div class="empty card">No upcoming dates</div>'}</div>${future.length>12?`<button class="btn full soft" style="margin-top:10px" data-expand-dates="true">${allDeadlines?'Show fewer':'See all '+future.length+' upcoming dates'}</button>`:''}<section class="section-block">${section('Past · needs verification',past.length+' entries')}<div class="deadline-rows">${past.slice(0,allDeadlines?1000:5).map(eventRow).join('')||'<div class="card empty">Nothing to review</div>'}</div>${past.length>5&&!allDeadlines?'<button class="btn full soft" data-expand-dates="true" style="margin-top:9px">Show all past dates</button>':''}</section><section class="section-block">${section('Editable use-before targets','Custom milestones')}<div class="deadline-notes">${data.milestones.map(m=>`<div class="card"><strong>${escapeHTML(m.title)}</strong><div class="muted">${escapeHTML(fmtDate(m.date))} · ${escapeHTML(m.kind)}</div><div class="muted">${escapeHTML(m.note)}</div><div class="button-row"><button class="btn sm" data-edit="milestone" data-id="${escapeHTML(m.id)}">Edit</button><button class="btn sm danger" data-delete="milestone" data-id="${escapeHTML(m.id)}">Delete</button></div></div>`).join('')}</div></section>`}
 function backup(){return `${pageHead('Backup & settings','Import private data only after hosting on a dedicated origin.')}${backupBuildInfo()}<div class="notice"><strong>${sharedGitHubOrigin?'PRIVATE IMPORT ON HOLD — shared GitHub origin':'One-time setup — isolated hostname required'}:</strong> ${sharedGitHubOrigin?'This github.io address shares its storage origin with other projects. No private account data should be imported here. Use a dedicated Firebase web.app site first.':'Before importing sensitive details, confirm this site has its own hostname and no untrusted scripts. Save remains browser-local; no per-edit HTML downloads.'}</div><div class="backup-grid"><div class="card help"><h3>Private data / one-time import</h3><p>Use file import or paste JSON. Both use the same validation. <strong>Existing records will be replaced.</strong> Export a JSON backup before replacing anything. Do not put private JSON in GitHub, Firebase assets or public logs.</p><div class="button-row"><button class="btn primary" data-action="exportJSON">Export private JSON backup</button><button class="btn" data-action="import" ${sharedGitHubOrigin?'disabled title="Blocked on shared GitHub Pages origin"':''}>Import JSON (replaces all)</button></div><label for="pasteJSON" class="paste-label">Alternatively, paste JSON privately in this browser:</label><textarea id="pasteJSON" rows="5" maxlength="5000000" placeholder="Paste a JSON backup here (not on the shared GitHub origin)" autocomplete="off" autocapitalize="off" spellcheck="false" ${sharedGitHubOrigin?'disabled':''}></textarea><button class="btn" data-action="pasteImport" ${sharedGitHubOrigin?'disabled title="Blocked on shared GitHub Pages origin"':''}>Validate & import pasted JSON</button><p class="help-note">Paste will be cleared after processing. Clipboard history may retain copied text; prefer file import when available.</p></div><div class="card help"><h3>Storage & recovery</h3><p>Chrome must allow site storage. Use the same exact website address and avoid incognito. Do not clear this site's data. An occasional JSON backup is recommended before browser reset, phone replacement or SSD migration.</p><p>Last edit: ${escapeHTML(data.meta.updated||'Not yet edited')} · Version ${VERSION}</p><button class="btn danger" data-action="reset">Reset all personal data</button></div><div class="card help"><h3>Quota tracking rules</h3><details open><summary>ChatGPT / Claude</summary><p>5-hour window tracked as usage-triggered per your convention, not auto-advanced.</p></details><details><summary>Gemini</summary><p>5-hour estimated rolling projection applies only when enabled; not a live provider guarantee.</p></details><details><summary>Grok</summary><p>Weekly and Bot custom limits only; no 5-hour limit added.</p></details></div><div class="card help"><h3>Privacy and limitations</h3><p>The hosted app code is publicly accessible, but no personal quota data is included in it. Browser storage is device/browser-specific, not cloud sync. It can be lost if site data is cleared or Chrome is reset.</p><p>There is no automatic provider quota API and this app cannot cancel subscriptions or send background notifications.</p></div></div>`}
@@ -1302,11 +1367,59 @@ function refreshLive(){$('#localClock').textContent=new Intl.DateTimeFormat('en-
 const defs={quota:[['subId','Subscription','select-sub'],['model','Model / quota name','text'],['scope','Account / tracked scope','text'],['window','Window type','select-window'],['used','Used % (blank if unknown)','number'],['nextReset','Next reset (Dhaka)','date-text'],['behavior','Reset behavior','select-behavior'],['cycleHours','Projection interval (hours)','number'],['project','Enable estimated projection','checkbox'],['verified','Personally verified in provider UI','checkbox'],['note','Notes','textarea']],sub:[['provider','Provider','text'],['plan','Plan name','text'],['emails','Accounts / members','textarea'],['status','Decision','select-status'],['renewDay','Renewal day (1–31)','number'],['cancelDate','Planned cancel (date)','date-text'],['endDate','Access ends','date-text'],['endDateVerified','Access end verified in provider UI','checkbox'],['credit','Credit notes','textarea'],['memo','Other notes','textarea']],milestone:[['title','Title','text'],['date','Due date','date-text'],['kind','Category','text'],['note','Notes','textarea']]};
 function field(name,label,type,value){const v=value??'',safe=escapeHTML(v);let control='';if(type==='checkbox')return `<label class="inline-check full"><input name="${name}" type="checkbox" ${v?'checked':''}> ${escapeHTML(label)}</label>`;if(type==='textarea')control=`<textarea name="${name}" rows="3">${safe}</textarea>`;else if(type==='select-sub')control=`<select name="${name}">${data.subs.map(s=>`<option value="${escapeHTML(s.id)}" ${v===s.id?'selected':''}>${escapeHTML(accountLabel(s))}</option>`).join('')}</select>`;else if(type==='select-window')control=`<select name="${name}">${[['weekly','Weekly'],['5h','5-hour'],['custom','Custom / Bot']].map(([k,l])=>`<option value="${k}" ${k===v?'selected':''}>${l}</option>`).join('')}</select>`;else if(type==='select-behavior')control=`<select name="${name}">${[['usage-triggered','Usage-triggered / manual'],['time-driven','Time-driven / optional projection'],['weekly-scheduled','Weekly schedule'],['manual','Manual only']].map(([k,l])=>`<option value="${k}" ${v===k?'selected':''}>${l}</option>`).join('')}</select>`;else if(type==='select-status')control=`<select name="${name}">${Object.entries(statusNames).map(([k,l])=>`<option value="${k}" ${v===k?'selected':''}>${escapeHTML(l)}</option>`).join('')}</select>`;else control=`<input type="${type==='number'?'number':'text'}" name="${name}" value="${safe}" ${type==='number'?(['used','remaining'].includes(name)?'step="any" min="0" max="100" inputmode="decimal"':'step="any" inputmode="decimal"'):type==='date-text'?'placeholder="2026-11-18 09:00" inputmode="text"':''}>`;return `<label class="formlabel ${['model','scope','note','emails','memo','credit','plan','title'].includes(name)?'full':''}">${escapeHTML(label)}${control}${type==='date-text'?`<span class="date-chip-row"><button type="button" data-date-shift="5" data-date-target="${name}">Now +5h</button><button type="button" data-date-shift="24" data-date-target="${name}">Now +1d</button><button type="button" data-date-shift="168" data-date-target="${name}">Now +7d</button></span>`:''}</label>`}
 function newItem(kind){if(kind==='quota')return {id:'quota-'+Date.now(),subId:data.subs[0]?.id||'',scope:'',model:'',window:'weekly',used:'',nextReset:'',behavior:'manual',cycleHours:'',project:false,verified:false,note:''};if(kind==='sub')return {id:'sub-'+Date.now(),provider:'',plan:'',emails:'',status:'unknown',renewDay:'',cancelDate:'',endDate:'',credit:'',memo:''};return {id:'milestone-'+Date.now(),title:'',date:'',kind:'quota-target',note:''}}
-function edit(kind,id,quick=false){if(recoveryRequired){alert('Read-only recovery: export the stored copy first. Edits are blocked.');return;}if(sharedGitHubOrigin){alert('Editing is disabled on this shared GitHub Pages host. Use the dedicated Firebase web.app site.');return;}if(kind==='quota'&&!data.subs.length){quotaOnboarding=true;changeTab('subscriptions');edit('sub');$('#sheetHint').textContent='Step 1 of 2: Create a Plan first. After saving, your quota form opens automatically.';return;}const key=kind==='quota'?'quotas':kind==='sub'?'subs':'milestones',orig=id?data[key].find(x=>x.id===id):null;if(id&&!orig)return;const item=orig?copy(orig):newItem(kind);editor={kind,key,id,item,quick};restoreFocus=document.activeElement;$('#sheetTitle').textContent=quick?'Quick update · '+item.model+' · '+accountLabel(subFor(item))+' · '+({weekly:'Weekly','5h':'5-hour',custom:'Custom'}[item.window]||''):id?'Edit '+({quota:'quota',sub:'plan',milestone:'deadline'}[kind]):'Add '+({quota:'quota',sub:'plan',milestone:'deadline'}[kind]);$('#sheetHint').textContent='Save updates this dashboard in your current browser. No download needed.';$('#sheetFields').innerHTML=quick?quickEditorFields(item):defs[kind].map(([n,l,t])=>field(n,l,t,item[n])).join('');$('#sheetSave').textContent='Save changes';document.querySelector('.layout').inert=true;$('#sheetback').classList.add('open');$('#sheetback').setAttribute('aria-hidden','false');document.body.style.overflow='hidden';$('#sheetError').hidden=true;history.pushState({quotaOverlay:'editor'},'',location.href);overlayMode='editor';$('#editForm').querySelector('input,select,textarea')?.focus()}
+function duetFields(promo){
+ const dateField=(name,label,value)=>`<label class="formlabel">${label}<input name="${name}" value="${escapeHTML(value??'')}" placeholder="YYYY-MM-DD or YYYY-MM-DD HH:MM"></label>`;
+ const amountField=(name,label,cents)=>`<label class="formlabel">${label}<input name="${name}" inputmode="decimal" value="${cents==null?'':centsText(cents)}"></label>`;
+ return duetWindows().map(([key,label])=>`<h3 class="editor-block-title">${label}</h3>
+ ${amountField(key+'Limit','Limit (USD)',promo?.[key]?.limit)}
+ ${amountField(key+'Used','Used (USD, blank if unknown)',promo?.[key]?.used)}
+ ${dateField(key+'Reset','Reset date · Dhaka (optional)',promo?.[key]?.reset)}`).join('')+
+ dateField('duetExpires','Promo expiry · Dhaka (optional)',promo?.expires);
+}
+function edit(kind,id,quick=false){
+ if(recoveryRequired){alert('Read-only recovery: export the stored copy first. Edits are blocked.');return;}
+ if(sharedGitHubOrigin){alert('Editing is disabled on this shared GitHub Pages host. Use the dedicated Firebase web.app site.');return;}
+ if(kind==='quota'&&!data.subs.length){quotaOnboarding=true;changeTab('subscriptions');edit('sub');$('#sheetHint').textContent='Step 1 of 2: Create a Plan first. After saving, your quota form opens automatically.';return;}
+ const key={quota:'quotas',sub:'subs',duet:'subs',milestone:'milestones'}[kind];
+ const orig=id?data[key].find(x=>x.id===id):null;
+ if(id&&!orig||kind==='duet'&&(!orig||!supportsDuet(orig)))return;
+ const item=orig?copy(orig):newItem(kind),label={quota:'quota',sub:'plan',milestone:'deadline'}[kind];
+ editor={kind,key,id,item,quick};restoreFocus=document.activeElement;
+ $('#sheetTitle').textContent=kind==='duet'?'Claude Duet promo credit':quick?'Quick update · '+item.model+' · '+accountLabel(subFor(item))+' · '+({weekly:'Weekly','5h':'5-hour',custom:'Custom'}[item.window]||''):`${id?'Edit':'Add'} ${label}`;
+ $('#sheetHint').textContent=kind==='duet'?`${accountLabel(item)}. Enter the provider readings in USD. Leave dates blank until confirmed and use Dhaka time when known.`:'Save updates this dashboard in your current browser. No download needed.';
+ $('#sheetFields').innerHTML=kind==='duet'?duetFields(item.duet):quick?quickEditorFields(item):defs[kind].map(([n,l,t])=>field(n,l,t,item[n])).join('');
+ $('#sheetSave').textContent='Save changes';document.querySelector('.layout').inert=true;
+ $('#sheetback').classList.add('open');$('#sheetback').setAttribute('aria-hidden','false');
+ document.body.style.overflow='hidden';$('#sheetError').hidden=true;
+ history.pushState({quotaOverlay:'editor'},'',location.href);overlayMode='editor';
+ $('#editForm').querySelector('input,select,textarea')?.focus();
+}
 function closeSheet(after=null){if(overlayMode==='editor'){releaseOverlay(()=>{returnToProvider=null;if(typeof after==='function')after()});return;}closeSheetCore();returnToProvider=null;if(typeof after==='function')after()}
 function validateItem(kind,item){if(kind==='quota'){if(!item.model.trim())return 'Model name is required.';if(item.used!==''&&(!Number.isFinite(+item.used)||+item.used<0||+item.used>100))return 'Usage must be 0–100 or blank.';if(item.nextReset&&!parseBD(item.nextReset))return 'Invalid reset date. Use YYYY-MM-DD or YYYY-MM-DD HH:mm.';if(item.behavior==='usage-triggered')item.project=false;const hours=item.cycleHours;if(hours!==''&&(!Number.isFinite(+hours)||+hours<=0))return 'Projection interval must be a positive number.';if(!data.subs.some(s=>s.id===item.subId))return 'Select a valid subscription first.';if(isGrokProvider(subFor(item).provider)&&item.window==='5h')return 'No Grok 5-hour quota is tracked; choose Weekly or Custom.'}if(kind==='sub'){if(!item.endDate)item.endDateVerified=false;if(!item.plan.trim())return 'Plan name is required.';if([item.cancelDate,item.endDate].some(x=>x&&!parseBD(x)))return 'Invalid subscription date.';if(item.renewDay!==''&&(!Number.isInteger(+item.renewDay)||+item.renewDay<1||+item.renewDay>31))return 'Renewal day must be 1–31.'}if(kind==='milestone'&&item.date&&!parseBD(item.date))return 'Invalid deadline date.';if(kind==='milestone'&&!item.title.trim())return 'Deadline title required.';return ''}
 function otherPercent(value){
  return value===''?'':String(Number((100-Number(value)).toFixed(10)));
+}
+function usdCents(value){
+ const match=/^(\d+)(?:[.,](\d{1,2}))?$/.exec(value);
+ if(!match)return NaN;
+ return Number(match[1]+(match[2]||'').padEnd(2,'0'));
+}
+function readDuet(form){
+ const value=name=>String(form.get(name)??'').trim();
+ const result={weekly:null,daily:null,expires:value('duetExpires')};
+ for(const [key,label] of duetWindows()){
+  const limitName=key+'Limit',usedName=key+'Used',resetName=key+'Reset';
+  const limitText=value(limitName),usedText=value(usedName),reset=value(resetName);
+  if(!limitText&&!usedText&&!reset)continue;
+  const limit=usdCents(limitText),used=usedText?usdCents(usedText):null;
+  if(!Number.isSafeInteger(limit)||limit<=0)return [null,`${label}: enter a positive USD limit with up to two decimals.`,limitName];
+  if(used!==null&&(!Number.isSafeInteger(used)||used<0||used>limit))return [null,`${label}: used USD must be between zero and the limit, with up to two decimals.`,usedName];
+  if(reset&&!parseBD(reset))return [null,`${label}: enter a valid reset date and optional Dhaka time.`,resetName];
+  result[key]={limit,used,reset};
+ }
+ if(result.expires&&!parseBD(result.expires))return [null,'Enter a valid promo expiry date and optional Dhaka time.','duetExpires'];
+ if(!result.weekly&&!result.daily)return [null,'Enter at least one Duet limit.','weeklyLimit'];
+ return [result,'',null];
 }
 function quickEditorFields(item){
  const resets=field('nextReset','Next reset · Dhaka date or date and time','date-text',item.nextReset);
@@ -1328,7 +1441,7 @@ $('#editForm').addEventListener('input',event=>{
 function submitEditor(event){
   event.preventDefault();if(!editor||recoveryRequired)return;
   const obj=editor.item,frm=new FormData(event.currentTarget),fields=editor.quick?[['used',null,'number'],['nextReset',null,'date-text'],['verified',null,'checkbox']]:defs[editor.kind];
-  if(editor.quick){
+  if(editor.quick||editor.kind==='duet'){
    let current=false;
    try{
     const raw=localStorage.getItem(STORE);
@@ -1337,13 +1450,21 @@ function submitEditor(event){
    if(!current){
     const box=$('#sheetError');box.textContent='Saved data changed in another tab. Reopen the app before updating.';box.hidden=false;return;
    }
-   const input=event.currentTarget.elements[editor.percentMode||'used'];
-   if(!input.validity.valid){
+   const input=editor.quick?event.currentTarget.elements[editor.percentMode||'used']:null;
+   if(input&&!input.validity.valid){
     const box=$('#sheetError');box.textContent='Enter a percentage from 0 to 100, or leave it blank.';box.hidden=false;
     input.setAttribute('aria-invalid','true');input.focus();return;
    }
   }
-  for(const [n,_,type] of fields){
+  if(editor.kind==='duet'){
+   const [promo,error,key]=readDuet(frm);
+   if(error){
+    const box=$('#sheetError'),field=event.currentTarget.elements[key];
+    box.textContent=error;box.hidden=false;field.setAttribute('aria-invalid','true');field.focus();return;
+   }
+   obj.duet=promo;
+  }
+  for(const [n,_,type] of fields||[]){
    const value=type==='checkbox'?Boolean(event.currentTarget.elements[n].checked):String(frm.get(n)??'').trim();
    if(!editor.quick||(type==='checkbox'?Boolean(obj[n]):String(obj[n]??''))!==value)obj[n]=value;
   }
@@ -1389,6 +1510,7 @@ function importDateError(dataset){
 }
 function importDataset(x){
  if(sharedGitHubOrigin){alert('PRIVATE IMPORT HOLD: Use a dedicated Firebase Hosting hostname, not this shared GitHub Pages URL.');return false;}
+ if(Array.isArray(x?.subs)&&x.subs.some(s=>s?.duet!==undefined&&!validDuet(s))){alert('Import stopped. Check the Claude Duet credit amounts, windows and dates.');return false;}
  if(!validDataset(x)){alert('Invalid JSON dataset. Check that all quotas reference subscriptions, there are no duplicate IDs, and Grok has no 5-hour entries.');return false;}
  const dateError=importDateError(x);
  if(dateError){alert('Import stopped. '+dateError);return false;}
