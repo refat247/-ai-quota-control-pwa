@@ -1,6 +1,6 @@
 # AI Quota Control PWA
 
-**Version:** 3.3.1 · **Status:** Claude A109 visual repair branch, not merged/deployed. Firebase live remains v3.3.0 (run #44277881446, SHA 67afe49a). Owner Android data acceptance and independent backup still unverified. Shared GitHub Pages import/edit HOLD.
+**Version:** 3.4.0 · **Status:** Use-before board branch `feat/use-before-board`, not pushed/merged/deployed. Firebase live remains main 73eda368 (PR #36). Owner Android data acceptance and independent backup still unverified. Shared GitHub Pages import/edit HOLD.
 
 A mobile-first manual AI quota tracker. Not a provider API, automatic quota update, paid subscription sync, or alert service.
 
@@ -75,7 +75,7 @@ Mobile Home now shows three compact date metrics and a two-column provider grid 
 
 Claude Opus 5.5's v3.3.0 visual review verdict: ACCEPT_WITH_FIXES, 70/100. UI repairs: highest-used per-model rings first (never average, never mutate stored order), named model rings, hidden max, readable circular indicators and compact header; Quotas worst-meter provider shortcuts and compact searchable full rows; Backup Export as primary, Import as replace-all secondary, first-run guidance; browser back closes overlays, Quick Save restores provider context; inline form validation and +5h/+1d/+7d reset shortcuts. Existing original JSON schema, localStorage key, reset semantics, F1 recovery and 5-file Hosting allowlist unchanged. All development review and real Android acceptance are separate. Do not merge or deploy without scoped owner authorizations.
 
-## Use-before board, Full reset inventory and credit pools (unreleased, local branch `feat/use-before-board`)
+## Use-before board, Full reset inventory and credit pools (v3.4.0, local branch `feat/use-before-board`)
 
 Home has a **Use-before board**: every active quota pool, unused Full reset, credit pool and Claude Duet window, soonest deadline first. Each row shows what is left, the deadline in Dhaka time and one state: `UNDER-USE RISK` (a large share is likely to go unused before the reset or expiry), `OVER-USE RISK` (ahead of pace, at or near the limit), `OK`, or `STALE` (usage unknown, reading older than 24 hours, 5 hours for 5-hour pools, or the recorded date has passed). Weekly and custom pools show a pace estimate: elapsed = 1 − time left / window, projected = used / elapsed, and the percentage per day that would use the rest. 5-hour pools only show how old the reading is. Estimates come from your saved readings; the provider screen is always the truth.
 

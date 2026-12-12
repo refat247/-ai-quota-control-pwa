@@ -5,7 +5,7 @@
 <meta charset="utf-8"/><meta content="width=device-width,initial-scale=1,viewport-fit=cover" name="viewport"/>
 <meta content="#E3FDFD" name="theme-color"/>
 <meta content="Privacy-safe AI quota PWA shell. Personal data saved locally in browser after one-time import." name="description"/>
-<title>AI Quota Control · Mobile PWA v3.3.1</title>
+<title>AI Quota Control · Mobile PWA v3.4.0</title>
 <style>:root{color-scheme:light;--canvas:#E3FDFD;--paper:#FFFFFF;--paper2:#F7FBFB;--ink:#0B3B45;--muted:#265C66;--soft:#486169;--line:#A6E3E9;--accent:#085463;--accent-soft:#CBF1F5;--mint:#0E6B78;--mint-soft:#F3FAFA;--amber:#78490A;--amber-soft:#FDF5E6;--red:#742A2A;--red-soft:#FDF2F2;--radius:14px;--shadow:0 1px 3px rgba(16,42,67,.06),0 8px 24px rgba(16,42,67,.04)}
 *{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;min-width:280px;background:var(--canvas);color:#144B56;font:14px/1.55 system-ui,-apple-system,'Segoe UI','Noto Sans Bengali',sans-serif;-webkit-font-smoothing:antialiased}button,input,select,textarea{font:inherit}button{cursor:pointer}button:disabled{opacity:.48;cursor:not-allowed}button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid #064552;outline-offset:2px}button,input,select,textarea{font-size:16px}a{color:var(--accent)}.hide{display:none!important}.sr-only{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap}
 .layout{max-width:1470px;margin:auto;min-height:100dvh}.main-content{min-width:0;padding:20px 15px calc(105px + env(safe-area-inset-bottom,0px));max-width:1170px;margin:0 auto}.side-nav{position:fixed;z-index:20;left:12px;right:12px;bottom:calc(8px + env(safe-area-inset-bottom,0px));display:grid;grid-template-columns:repeat(5,minmax(0,1fr));background:rgba(247,251,251,.96);backdrop-filter:blur(16px);box-shadow:0 4px 22px rgba(11,59,69,.14);border:1px solid #A6E3E9;border-radius:18px;padding:6px 4px;max-width:640px;margin:auto}.nav-brand{display:none}.navitem{color:var(--muted);min-height:52px;border:0;background:none;border-radius:12px;padding:6px 3px;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:3px;font-size:10px;line-height:1.1;letter-spacing:-.01em;font-weight:660}.navitem svg{width:20px;height:20px;stroke:currentColor;stroke-width:1.85;fill:none;stroke-linejoin:round;stroke-linecap:round}.navitem.active{color:#085463;background:#CBF1F5}.nav-footer{display:none}
@@ -466,7 +466,7 @@ html[data-quota-vnext="yes"] .cockpit-icon-tile .meter-text small{font-size:9px}
 <section aria-live="polite" class="save-strip" id="saveStatus" role="status"></section>
 <div class="pwa-update-banner" id="pwaUpdateBanner" role="status" aria-live="polite" hidden><button class="pwa-update-btn" id="pwaUpdateRefresh" type="button">New version ready · Tap to refresh</button></div>
 <section aria-live="off" id="appview"></section>
-<footer class="footnote">Browser-saved personal dashboard · Manual data only · No provider API or automatic cancellations <div class="footer-status" id="footerVersion">v3.3.1 · Browser storage</div></footer>
+<footer class="footnote">Browser-saved personal dashboard · Manual data only · No provider API or automatic cancellations <div class="footer-status" id="footerVersion">v3.4.0 · Browser storage</div></footer>
 </main></div>
 <dialog id="cockpitDialog" class="cockpit-dialog" aria-label="Provider details"></dialog>
 <div aria-hidden="true" aria-labelledby="sheetTitle" aria-modal="true" class="sheetback" id="sheetback" role="dialog"><div class="sheet"><div aria-hidden="true" class="grab"></div><div class="sheethead"><h2 id="sheetTitle">Edit quota</h2><button aria-label="Close editor" class="sheet-close" id="sheetClose" type="button">×</button></div><p class="form-hint" id="sheetHint"></p><form id="editForm" novalidate><p class="sheet-error" id="sheetError" role="alert" hidden></p><div class="form-grid" id="sheetFields"></div><div class="form-actions"><button class="btn" id="sheetCancel" type="button">Cancel</button><button class="btn primary" id="sheetSave" type="submit">Save changes</button></div></form></div></div>
@@ -477,7 +477,7 @@ html[data-quota-vnext="yes"] .cockpit-icon-tile .meter-text small{font-size:9px}
   "meta": {
     "snapshot": "Awaiting one-time private data import",
     "timezone": "Asia/Dhaka",
-    "version": "3.3.1",
+    "version": "3.4.0",
     "updated": "",
     "source": "Private local browser; not uploaded to hosting"
   },
@@ -488,9 +488,10 @@ html[data-quota-vnext="yes"] .cockpit-icon-tile .meter-text small{font-size:9px}
 </script>
 <script>
 (()=>{'use strict';
-const STORE='ai-quota-control-center-v1', VERSION='3.3.1';
+const STORE='ai-quota-control-center-v1', VERSION='3.4.0';
 const BUILD_REVISION='source';
 const releaseHistory=[
+ ["3.4.0 · Use-before board", "Home Use-before board with pace estimates, a Full reset inventory per account (also from Paste usage text) and credit and free-allowance pools, stored as optional fields in the same backup."],
  ["PWA polish · Option 1", "Added one-tap update banner and Backup update check, adopted Dr. Ajoy Majumder's calm aqua/teal palette and typography, deduplicated window/pool labels, and surfaced direct quota updates first in the Home account sheet."],
  ["PR #34", "Paired 5-hour and Weekly % Left balances by account on the first mobile Home screen, keeping separate pools, truthful Unknown/Not tracked/At limit states, and preserved priority ordering."],
  ["PR #31", "Backup shows the running build revision and an offline-readable release history."],
@@ -682,6 +683,7 @@ function ubValidCredits(list){
   ids.add(c.id);
   if(typeof c.name!=='string'||!c.name.trim()||c.name.length>60||!['usd','count'].includes(c.unit))return false;
   if(![c.limit,c.used,c.balance,c.minBalance].every(ubAmountOk))return false;
+  if(c.limit===null&&c.used===null&&c.balance===null)return false;
   if(c.limit!==null&&c.limit<=0)return false;
   if(c.limit!==null&&c.used!==null&&c.used>c.limit)return false;
   if(c.windowHours!==null&&!(typeof c.windowHours==='number'&&c.windowHours>0&&c.windowHours<=744))return false;
@@ -694,24 +696,36 @@ function ubResetKind(label){
  const t=String(label||'').toLowerCase(),w=/week/.test(t),h=/\b5\s*-?\s*h|\b5\s*hour|five/.test(t);
  return w===h?'full':w?'weekly':'5h';
 }
-// Adds pasted resets that are not already listed (same kind + expiry). Never removes entries.
+// Adds pasted resets that are not already listed. Counted per (kind + expiry), so two separate resets with the
+// same expiry stay two entries. Never removes entries; anything past the 60-entry cap is reported as dropped.
 function ubMergeResets(list,items,newId){
  const out=Array.isArray(list)?list.map(r=>Object.assign({},r)):[];
- let added=0,known=0,n=0;
+ const have=new Map();
+ for(const r of out){const k=r.kind+'|'+r.expires;have.set(k,(have.get(k)||0)+1);}
+ let added=0,known=0,dropped=0,n=0;
  for(const it of items){
-  const kind=ubResetKind(it.kind);
-  if(out.some(r=>r.kind===kind&&r.expires===it.expires)){known++;continue;}
-  if(out.length>=60)break;
+  const kind=ubResetKind(it.kind),k=kind+'|'+it.expires,left=have.get(k)||0;
+  if(left>0){have.set(k,left-1);known++;continue;}
+  if(out.length>=60){dropped++;continue;}
   let id;do{id=newId(n++);}while(out.some(r=>r.id===id));
   out.push({id,kind,expires:it.expires,status:'unused'});added++;
  }
- return {list:out,added,known};
+ return {list:out,added,known,dropped};
 }
+// Plain-text percent; the HTML sink escapes it once.
+function ubPct(value){return value>0&&value<0.01?'<0.01%':Number(value.toFixed(2))+'%';}
+// Whitespace-only or blank usage is unknown, never 0%.
+function ubUsed(v){const t=typeof v==='string'?v.trim():v;return t===''||t==null||!Number.isFinite(Number(t))?NaN:Number(t);}
 // elapsed = 1 - timeLeft/window; projected = used/elapsed (percent of the window's allowance at reset).
-function ubPace(used,resetMs,windowMs,now){
+// endMs (verified access end) caps the horizon: projected is then the usage reached by that end at the current
+// pace, and elapsed is how much of the window is no longer usable.
+function ubPace(used,resetMs,windowMs,now,endMs=null){
  if(!Number.isFinite(used)||!Number.isFinite(resetMs)||!(windowMs>0)||resetMs<=now)return null;
- const left=resetMs-now,elapsed=Math.min(1,Math.max(0,1-left/windowMs));
- return {elapsed,projected:elapsed>0?used/elapsed:null,perDay:(100-used)/(left/86400000),leftMs:left};
+ const capped=Number.isFinite(endMs)&&endMs>now&&endMs<resetMs;
+ const left=(capped?endMs:resetMs)-now,elapsed=Math.min(1,Math.max(0,1-left/windowMs));
+ const spentMs=windowMs-(resetMs-now);
+ const projected=capped?(spentMs>0?used*(spentMs+left)/spentMs:null):elapsed>0?used/elapsed:null;
+ return {elapsed,projected,perDay:(100-used)/(left/86400000),leftMs:left,capped};
 }
 function ubPaceState(used,pace){
  if(!pace||pace.projected===null)return null;
@@ -727,7 +741,9 @@ function ubQuotaState(o){
  if(o.readingAgeMs>=limit)return {state:'stale',why:'Old reading'};
  if(o.used>=100)return {state:'over',why:'At limit'};
  if(o.window==='5h')return o.used>=90?{state:'over',why:'Near limit'}:{state:'ok',why:''};
- return ubPaceState(o.used,ubPace(o.used,o.resetMs,o.windowMs,o.now))||{state:'ok',why:''};
+ const pace=ubPace(o.used,o.resetMs,o.windowMs,o.now,o.endMs);
+ const p=ubPaceState(o.used,pace);
+ return p?(pace.capped&&p.state==='under'?{state:'under',why:'Large share likely unused before access ends'}:p):{state:'ok',why:''};
 }
 function ubCreditInfo(c,now,checkAge=true){
  const reset=parseBD(c.resetAt),first=parseBD(c.firstUseAt),exp=parseBD(c.expires);
@@ -743,26 +759,37 @@ function ubCreditInfo(c,now,checkAge=true){
  const balanceOk=c.balance!==null&&c.minBalance!==null?c.balance>=c.minBalance:null;
  const age=checkAge?now-(ubIso(c.recordedAt)??NaN):0;
  const out=(state,why)=>({state,why,next,left,balanceOk,resetMs,fromFirst});
+ // A reset or rolling window that has already passed makes the reading stale, even when a later expiry exists.
+ if(reset&&(reset.dateOnly?reset.ms+86399999:reset.ms)<=now)return out('stale','Reset passed · check provider');
+ if(fromFirst&&resetMs<=now)return out('stale','Window ended · check provider');
  if(dates.length&&!next)return out('stale','Date passed · check provider');
  if(c.used===null&&c.balance===null)return out('stale','Reading unknown');
  if(!(age>=0))return out('stale','Reading time unknown');
  if(age>=86400000)return out('stale','Old reading');
  if(left!==null&&left<=0)return out('over','At limit');
- if(c.limit&&c.used!==null&&c.windowHours>0&&resetMs!==null){
+ if(balanceOk===false)return out('over','Balance below minimum · access condition not met');
+ const paced=Boolean(c.limit&&c.used!==null&&c.windowHours>0&&resetMs!==null);
+ if(paced){
   const p=ubPaceState(c.used/c.limit*100,ubPace(c.used/c.limit*100,resetMs,c.windowHours*3600000,now));
   if(p)return out(p.state,p.why);
  }
- if(next&&left!==null&&c.limit&&next.ms-now<=2*86400000&&left/c.limit>=0.4)return out('under','Large share unused before '+next.what.toLowerCase());
+ // 48h fallback only for a deadline that pace math did not already judge (e.g. an expiry before the window ends).
+ if(next&&!(paced&&next.ms===resetMs)&&left!==null&&c.limit&&next.ms-now<=2*86400000&&left/c.limit>=0.4)return out('under','Large share unused before '+next.what.toLowerCase());
  return out('ok','');
 }
 // Owner's two conditions for pressing a Full reset now: blocked, and time left to spend before the natural reset.
 function ubResetValue(quotas,now){
- const num=q=>q&&q.used!==''&&q.used!=null&&Number.isFinite(Number(q.used))?Number(q.used):NaN;
+ const day=new Date(now+21600000).toISOString().slice(0,10);
+ // A reading whose reset has already passed is out of date: it cannot prove the account is blocked now.
+ const passed=q=>{const r=parseBD(q.nextReset);return Boolean(r&&(r.dateOnly?r.ymd<day:r.ms<=now));};
+ const num=q=>q&&!passed(q)?ubUsed(q.used):NaN;
  const max=w=>{const v=quotas.filter(q=>q.window===w).map(num).filter(Number.isFinite);return v.length?Math.max(...v):NaN;};
  const weeklyUsed=max('weekly'),fiveUsed=max('5h');
- const natural=quotas.filter(q=>q.window==='weekly').map(q=>parseBD(q.nextReset)).filter(r=>r&&!r.dateOnly&&r.ms>now).map(r=>r.ms).sort((a,b)=>a-b)[0];
- const naturalMs=Number.isFinite(natural)?natural:null;
  const blocked=weeklyUsed>=90||fiveUsed>=90;
+ // When a weekly pool is the blocked one, its own reset is the natural reset that a Full reset would skip.
+ const weekly=quotas.filter(q=>q.window==='weekly'),blockedWeekly=weekly.filter(q=>num(q)>=90);
+ const natural=(blockedWeekly.length?blockedWeekly:weekly).map(q=>parseBD(q.nextReset)).filter(r=>r&&!r.dateOnly&&r.ms>now).map(r=>r.ms).sort((a,b)=>a-b)[0];
+ const naturalMs=Number.isFinite(natural)?natural:null;
  const spendTime=naturalMs===null?null:naturalMs-now>=86400000;
  return {weeklyUsed,fiveUsed,blocked,naturalMs,spendTime};
 }
@@ -775,38 +802,47 @@ function ubBoardRows(data,now){
   if(s.status==='cancelled')continue;
   const end=s.endDateVerified===true?parseBD(s.endDate):null;
   if(end&&(end.dateOnly?end.ymd<day:end.ms<=now))continue;
+  // Verified access end caps every deadline of this plan: nothing can be used after it.
+  const endDl=end?{ms:end.ms,what:'Access ends',dateOnly:end.dateOnly}:null;
+  const capDeadline=d=>endDl&&(!d||end.ms<d.ms)?endDl:d;
+  const endSoon=Boolean(endDl&&ubEnd(endDl)-now<=2*DAY);
   for(const q of data.quotas){
    if(q.subId!==s.id)continue;
-   const used=q.used===''||q.used==null?NaN:Number(q.used);
+   const used=ubUsed(q.used);
    const r=parseBD(q.nextReset);
    const passed=Boolean(r&&(r.dateOnly?r.ymd<day:r.ms<=now));
    const resetMs=r&&!r.dateOnly&&r.ms>now?r.ms:null;
    let deadline=resetMs!==null?{ms:resetMs,what:'Resets',dateOnly:false}:r&&r.dateOnly&&!passed?{ms:r.ms,what:'Resets',dateOnly:true}:null;
-   if(end&&(!deadline||end.ms<deadline.ms))deadline={ms:end.ms,what:'Access ends',dateOnly:end.dateOnly};
+   deadline=capDeadline(deadline);
+   if(!deadline&&passed)deadline={ms:r.ms,what:'Reset passed',dateOnly:r.dateOnly};
    const windowMs=q.window==='weekly'?7*DAY:q.window==='5h'?5*3600000:Number(q.cycleHours)>0?Number(q.cycleHours)*3600000:null;
+   const endMs=end?ubEnd(end):null;
    const readingMs=ubIso(q.usageReading&&q.usageReading.recordedAt);
-   const st=ubQuotaState({window:q.window,used,resetMs,passed,readingAgeMs:readingMs===null?NaN:now-readingMs,windowMs,now});
-   const pace=q.window!=='5h'&&resetMs!==null?ubPace(used,resetMs,windowMs,now):null;
+   const st=ubQuotaState({window:q.window,used,resetMs,passed,readingAgeMs:readingMs===null?NaN:now-readingMs,windowMs,now,endMs});
+   const pace=q.window!=='5h'&&resetMs!==null?ubPace(used,resetMs,windowMs,now,endMs):null;
    rows.push({type:'quota',id:q.id,subId:s.id,deadline,state:st.state,why:st.why,used,pace,q,s});
   }
   for(const f of Array.isArray(s.fullResets)?s.fullResets:[]){
    if(f.status!=='unused')continue;
    const e=parseBD(f.expires);
    if(e&&(e.dateOnly?e.ymd<day:e.ms<=now))continue;
-   const deadline=e?{ms:e.ms,what:'Expires',dateOnly:e.dateOnly}:null;
+   const deadline=capDeadline(e?{ms:e.ms,what:'Expires',dateOnly:e.dateOnly}:null);
    const soon=Boolean(deadline&&deadline.ms-now<=2*DAY);
-   rows.push({type:'reset',id:f.id,subId:s.id,deadline,state:soon?'under':'ok',why:soon?'Unused · expires within 48h':deadline?'Unused':'Unused · expiry not recorded',f,s});
+   const ends=deadline&&deadline===endDl;
+   rows.push({type:'reset',id:f.id,subId:s.id,deadline,state:soon?'under':'ok',why:soon?(ends?'Unused · access ends within 48h':'Unused · expires within 48h'):deadline?'Unused':'Unused · expiry not recorded',f,s});
   }
-  for(const c of Array.isArray(s.creditPools)?s.creditPools:[]){
-   const info=ubCreditInfo(c,now);
-   rows.push({type:'credit',id:c.id,subId:s.id,deadline:info.next,state:info.state,why:info.why,info,c,s});
-  }
+  const creditRow=(info,c,extra)=>{
+   const deadline=capDeadline(info.next),ends=Boolean(endDl&&deadline===endDl);
+   let state=info.state,why=info.why;
+   if(ends&&endSoon&&state==='ok'&&(info.left!==null&&c.limit?info.left/c.limit>=0.4:c.balance!==null))[state,why]=['under','Unused credit · access ends within 48h'];
+   rows.push(Object.assign({type:'credit',subId:s.id,deadline,state,why,info,c,s},extra));
+  };
+  for(const c of Array.isArray(s.creditPools)?s.creditPools:[])creditRow(ubCreditInfo(c,now),c,{id:c.id});
   if(s.duet&&typeof s.duet==='object'){
-   for(const [key,label,hours] of [['daily','24-hour limit',24],['weekly','Weekly promo',null]]){
+   for(const [key,label,hours] of [['daily','24-hour limit',24],['weekly','Weekly promo',168]]){
     const w=s.duet[key];if(!w)continue;
     const c={name:'Claude Duet · '+label,unit:'usd',limit:w.limit,used:w.used,balance:null,minBalance:null,resetAt:w.reset,firstUseAt:'',windowHours:hours,expires:s.duet.expires||''};
-    const info=ubCreditInfo(c,now,false);
-    rows.push({type:'credit',id:'duet-'+key,subId:s.id,deadline:info.next,state:info.state,why:info.why,info,c,s,duet:true});
+    creditRow(ubCreditInfo(c,now,false),c,{id:'duet-'+key,duet:true});
    }
   }
  }
@@ -825,7 +861,7 @@ function validDataset(x){
  const ids=[...x.subs.map(s=>s.id),...x.quotas.map(q=>q?.id),...x.milestones.map(m=>m.id)];
  if(new Set(ids).size!==ids.length)return false;
  const subs=new Map(x.subs.map(s=>[s.id,s]));
- return x.quotas.every(q=>q&&typeof q.id==='string'&&q.id.length>0&&typeof q.subId==='string'&&subs.has(q.subId)&&typeof q.model==='string'&&q.model.trim()&&['5h','weekly','custom'].includes(q.window)&& (q.used===''||q.used===null||Number.isFinite(Number(q.used))&&Number(q.used)>=0&&Number(q.used)<=100)&& !(isGrokProvider(subs.get(q.subId).provider)&&q.window==='5h'));
+ return x.quotas.every(q=>q&&typeof q.id==='string'&&q.id.length>0&&typeof q.subId==='string'&&subs.has(q.subId)&&typeof q.model==='string'&&q.model.trim()&&['5h','weekly','custom'].includes(q.window)&& (q.used===''||q.used===null||typeof q.used==='string'&&q.used.trim()===''||Number.isFinite(Number(q.used))&&Number(q.used)>=0&&Number(q.used)<=100)&& !(isGrokProvider(subs.get(q.subId).provider)&&q.window==='5h'));
 }
 const statusNames={keep:'Keep','conditional-keep':'Keep while possible','cancel-planned':'Cancel planned',trial:'Trial',cancelled:'Cancelled',unknown:'Unknown'};
 const tabs=[['overview','Home','home'],['quotas','Quotas','sliders'],['subscriptions','Plans','wallet'],['deadlines','Dates','calendar'],['backup','Backup','download']];
@@ -971,6 +1007,14 @@ function save(){
   render();
   return !storageFailed;
 }
+// True when the stored copy still equals what this tab shows (no save from another tab since it loaded).
+function storeIsCurrent(){
+  try{
+    const raw=localStorage.getItem(STORE);
+    return raw===null?!data.meta.revision:JSON.stringify(JSON.parse(raw))===JSON.stringify(data);
+  }catch(_){return false;}
+}
+const STALE_TAB_MESSAGE='Saved data changed in another tab. Reopen the app before updating.';
 function commit(next){
   if(recoveryRequired||!validDataset(next)){
     alert('Change rejected: it would make your saved quota data inconsistent. Reassign incompatible linked quotas before changing a provider.');
@@ -1304,14 +1348,15 @@ function ubDuration(ms){
 function ubWhen(d,now){
  if(!d)return 'No upcoming date recorded';
  const date=d.dateOnly?`${dayFmt.format(new Date(d.ms))} · time unknown`:`${fullFmt.format(new Date(d.ms))} Dhaka`;
- return `${d.what} ${date}${d.dateOnly?'':' · '+ubDuration(d.ms-now)}`;
+ return `${d.what} ${date}${d.dateOnly||d.ms<=now?'':' · '+ubDuration(d.ms-now)}`;
 }
 function ubMoney(amount,unit){return unit==='count'?Number(amount).toLocaleString('en-US'):'$'+centsText(amount);}
 function ubPaceText(used,pace){
  if(!pace)return '';
  const remaining=100-used,hours=Math.max(1,Math.round(pace.leftMs/3600000));
- const proj=pace.projected===null?'too early to project':pace.projected>200?'>200% at this pace':`≈${Math.round(pace.projected)}% used by reset at this pace`;
- const spend=pace.leftMs>=86400000?`${quotaPercent(pace.perDay)}/day uses it all`:`${quotaPercent(remaining)} left for ${hours}h`;
+ const by=pace.capped?'access end':'reset';
+ const proj=pace.projected===null?'too early to project':pace.projected>200?'>200% at this pace':`≈${Math.round(pace.projected)}% used by ${by} at this pace`;
+ const spend=pace.leftMs>=86400000?`${ubPct(pace.perDay)}/day uses it all`:`${ubPct(remaining)} left for ${hours}h`;
  return `Estimate: ${proj} · ${spend}`;
 }
 function ubCreditAmount(c,info){
@@ -1332,7 +1377,7 @@ function ubRowMarkup(row,now){
  if(row.type==='quota'){
   const q=row.q,w={weekly:'Weekly','5h':'5-hour',custom:'Custom'}[q.window]||q.window;
   kind=[w,isDuplicateWindowLabel(q.model,q.window)?'':q.model].filter(Boolean).join(' · ');
-  amount=Number.isFinite(row.used)?`${quotaPercent(100-row.used)} left`:'Unknown';
+  amount=Number.isFinite(row.used)?`${ubPct(100-row.used)} left`:'Unknown';
   extra=q.window==='5h'?(Number.isFinite(row.used)?compactReadingCue(q,now).text:''):Number.isFinite(row.used)?ubPaceText(row.used,row.pace):'';
  }else if(row.type==='reset'){
   kind=ubKinds()[row.f.kind];amount='Unused';
@@ -1365,7 +1410,7 @@ function resetInventoryCard(s,now=Date.now()){
  }).join('');
  const v=ubResetValue(data.quotas.filter(q=>q.subId===s.id),now);
  const pct=x=>Number.isFinite(x)?x+'% used':'unknown';
- const value=unused.length?`<div class="inv-check" data-reset-value><strong>Value of pressing now</strong><p>Weekly ${escapeHTML(pct(v.weeklyUsed))} · 5-hour ${escapeHTML(pct(v.fiveUsed))}</p><p>1. Blocked (≥90% used): <b>${v.blocked?'Yes':'No'}</b></p><p>2. Time to spend before natural weekly reset (≥24h): <b>${v.spendTime===null?'Unknown':v.spendTime?'Yes':'No'}</b> · ${escapeHTML(ubFmtWhen(v.naturalMs,now))}</p><p>${v.blocked&&v.spendTime?'Both conditions met.':'Conditions not both met.'} Check the provider screen before using a reset.</p></div>`:'';
+ const value=unused.length?`<div class="inv-check" data-reset-value><strong>Value of pressing now</strong><p>Weekly ${escapeHTML(pct(v.weeklyUsed))} · 5-hour ${escapeHTML(pct(v.fiveUsed))}</p><p>1. Blocked (≥90% used): <b>${v.blocked?'Yes':'No'}</b></p><p>2. Time to spend before natural weekly reset (≥24h): <b>${v.spendTime===null?'Unknown':v.spendTime?'Yes':'No'}</b> · ${escapeHTML(ubFmtWhen(v.naturalMs,now))}</p><p>${v.blocked&&v.spendTime?'Both conditions met.':'Conditions not both met.'} Check the provider screen before using a reset.</p>${unused.every(f=>f.kind==='5h')?'<p>Only 5-hour resets are unused: the weekly check is shown for reference only.</p>':''}</div>`:'';
  return `<section class="duet-card" aria-label="Full reset inventory"><h3>Full resets · ${unused.length} unused of ${list.length}</h3>${value}${list.length?`<ul class="inv-list">${items}</ul>`:'<p>No resets recorded. Add them by hand or from Paste usage text.</p>'}<button class="btn sm" data-edit="reset" data-id="${escapeHTML(s.id)}">+ Add reset</button></section>`;
 }
 function creditPoolsCard(s,now=Date.now()){
@@ -1639,7 +1684,8 @@ function refreshLive(){$('#localClock').textContent=new Intl.DateTimeFormat('en-
  const board=$('#useBeforeBoard');
  if(board){
   const markup=useBeforeMarkup();
-  if(markup!==ubLastMarkup){board.innerHTML=markup;ubLastMarkup=markup;}
+  // Do not rebuild the board under keyboard focus; the next tick after focus leaves updates it.
+  if(markup!==ubLastMarkup&&!board.contains(document.activeElement)){board.innerHTML=markup;ubLastMarkup=markup;}
  }
 }
 const defs={quota:[['subId','Subscription','select-sub'],['model','Model / quota name','text'],['scope','Account / tracked scope','text'],['window','Window type','select-window'],['used','Used % (blank if unknown)','number'],['nextReset','Next reset (Dhaka)','date-text'],['behavior','Reset behavior','select-behavior'],['cycleHours','Projection interval (hours)','number'],['project','Enable estimated projection','checkbox'],['verified','Personally verified in provider UI','checkbox'],['note','Notes','textarea']],sub:[['provider','Provider','text'],['plan','Plan name','text'],['emails','Accounts / members','textarea'],['status','Decision','select-status'],['renewDay','Renewal day (1–31)','number'],['cancelDate','Planned cancel (date)','date-text'],['endDate','Access ends','date-text'],['endDateVerified','Access end verified in provider UI','checkbox'],['credit','Credit notes','textarea'],['memo','Other notes','textarea']],milestone:[['title','Title','text'],['date','Due date','date-text'],['kind','Category','text'],['note','Notes','textarea']]};
@@ -1747,6 +1793,7 @@ function readCredit(form){
  for(const [n,key] of [['creditResetAt','resetAt'],['creditFirstUseAt','firstUseAt'],['creditExpires','expires']]){
   const d=v(n);if(d&&!parseBD(d))return [null,'Enter a valid date: YYYY-MM-DD or YYYY-MM-DD HH:MM (Dhaka).',n];out[key]=d;
  }
+ if(out.firstUseAt&&parseBD(out.firstUseAt).dateOnly)return [null,'First use needs a time: YYYY-MM-DD HH:MM (Dhaka), so the window end can be worked out.','creditFirstUseAt'];
  if(out.used===null&&out.balance===null&&out.limit===null)return [null,'Enter at least a limit, used amount or balance.','creditLimit'];
  return [out,'',null];
 }
@@ -1772,12 +1819,7 @@ function submitEditor(event){
   event.preventDefault();if(!editor||recoveryRequired)return;
   const obj=editor.item,frm=new FormData(event.currentTarget),fields=editor.quick?[['used',null,'number'],['nextReset',null,'date-text'],['verified',null,'checkbox']]:defs[editor.kind];
   if(editor.quick||['duet','reset','credit'].includes(editor.kind)){
-   let current=false;
-   try{
-    const raw=localStorage.getItem(STORE);
-    current=raw===null?!data.meta.revision:JSON.stringify(JSON.parse(raw))===JSON.stringify(data);
-   }catch(_){}
-   if(!current){
+   if(!storeIsCurrent()){
     const box=$('#sheetError');box.textContent='Saved data changed in another tab. Reopen the app before updating.';box.hidden=false;return;
    }
    const input=editor.quick?event.currentTarget.elements[editor.percentMode||'used']:null;
@@ -1797,6 +1839,10 @@ function submitEditor(event){
   if(editor.kind==='reset'||editor.kind==='credit'){
    const listKey=editor.kind==='reset'?'fullResets':'creditPools',list=Array.isArray(obj[listKey])?obj[listKey].slice():[];
    const prev=list.find(x=>x.id===editor.itemId)||null;
+   const cap=editor.kind==='reset'?60:30;
+   if(!prev&&list.length>=cap){
+    const box=$('#sheetError');box.textContent=editor.kind==='reset'?'This account already has 60 Full reset entries. Delete used or expired ones first.':'This account already has 30 credit pools. Delete one first.';box.hidden=false;return;
+   }
    const [entry,error,key]=editor.kind==='reset'?readReset(frm):readCredit(frm);
    if(error){
     const box=$('#sheetError'),field=event.currentTarget.elements[key];
@@ -2028,12 +2074,21 @@ function usageConflicts(selection){
  return Array.from(dup);
 }
 /*USAGE-PARSER-END*/
+// Account whose Full reset inventory receives pasted resets. Independent of the note pool, so an account
+// without quota pools can still receive them. Default: the note pool's account, else the only matching account.
+function usageInvSub(d){
+ if(d.rsub&&data.subs.some(s=>s.id===d.rsub))return d.rsub;
+ const q=data.quotas.find(x=>x.id===d.rsel);if(q)return q.subId;
+ const re=d.parsed&&UP_PROV_RE[d.parsed.provider];
+ const m=re?data.subs.filter(s=>s.status!=='cancelled'&&re.test(s.provider)):[];
+ return m.length===1?m[0].id:'';
+}
 function usagePanelHTML(){
  const blocked=recoveryRequired||sharedGitHubOrigin;
  const notice=usageNotice?`<div class="notice" role="status">${escapeHTML(usageNotice)}</div>`:'';
  const d=usageDraft;
  if(d&&d.parsed&&d.parsed.ok){
-  const p=d.parsed,sel=d.sel,dups=usageConflicts(sel),hasR=p.resets.items.length>0,unresolved=sel.some(v=>v==='')||(hasR&&d.rsel===''),applied=sel.filter(v=>v&&v!=='skip').length+(hasR&&d.rsel&&d.rsel!=='skip'?1:0);
+  const p=d.parsed,sel=d.sel,dups=usageConflicts(sel),hasR=p.resets.items.length>0,invOn=hasR&&d.rinv!==false,invSub=invOn?usageInvSub(d):'',unresolved=sel.some(v=>v==='')||(hasR&&d.rsel===''),applied=sel.filter(v=>v&&v!=='skip').length+(hasR&&d.rsel&&d.rsel!=='skip'?1:0)+(invSub?1:0);
   const label=q=>{const s=subFor(q);return escapeHTML([s.provider,accountLabel(s),q.model,q.window==='5h'?'5-hour':q.window].join(' · '))};
   const rowsHtml=p.rows.map((r,i)=>{
    const m=d.match[i],pool=data.quotas.find(q=>q.id===sel[i]);
@@ -2044,10 +2099,10 @@ function usagePanelHTML(){
    return `<div class="usage-row"><strong>${escapeHTML(r.label)}</strong> <span class="inline-tag">${escapeHTML(status)}</span><div class="help-note">Pasted: ${escapeHTML(r.shown)} → used ${r.used}%</div><label class="sr-only" for="usageRow${i}">Target pool for ${escapeHTML(r.label)}</label><select id="usageRow${i}" data-usage-row="${i}"><option value="" ${sel[i]===''?'selected':''}>Choose pool…</option><option value="skip" ${sel[i]==='skip'?'selected':''}>Skip this row</option>${opts.map(q=>`<option value="${escapeHTML(q.id)}" ${sel[i]===q.id?'selected':''}>${label(q)}</option>`).join('')}</select>${pool&&sel[i]!=='skip'?`<div class="help-note">Used: ${escapeHTML(String(oldUsed))} → <b>${r.used}%</b> · Reset: ${escapeHTML(String(oldReset))} → <b>${newReset}</b></div>`:''}${r.resetNote?`<div class="help-note">${escapeHTML(r.resetNote)}</div>`:''}${r.unitNote?`<div class="help-note">${escapeHTML(r.unitNote)}</div>`:''}</div>`;
   }).join('');
   const rpool=hasR?data.quotas.find(q=>q.id===d.rsel):null;
-  const resetHtml=hasR?`<div class="usage-row"><strong>Full resets available: ${p.resets.items.length}</strong> <span class="inline-tag">${d.rsel==='skip'?'Skipped':d.rsel===''?'Choose a pool':'Will be saved in the pool note'}</span>${p.resets.avail!==null&&p.resets.avail!==p.resets.items.length?`<div class="help-note">The screen says ${p.resets.avail} available but ${p.resets.items.length} could be read.</div>`:''}<div class="help-note">${p.resets.items.map(i=>escapeHTML(i.kind+' · expires '+i.expires)).join('<br>')}</div><label class="sr-only" for="usageResetPool">Pool whose note stores the full resets</label><select id="usageResetPool" data-usage-resetpool><option value="" ${d.rsel===''?'selected':''}>Choose pool…</option><option value="skip" ${d.rsel==='skip'?'selected':''}>Do not save</option>${(d.rmatch&&d.rmatch.candidates.length?data.quotas.filter(q=>d.rmatch.candidates.includes(q.id)):data.quotas).map(q=>`<option value="${escapeHTML(q.id)}" ${d.rsel===q.id?'selected':''}>${label(q)}</option>`).join('')}</select><div class="help-note">Saved as one line in that pool's note. Your other note text is kept; the quota numbers are not changed.${rpool?' Old note: '+escapeHTML(rpool.note?String(rpool.note).slice(0,80):'empty'):''}</div><label class="inline-check"><input type="checkbox" data-usage-inventory ${d.rinv!==false?'checked':''}> <span>Also add to that account's Full reset inventory (already-listed resets are skipped)</span></label>${p.resets.notes.map(n=>`<div class="help-note">${escapeHTML(n)}</div>`).join('')}</div>`:'';
+  const resetHtml=hasR?`<div class="usage-row"><strong>Full resets available: ${p.resets.items.length}</strong> <span class="inline-tag">${d.rsel==='skip'?'No note line':d.rsel===''?'Choose a pool':'Will be saved in the pool note'}</span>${p.resets.avail!==null&&p.resets.avail!==p.resets.items.length?`<div class="help-note">The screen says ${p.resets.avail} available but ${p.resets.items.length} could be read.</div>`:''}<div class="help-note">${p.resets.items.map(i=>escapeHTML(i.kind+' · expires '+i.expires)).join('<br>')}</div><label class="sr-only" for="usageResetPool">Pool whose note stores the full resets</label><select id="usageResetPool" data-usage-resetpool><option value="" ${d.rsel===''?'selected':''}>Choose pool…</option><option value="skip" ${d.rsel==='skip'?'selected':''}>Do not save a note line</option>${(d.rmatch&&d.rmatch.candidates.length?data.quotas.filter(q=>d.rmatch.candidates.includes(q.id)):data.quotas).map(q=>`<option value="${escapeHTML(q.id)}" ${d.rsel===q.id?'selected':''}>${label(q)}</option>`).join('')}</select><div class="help-note">Saved as one line in that pool's note. Your other note text is kept; the quota numbers are not changed.${rpool?' Old note: '+escapeHTML(rpool.note?String(rpool.note).slice(0,80):'empty'):''}</div><label class="inline-check"><input type="checkbox" data-usage-inventory ${invOn?'checked':''}> <span>Add to an account's Full reset inventory (already-listed resets are skipped)</span></label>${invOn?`<label class="paste-label" for="usageInvSub">Account for the Full reset inventory</label><select id="usageInvSub" data-usage-invsub><option value="" ${invSub===''?'selected':''}>Choose account…</option>${data.subs.filter(s=>s.status!=='cancelled').map(s=>`<option value="${escapeHTML(s.id)}" ${invSub===s.id?'selected':''}>${escapeHTML([s.provider,accountLabel(s)].join(' · '))}</option>`).join('')}</select>`:'<div class="help-note">Inventory: not saved.</div>'}${p.resets.notes.map(n=>`<div class="help-note">${escapeHTML(n)}</div>`).join('')}</div>`:'';
   const skipped=p.skipped.length?`<p class="help-note">Not used: ${p.skipped.map(s=>escapeHTML(s.label+' ('+s.reason+')')).join('; ')}</p>`:'';
   const prov=`<label for="usageProvider" class="paste-label">Provider</label><select id="usageProvider"><option value="" ${d.providerChoice===''?'selected':''}>Auto${p.detected?' ('+UP_PROV_NAME[p.detected]+')':' — not detected'}</option>${['claude','codex','gemini','antigravity','grok'].map(k=>`<option value="${k}" ${d.providerChoice===k?'selected':''}>${k==='codex'?'Codex / ChatGPT':UP_PROV_NAME[k]}</option>`).join('')}</select>`;
-  const why=blocked?'Saving is blocked here (recovery mode or shared origin).':dups.length?'Two rows target the same pool: skip one.':unresolved?'Choose a pool or skip for every row.':!applied?'Nothing to apply: every row is skipped.':d.fromOcr&&!d.verified?'Tick the box to confirm you compared the numbers with your screen.':'';
+  const why=blocked?'Saving is blocked here (recovery mode or shared origin).':dups.length?'Two rows target the same pool: skip one.':unresolved?'Choose a pool or skip for every row.':invOn&&!invSub?'Choose an account for the Full reset inventory, or untick it.':!applied?'Nothing to apply: every row is skipped.':d.fromOcr&&!d.verified?'Tick the box to confirm you compared the numbers with your screen.':'';
   return `${notice}<div class="card help usage-preview"><h3>Preview — nothing saved yet</h3><p class="help-note">Manual paste, no provider sync. Each row updates one pool only; percentages are never averaged.</p>${prov}${rowsHtml}${resetHtml}${skipped}${d.fromOcr?`<label class="inline-check"><input type="checkbox" data-usage-verify ${d.verified?'checked':''}/> <span>Read by OCR, which can misread digits: I compared these numbers with my screen.</span></label>`:''}${why?`<div class="notice warn" role="status">${escapeHTML(why)}</div>`:''}<div class="button-row"><button class="btn primary" data-usage-action="confirm" ${why?'disabled':''}>Confirm &amp; save</button><button class="btn" data-usage-action="cancel">Cancel</button></div></div>`;
  }
  return `${notice}<details class="card help usage-paste" ${d&&d.error?'open':''}><summary>Paste usage text (Claude /usage · Codex /status)</summary><p class="help-note">Manual paste only. Nothing is sent anywhere and nothing is saved until you confirm a preview.</p><label for="usagePaste" class="paste-label">Paste text</label><textarea id="usagePaste" rows="6" maxlength="20000" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Paste the /usage or /status output here">${escapeHTML(d?d.text:'')}</textarea><div data-ocr-slot></div><div class="button-row"><button class="btn primary" data-usage-action="preview">Preview changes</button></div><div class="notice warn" role="alert" ${d&&d.error?'':'hidden'}>${escapeHTML(d?d.error:'')}</div></details>`;
@@ -2067,11 +2122,13 @@ function doUsageAction(which){
  if(which!=='confirm'||!usageDraft||!usageDraft.parsed)return;
  if(recoveryRequired||sharedGitHubOrigin){alert('Saving is blocked here.');return;}
  const d=usageDraft,sel=d.sel;
- const hasR=d.parsed.resets&&d.parsed.resets.items.length>0;
- if(sel.some(v=>v==='')||(hasR&&d.rsel==='')||usageConflicts(sel).length||!(sel.some(v=>v&&v!=='skip')||(hasR&&d.rsel!=='skip'))||(d.fromOcr&&!d.verified))return;
+ const hasR=d.parsed.resets&&d.parsed.resets.items.length>0,invOn=hasR&&d.rinv!==false,invSub=invOn?usageInvSub(d):'';
+ if(sel.some(v=>v==='')||(hasR&&d.rsel==='')||(invOn&&!invSub)||usageConflicts(sel).length||!(sel.some(v=>v&&v!=='skip')||(hasR&&d.rsel!=='skip')||invSub)||(d.fromOcr&&!d.verified))return;
+ if(!storeIsCurrent()){usageNotice='Not saved. '+STALE_TAB_MESSAGE;usageRefresh();return;}
  const next=copy(data),applied=[];
  let noteCheck=null,invCheck=null;
- if(hasR&&d.rsel!=='skip'){const q=next.quotas.find(x=>x.id===d.rsel);if(!q)return;const rest=String(q.note||'').split('\n').filter(l=>!/^Full resets available/.test(l)).join('\n').trim(),line='Full resets available: '+d.parsed.resets.items.length+' (read '+inputNow()+') — '+d.parsed.resets.items.map(i=>i.kind+' expires '+i.expires).join('; ');q.note=(rest?rest+'\n':'')+line;noteCheck={id:q.id,note:q.note};if(d.rinv!==false){const sub=next.subs.find(x=>x.id===q.subId);if(sub){const m=ubMergeResets(sub.fullResets,d.parsed.resets.items,i=>ubNewId('reset')+i);sub.fullResets=m.list;invCheck={subId:sub.id,count:m.list.length,added:m.added,known:m.known};}}}
+ if(hasR&&d.rsel!=='skip'){const q=next.quotas.find(x=>x.id===d.rsel);if(!q)return;const rest=String(q.note||'').split('\n').filter(l=>!/^Full resets available/.test(l)).join('\n').trim(),line='Full resets available: '+d.parsed.resets.items.length+' (read '+inputNow()+') — '+d.parsed.resets.items.map(i=>i.kind+' expires '+i.expires).join('; ');q.note=(rest?rest+'\n':'')+line;noteCheck={id:q.id,note:q.note};}
+ if(invSub){const sub=next.subs.find(x=>x.id===invSub);if(!sub)return;const m=ubMergeResets(sub.fullResets,d.parsed.resets.items,i=>ubNewId('reset')+i);sub.fullResets=m.list;invCheck={subId:sub.id,count:m.list.length,added:m.added,known:m.known,dropped:m.dropped};}
  d.parsed.rows.forEach((r,i)=>{
   const id=sel[i];if(!id||id==='skip')return;
   const q=next.quotas.find(x=>x.id===id);if(!q)return;
@@ -2083,7 +2140,7 @@ function doUsageAction(which){
  let ok=false;
  try{const st=JSON.parse(localStorage.getItem(STORE));ok=applied.every(a=>{const q=st.quotas.find(x=>x.id===a.id);return q&&String(q.used)===a.used&&(!a.reset||q.nextReset===a.reset)})&&(!noteCheck||(st.quotas.find(x=>x.id===noteCheck.id)||{}).note===noteCheck.note)&&(!invCheck||((st.subs.find(x=>x.id===invCheck.subId)||{}).fullResets||[]).length===invCheck.count);}catch(_){ok=false}
  usageDraft=null;
- usageNotice=ok?`Saved ${applied.length} pool${applied.length===1?'':'s'}${noteCheck?' + full-reset note':''}${invCheck?` + ${invCheck.added} reset${invCheck.added===1?'':'s'} added to inventory (${invCheck.known} already listed)`:''} · read-back verified.`:'Saved, but read-back could not be verified. Export a backup and check the values.';
+ usageNotice=ok?`Saved ${applied.length} pool${applied.length===1?'':'s'}${noteCheck?' + full-reset note':''}${invCheck?` + ${invCheck.added} reset${invCheck.added===1?'':'s'} added to inventory (${invCheck.known} already listed${invCheck.dropped?`; ${invCheck.dropped} not added: 60-entry limit reached`:''})`:''} · read-back verified.`:'Saved, but read-back could not be verified. Export a backup and check the values.';
  usageRefresh();
 }
 
@@ -2144,7 +2201,7 @@ $('#appview').addEventListener('click',e=>{
   else if(b.dataset.action)doAction(b.dataset.action);
 });
 $('#appview').addEventListener('input',e=>{if(e.target.id==='quotaSearch'){query=e.target.value;renderQuotaList()}else if(e.target.id==='homeSearch'){homeQuery=e.target.value;showAllProviders=false;refreshHomeResults()}});
-$('#appview').addEventListener('change',e=>{if(e.target.id==='usageProvider'){if(usageDraft)usageRun(usageDraft.text,e.target.value,usageDraft.fromOcr);return}if(e.target.dataset&&e.target.dataset.usageVerify!==undefined){if(usageDraft){usageDraft.verified=e.target.checked;usageRefresh()}return}if(e.target.dataset&&e.target.dataset.usageInventory!==undefined){if(usageDraft){usageDraft.rinv=e.target.checked;usageRefresh()}return}if(e.target.dataset&&e.target.dataset.usageResetpool!==undefined){if(usageDraft){usageDraft.rsel=e.target.value;usageRefresh()}return}if(e.target.dataset&&e.target.dataset.usageRow!==undefined){if(usageDraft){usageDraft.sel[+e.target.dataset.usageRow]=e.target.value;usageRefresh()}return}if(e.target.id==='providerFilter'){provider=e.target.value;renderQuotaList()}else if(e.target.id==='sortFilter'){sort=e.target.value;renderQuotaList()}});
+$('#appview').addEventListener('change',e=>{if(e.target.id==='usageProvider'){if(usageDraft)usageRun(usageDraft.text,e.target.value,usageDraft.fromOcr);return}if(e.target.dataset&&e.target.dataset.usageVerify!==undefined){if(usageDraft){usageDraft.verified=e.target.checked;usageRefresh()}return}if(e.target.dataset&&e.target.dataset.usageInventory!==undefined){if(usageDraft){usageDraft.rinv=e.target.checked;usageRefresh()}return}if(e.target.dataset&&e.target.dataset.usageInvsub!==undefined){if(usageDraft){usageDraft.rsub=e.target.value;usageRefresh()}return}if(e.target.dataset&&e.target.dataset.usageResetpool!==undefined){if(usageDraft){usageDraft.rsel=e.target.value;usageRefresh()}return}if(e.target.dataset&&e.target.dataset.usageRow!==undefined){if(usageDraft){usageDraft.sel[+e.target.dataset.usageRow]=e.target.value;usageRefresh()}return}if(e.target.id==='providerFilter'){provider=e.target.value;renderQuotaList()}else if(e.target.id==='sortFilter'){sort=e.target.value;renderQuotaList()}});
 const cockpitDialog=$('#cockpitDialog');
  cockpitDialog.addEventListener('cancel',e=>{if(overlayMode==='dialog'){e.preventDefault();releaseOverlay()}});
  cockpitDialog.addEventListener('click',e=>{
@@ -2152,6 +2209,10 @@ const cockpitDialog=$('#cockpitDialog');
    if(b.dataset.closeCockpit){releaseOverlay();return}
    if(b.dataset.pinProvider){const id=b.dataset.pinProvider;homePrefs.pins=isPinnedProvider(id)?homePrefs.pins.filter(x=>x!==id):[...homePrefs.pins,id].slice(-60);saveHomePreferences();releaseOverlay(()=>render());return}
    if(b.dataset.quick){const id=b.dataset.quick,q=data.quotas.find(q=>q.id===id);returnToProvider=q?.subId||null;releaseOverlay(()=>edit('quota',id,true));return}
+   if((b.dataset.resetToggle||b.dataset.deleteNested)&&!recoveryRequired){
+    if(sharedGitHubOrigin){alert('Editing is disabled on this shared GitHub Pages host. Use the dedicated Firebase web.app site.');return}
+    if(!storeIsCurrent()){alert(STALE_TAB_MESSAGE);return}
+   }
    if(b.dataset.resetToggle){const sid=b.dataset.resetToggle,iid=b.dataset.item,next=copy(data),f=next.subs.find(x=>x.id===sid)?.fullResets?.find(x=>x.id===iid);if(!f||recoveryRequired)return;f.status=f.status==='used'?'unused':'used';releaseOverlay(()=>{if(commit(next))visualDialog('provider',sid)});return}
    if(b.dataset.deleteNested){const sid=b.dataset.id,iid=b.dataset.item,listKey=b.dataset.deleteNested==='reset'?'fullResets':'creditPools';if(recoveryRequired)return;if(!confirm(b.dataset.deleteNested==='reset'?'Delete this full reset entry?':'Delete this credit pool?'))return;const next=copy(data),s=next.subs.find(x=>x.id===sid);if(!s||!Array.isArray(s[listKey]))return;s[listKey]=s[listKey].filter(x=>x.id!==iid);releaseOverlay(()=>{if(commit(next))visualDialog('provider',sid)});return}
    if(b.dataset.edit){const kind=b.dataset.edit,id=b.dataset.id,item=b.dataset.item||null;returnToProvider=kind==='quota'?data.quotas.find(q=>q.id===id)?.subId:kind==='reset'||kind==='credit'?id:null;releaseOverlay(()=>edit(kind,id,false,item));return}

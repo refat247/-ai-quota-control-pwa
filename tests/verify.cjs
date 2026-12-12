@@ -2,10 +2,11 @@
 const fs=require('node:fs'),assert=require('node:assert/strict'),cp=require('node:child_process'),path=require('node:path');
 const root=path.resolve(__dirname,'..'),read=f=>fs.readFileSync(path.join(root,f),'utf8');
 const version=require('../package.json').version,html=read('index.html'),sw=read('sw.js'),m=JSON.parse(read('manifest.webmanifest'));
-assert.equal(version,'3.3.1');
-assert.ok(read('README.md').includes('**Version:** 3.3.1'));
-assert.ok(read('CHANGELOG.md').includes('## [3.3.1]'));
-assert.ok(html.includes("VERSION='3.3.1'"));
+assert.equal(version,'3.4.0');
+assert.ok(read('README.md').includes('**Version:** 3.4.0'));
+assert.ok(read('CHANGELOG.md').includes('## [3.4.0]')&&read('CHANGELOG.md').includes('## [3.3.1]'));
+assert.ok(html.includes("VERSION='3.4.0'"));
+assert.ok(sw.includes("CACHE='ai-quota-shell-v3-4-0'"),'shell cache name follows VERSION so installed apps see the update');
 assert.ok(html.startsWith('<!DOCTYPE html>')&&!html.slice(16,50).includes('<!DOCTYPE html>'));
 assert.match(html,/sharedGitHubOrigin=location\.origin==='https:\/\/refat247\.github\.io'/);
 assert.match(html,/function importDataset\(x\)/);
@@ -39,7 +40,7 @@ assert.ok(html.includes('quotaOnboarding=true'));
 assert.ok(html.includes('Step 1 of 2: Create a Plan first'));
 assert.ok(html.includes('Step 2 of 2: Choose the new Plan'));
 assert.ok(!html.includes('Save + download HTML'));
-assert.ok(sw.includes('ai-quota-shell-v3-3-1'));
+assert.ok(sw.includes('ai-quota-shell-v3-4-0'));
 assert.equal(m.display,'standalone');
 for(const f of ['index.html','sw.js','manifest.webmanifest','icon-192.png','icon-512.png'])assert.ok(fs.existsSync(path.join(root,f)));
 for(const icon of m.icons)assert.ok(fs.existsSync(path.join(root,icon.src)));
@@ -192,7 +193,7 @@ for(const phrase of ['function rankedQuotas(', 'function compactQuotaCard(', 'da
  const h5=fs5.readFileSync('index.html','utf8');
  const pb=h5.match(/function parseBD\(s\)\{[^\n]*\n/),b5=h5.match(/\/\*USE-BEFORE-START\*\/([\s\S]*?)\/\*USE-BEFORE-END\*\//);
  as.ok(pb&&b5,'use-before block missing');
- const U=new Function(pb[0]+b5[1]+';return {ubPace,ubQuotaState,ubCreditInfo,ubBoardRows,ubValidResets,ubValidCredits,ubMergeResets,ubResetKind,ubResetValue,parseBD};')();
+ const U=new Function(pb[0]+b5[1]+';return {ubPace,ubQuotaState,ubCreditInfo,ubBoardRows,ubValidResets,ubValidCredits,ubMergeResets,ubResetKind,ubResetValue,ubPct,ubUsed,parseBD};')();
  const T=s=>U.parseBD(s).ms,H=3600000,D=24*H,NOW=T('2026-12-12 16:00');
  // R2 pace: weekly window, 3.5 days left => elapsed 0.5; 30% used => projected 60%, 70% over 3.5 days => 20%/day.
  let p=U.ubPace(30,NOW+3.5*D,7*D,NOW);
@@ -216,7 +217,9 @@ for(const phrase of ['function rankedQuotas(', 'function compactQuotaCard(', 'da
  let c={id:'c1',name:'Daily cap',unit:'usd',limit:7500,used:900,balance:null,minBalance:null,resetAt:'',firstUseAt:'2026-12-12 05:40',windowHours:24,expires:'',recordedAt:iso};
  let info=U.ubCreditInfo(c,NOW);
  as.equal(info.next.ms,T('2026-12-13 05:40'));as.ok(info.fromFirst);as.equal(info.left,6600);
- as.equal(info.state,'under','2% of a 24h cap used with half the window gone');
+ as.equal(info.state,'ok','12% of a 24h cap used with 43% of the window gone is on pace (review D2)');
+ as.equal(U.ubCreditInfo(Object.assign({},c,{firstUseAt:'2026-12-12 02:00'}),NOW).state,'under','12% used with 58% of the window gone');
+ as.equal(U.ubCreditInfo(Object.assign({},c,{limit:600,used:20,firstUseAt:'2026-12-12 09:00'}),NOW).state,'ok','early in a 24h window is not under-use (review D2)');
  c=Object.assign({},c,{used:null,limit:null,balance:820,minBalance:500,firstUseAt:'',windowHours:null,expires:'2026-12-19'});
  info=U.ubCreditInfo(c,NOW);as.equal(info.balanceOk,true);as.equal(info.next.dateOnly,true);as.equal(info.state,'ok');
  as.equal(U.ubCreditInfo(Object.assign({},c,{balance:300}),NOW).balanceOk,false);
@@ -264,6 +267,54 @@ for(const phrase of ['function rankedQuotas(', 'function compactQuotaCard(', 'da
  const plain={subs:[{id:'a',provider:'P',plan:'Q',emails:'',status:'keep'}],quotas:[{id:'b',subId:'a',model:'M',window:'weekly',used:'10',nextReset:'2026-12-14 10:00'}],milestones:[]};
  const before=JSON.stringify(plain);U.ubBoardRows(plain,NOW);as.equal(JSON.stringify(plain),before);
  as.equal(rows.find(r=>r.id==='q21').deadline,null);
+
+ // Regressions for the independent review of e3462fe (D1-D3, D5-D8, D10, D16). SYNTHETIC data only.
+ {
+  const sub=o=>Object.assign({id:'z1',provider:'Claude',plan:'Z',emails:'',status:'keep'},o);
+  const qz=o=>Object.assign({id:'zq',subId:'z1',model:'All',window:'weekly',used:'20',nextReset:'2026-12-18 16:00',usageReading:{recordedAt:iso}},o);
+  // D1: verified access end before the reset caps pace and deadlines.
+  let r=U.ubBoardRows({subs:[sub({endDate:'2026-12-13 16:00',endDateVerified:true,fullResets:[{id:'f1',kind:'full',expires:'2026-12-20 04:00',status:'unused'}],creditPools:[Object.assign({},good,{id:'k9',limit:1000,used:100,expires:'2026-12-25',recordedAt:iso})]})],quotas:[qz()],milestones:[]},NOW);
+  const rq=r.find(x=>x.type==='quota');
+  as.equal(rq.deadline.what,'Access ends');as.equal(rq.state,'under','80% left with access ending in 24h');
+  as.ok(rq.pace.capped&&Math.round(rq.pace.projected)===40&&Math.round(rq.pace.perDay)===80,JSON.stringify(rq.pace));
+  as.equal(r.find(x=>x.type==='reset').deadline.what,'Access ends');as.equal(r.find(x=>x.type==='reset').state,'under');
+  as.equal(r.find(x=>x.type==='credit').deadline.what,'Access ends');as.equal(r.find(x=>x.type==='credit').state,'under');
+  r=U.ubBoardRows({subs:[sub({endDate:'2026-12-30 16:00',endDateVerified:true})],quotas:[qz()],milestones:[]},NOW);
+  as.equal(r[0].deadline.what,'Resets');as.equal(r[0].pace.capped,false,'a later access end changes nothing');
+  // D3: a passed reset is stale even with a later expiry; the same for an ended first-use window.
+  const cz=Object.assign({},good,{id:'k8',limit:10000,used:3400,resetAt:'2026-12-11 05:40',windowHours:24,expires:'2027-01-20 12:00',recordedAt:iso});
+  as.equal(U.ubCreditInfo(cz,NOW).state,'stale');as.equal(U.ubCreditInfo(cz,NOW).why,'Reset passed · check provider');
+  as.equal(U.ubCreditInfo(Object.assign({},cz,{resetAt:'',firstUseAt:'2026-12-11 09:00'}),NOW).state,'stale','ended first-use window');
+  as.equal(U.ubCreditInfo(Object.assign({},cz,{resetAt:'2026-12-11 05:40'}),NOW,false).state,'stale','Duet path too');
+  // D6: balance below the minimum is not OK.
+  as.equal(U.ubCreditInfo(Object.assign({},good,{limit:null,used:null,balance:200,minBalance:500,expires:'2026-12-20',recordedAt:iso}),NOW).state,'over');
+  // D7: plain-text percent, escaped once at the sink.
+  as.equal(U.ubPct(0.005),'<0.01%');as.equal(U.ubPct(12.345),'12.35%');
+  // D10: whitespace usage is unknown, not 0%.
+  as.ok(Number.isNaN(U.ubUsed('   '))&&U.ubUsed(' 40 ')===40&&Number.isNaN(U.ubUsed('')));
+  r=U.ubBoardRows({subs:[sub()],quotas:[qz({used:'   '})],milestones:[]},NOW);as.equal(r[0].state,'stale');as.equal(r[0].why,'Usage unknown');
+  // D16b: a passed quota shows its passed date and sorts after future deadlines.
+  r=U.ubBoardRows({subs:[sub()],quotas:[qz({id:'p1',nextReset:'2026-12-10 10:00'}),qz({id:'p2',nextReset:'2026-12-14 10:00'})],milestones:[]},NOW);
+  as.deepEqual(r.map(x=>x.id),['p2','p1']);as.equal(r[1].deadline.what,'Reset passed');as.equal(r[1].state,'stale');
+  // D16a: Duet weekly gets 7-day pace math.
+  r=U.ubBoardRows({subs:[sub({duet:{weekly:{limit:5000,used:4500,reset:'2026-12-17 16:00'},daily:null,expires:''}})],quotas:[],milestones:[]},NOW);
+  as.equal(r[0].state,'over');
+  // D16c: an all-unknown credit pool is rejected, as the editor does; unknown keys stay allowed for forward compatibility.
+  as.equal(U.ubValidCredits([Object.assign({},good,{limit:null,used:null,balance:null})]),false);
+  as.equal(U.ubValidCredits([Object.assign({},good,{futureField:1})]),true);
+  // D5: two separate resets with the same expiry stay two; a repeat paste adds nothing; the cap is reported.
+  let mz=U.ubMergeResets([],[{kind:'Full reset (Weekly + 5 hr)',expires:'2026-12-20 04:00'},{kind:'Full reset (Weekly + 5 hr)',expires:'2026-12-20 04:00'}],i=>'m'+i);
+  as.equal(mz.added,2);as.equal(mz.known,0);
+  mz=U.ubMergeResets(mz.list,[{kind:'Weekly + 5 hr',expires:'2026-12-20 04:00'},{kind:'Weekly + 5 hr',expires:'2026-12-20 04:00'},{kind:'Weekly + 5 hr',expires:'2026-12-20 04:00'}],i=>'x'+i);
+  as.equal(mz.added,1);as.equal(mz.known,2);
+  mz=U.ubMergeResets(Array.from({length:59},(_,i)=>({id:'r'+i,kind:'5h',expires:'',status:'used'})),[{kind:'Full',expires:'2026-12-20 04:00'},{kind:'Full',expires:'2026-12-21 04:00'},{kind:'Full',expires:'2026-12-22 04:00'}],i=>'y'+i);
+  as.equal(mz.added,1);as.equal(mz.dropped,2);as.equal(mz.list.length,60);
+  // D8: passed readings cannot prove "blocked"; the blocked weekly pool's own reset is the natural one.
+  as.equal(U.ubResetValue([{window:'weekly',used:'95',nextReset:'2026-12-10 10:00'}],NOW).blocked,false);
+  const vz=U.ubResetValue([{window:'weekly',used:'95',nextReset:'2026-12-17 16:00'},{window:'weekly',used:'20',nextReset:'2026-12-13 02:00'}],NOW);
+  as.equal(vz.naturalMs,T('2026-12-17 16:00'));as.equal(vz.spendTime,true);
+  as.ok(Number.isNaN(U.ubResetValue([{window:'weekly',used:'  ',nextReset:'2026-12-17 16:00'}],NOW).weeklyUsed));
+ }
  as.ok(!/fetch\(|XMLHttpRequest|sendBeacon|WebSocket|localStorage|document\./.test(b5[1]),'use-before block stays pure');
  console.log('PASS: use-before board order (22 pools, 6 resets, 3 credit pools + Duet), pace math, states, reset/credit validation, paste merge — synthetic only');
 }

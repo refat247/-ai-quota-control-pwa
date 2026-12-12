@@ -279,6 +279,128 @@ def run(browser, origin, width, height, evidence):
           'backup round trip, invalid import rejected, old backup import, fields removed, no overflow, no network')
 
 
+def regression_data():
+    """Synthetic fixture for the independent-review regressions (D1, D4, D7, D9, D12, D13, D14)."""
+    subs = [dict(id='z0', provider='Claude', plan='Ending plan', emails='Test Account Z', status='keep', renewDay='',
+                 cancelDate='', endDate='2026-12-13 16:00', endDateVerified=True, credit='', memo=''),
+            dict(id='z1', provider='ChatGPT', plan='Full list plan', emails='Test Account Y', status='keep', renewDay='',
+                 cancelDate='', endDate='', credit='', memo='',
+                 fullResets=[dict(id=f'u{i}', kind='5h', expires='', status='used') for i in range(60)]),
+            dict(id='z2', provider='ChatGPT', plan='No pool plan', emails='Test Account X', status='keep', renewDay='',
+                 cancelDate='', endDate='', credit='', memo='')]
+    reading = dict(source='manual', recordedAt=RECENT)
+    quotas = [dict(id='zq0', subId='z0', model='All models', scope='synthetic', window='weekly', used='20',
+                   nextReset='2026-12-18 16:00', behavior='manual', cycleHours='', project=False, verified=False,
+                   note='', usageReading=reading),
+              dict(id='zq1', subId='z1', model='Codex', scope='synthetic', window='weekly', used='99.995',
+                   nextReset='2026-12-17 16:00', behavior='manual', cycleHours='', project=False, verified=False,
+                   note='', usageReading=reading)]
+    return dict(meta=dict(snapshot='synthetic', version='3.3.1', updated='2026-12-12 15:00', revision=5),
+                subs=subs, quotas=quotas, milestones=[])
+
+
+def run_regressions(browser, origin, width, height):
+    seed = regression_data()
+    raw0 = json.dumps(seed)
+    context = browser.new_context(viewport={'width': width, 'height': height}, is_mobile=True, has_touch=True,
+                                  timezone_id='Asia/Dhaka', service_workers='block')
+    context.add_init_script(f'if (!localStorage.getItem({json.dumps(STORE)})) '
+                            f'localStorage.setItem({json.dumps(STORE)}, {json.dumps(raw0)});')
+    page = context.new_page()
+    page.clock.install(time=NOW)
+    errors, dialogs = [], []
+    page.on('pageerror', lambda e: errors.append(str(e)))
+    page.on('dialog', lambda d: (dialogs.append(d.message), d.accept()))
+    page.goto(origin)
+    board = page.locator('#useBeforeBoard')
+
+    # D1: access end before the reset -> deadline and estimate use the access end, state UNDER-USE.
+    ending = board.locator('li[data-ub-type="quota"]').filter(has_text='Ending plan')
+    expect(ending).to_contain_text('Access ends')
+    expect(ending).to_contain_text('used by access end')
+    assert ending.get_attribute('data-ub-state') == 'under', ending.inner_text()
+    # D7: "<0.01%" is shown once-escaped, never as "&lt;".
+    tiny = board.locator('li[data-ub-type="quota"]').filter(has_text='Full list plan')
+    expect(tiny).to_contain_text('<0.01% left')
+    assert '&lt;' not in board.inner_text()
+
+    # D12: the live refresh does not rebuild the board under keyboard focus.
+    button = ending.locator('button')
+    button.focus()
+    page.clock.run_for(65000)
+    assert page.evaluate('document.activeElement && document.activeElement.closest("#useBeforeBoard li") !== null'), \
+        'board refresh dropped keyboard focus'
+    button.blur()
+    page.clock.run_for(31000)
+    expect(ending).not_to_contain_text('1d 0h left')
+
+    # D13: the 61st reset gets an inline limit message; storage unchanged.
+    dialog = open_provider(page, 'z1')
+    dialog.get_by_role('button', name='+ Add reset').click()
+    page.locator('[name="resetExpires"]').fill('2026-12-26 11:20')
+    page.locator('#sheetSave').click()
+    expect(page.locator('#sheetError')).to_contain_text('60 Full reset entries')
+    assert storage(page) == raw0
+    page.keyboard.press('Escape')
+    expect(page.locator('#sheetback')).to_be_hidden()
+
+    # D14: a date-only first use is refused with guidance.
+    dialog = open_provider(page, 'z1')
+    dialog.get_by_role('button', name='+ Add credit pool').click()
+    for name, value in (('creditName', 'Daily cap'), ('creditLimit', '75'), ('creditUsed', '9'),
+                        ('creditWindowHours', '24'), ('creditFirstUseAt', '2026-12-12')):
+        page.locator(f'[name="{name}"]').fill(value)
+    page.locator('#sheetSave').click()
+    expect(page.locator('#sheetError')).to_contain_text('First use needs a time')
+    assert storage(page) == raw0
+    page.keyboard.press('Escape')
+    expect(page.locator('#sheetback')).to_be_hidden()
+
+    # D9: the inventory account is chosen apart from the note pool, so an account without quota pools can
+    # receive pasted resets; with "Do not save a note line" no note changes. Unticked -> inventory not saved.
+    page.locator('[data-tab="quotas"]').first.click()
+    page.locator('#usagePanel summary').click()
+    page.locator('#usagePaste').fill('Codex\nUsage limit resets\nAvailable 1\nFull reset (Weekly + 5 hr)\n'
+                                     'Expires Dec 20, 4:00 AM GMT+6\n')
+    page.locator('[data-usage-action="preview"]').click()
+    page.locator('#usageResetPool').select_option('skip')
+    page.locator('[data-usage-inventory]').uncheck()
+    expect(page.locator('#usagePanel')).to_contain_text('Inventory: not saved')
+    expect(page.locator('[data-usage-action="confirm"]')).to_be_disabled()
+    page.locator('[data-usage-inventory]').check()
+    expect(page.locator('#usagePanel')).to_contain_text('Choose an account for the Full reset inventory')
+    expect(page.locator('[data-usage-action="confirm"]')).to_be_disabled()
+    page.locator('#usageInvSub').select_option('z2')
+    before_notes = [q['note'] for q in json.loads(storage(page))['quotas']]
+    page.locator('[data-usage-action="confirm"]').click()
+    expect(page.locator('#usagePanel')).to_contain_text('1 reset added to inventory (0 already listed)')
+    after = json.loads(storage(page))
+    z2 = {s['id']: s for s in after['subs']}['z2']
+    assert [(r['kind'], r['expires'], r['status']) for r in z2['fullResets']] == [('full', '2026-12-20 04:00', 'unused')]
+    assert [q['note'] for q in after['quotas']] == before_notes, 'no note line when Do not save a note line is chosen'
+
+    # D4: another tab saved after this tab loaded -> Mark used / Delete refuse to overwrite it.
+    other = context.new_page()
+    other.goto(origin)
+    tab2 = json.loads(storage(other))
+    tab2['subs'][0]['creditPools'] = [dict(id='t2', name='Tab two pool', unit='usd', limit=1000, used=0, balance=None,
+                                           minBalance=None, resetAt='', firstUseAt='', windowHours=None, expires='')]
+    tab2_raw = json.dumps(tab2)
+    other.evaluate('([k, v]) => localStorage.setItem(k, v)', [STORE, tab2_raw])
+    other.close()
+    dialog = open_provider(page, 'z1')
+    count = len(dialogs)
+    dialog.locator('[data-reset-toggle="z1"][data-item="u0"]').click()
+    dialog.locator('[data-delete-nested="reset"][data-item="u1"]').click()
+    assert dialogs[count:] == ['Saved data changed in another tab. Reopen the app before updating.'] * 2, dialogs[count:]
+    assert storage(page) == tab2_raw, 'another tab\'s save was overwritten'
+
+    assert not errors, errors
+    context.close()
+    print(f'PASS review regressions {width}x{height}: access-end cap, <0.01%, focus kept on refresh, 60-reset limit, '
+          'date-only first use, paste->inventory for an account without pools, two-tab overwrite refused')
+
+
 def main():
     evidence = Path(sys.argv[1] if len(sys.argv) > 1 else 'use-before-evidence').resolve()
     assert ROOT not in evidence.parents and evidence != ROOT, 'keep screenshots outside the repository'
@@ -289,6 +411,7 @@ def main():
         browser = playwright.chromium.launch(headless=True, executable_path=os.environ.get('CHROME_PATH') or None)
         for width, height in WIDTHS:
             run(browser, origin, width, height, evidence)
+            run_regressions(browser, origin, width, height)
         browser.close()
 
 

@@ -1,4 +1,4 @@
-AI Quota Control PWA — v3.3.1 (Claude A109 visual repair; এখনো merge/deploy নয়)
+AI Quota Control PWA — v3.4.0 (Use-before board; এখনো merge/deploy নয়)
 
 এটি mobile-first, manual AI quota tracking app। এটি provider-এর live quota API বা automatic account sync নয়।
 

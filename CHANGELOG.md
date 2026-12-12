@@ -2,11 +2,12 @@
 
 Quota Control history from the original offline HTML through PR #34 and Option 1 PWA Polish. Pull request numbers distinguish updates that shared the same app version. Merged work and offline milestones are listed without inferring separate Firebase deployments.
 
-## [Unreleased] · Use-before board (local branch `feat/use-before-board`; not committed, merged or deployed)
+## [3.4.0] · Use-before board (local branch `feat/use-before-board`; not pushed, merged or deployed)
 
 - Home Use-before board: all active pools, unused Full resets, credit pools and Claude Duet windows in deadline order, with UNDER-USE RISK / OVER-USE RISK / OK / STALE and a pace estimate for weekly and custom windows.
 - Provider sheet: Full reset inventory (add, edit, mark used, delete, value-of-pressing-now numbers) and Credit & free pools (USD or request allowance, minimum balance, rolling window from first use, end date).
 - Paste usage text can add the "Usage limit resets" list to the account inventory; already-listed resets are skipped.
+- Independent review fixes: verified access end caps pace and deadlines; 24-hour rolling caps no longer flagged early; a passed reset is STALE even with a later expiry; balance below the minimum is not OK; `<0.01%` shows correctly; same-expiry resets are counted separately and the 60-entry limit is reported; the reset value check ignores passed readings and uses the blocked pool's reset; Mark used, Delete and Paste confirm refuse to overwrite another tab's save; board refresh keeps keyboard focus; clear messages for the 60/30 limits and date-only first use.
 - Data: optional `subs[].fullResets` and `subs[].creditPools` in the main JSON (owner decision 12 Dec 2026). Storage key, existing fields, Backup/Import of older files, F1 recovery and the 5-file Hosting allowlist are unchanged. No network call added. Synthetic tests only; Android and independent review NOT RUN.
 
 ## [Unreleased] · Option 1 PWA Polish
