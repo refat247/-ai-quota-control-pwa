@@ -280,20 +280,25 @@ def run(browser, origin, width, height, evidence):
 
 
 def regression_data():
-    """Synthetic fixture for the independent-review regressions (D1, D4, D7, D9, D12, D13, D14)."""
+    """Synthetic fixture for the independent-review regressions (D1, D4, D7, D9, D12, D13, D14, N2, N4, N9)."""
     subs = [dict(id='z0', provider='Claude', plan='Ending plan', emails='Test Account Z', status='keep', renewDay='',
                  cancelDate='', endDate='2026-12-13 16:00', endDateVerified=True, credit='', memo=''),
             dict(id='z1', provider='ChatGPT', plan='Full list plan', emails='Test Account Y', status='keep', renewDay='',
                  cancelDate='', endDate='', credit='', memo='',
                  fullResets=[dict(id=f'u{i}', kind='5h', expires='', status='used') for i in range(60)]),
             dict(id='z2', provider='ChatGPT', plan='No pool plan', emails='Test Account X', status='keep', renewDay='',
-                 cancelDate='', endDate='', credit='', memo='')]
+                 cancelDate='', endDate='', credit='', memo=''),
+            dict(id='zc', provider='ChatGPT', plan='Cancelled plan', emails='Test Account W', status='cancelled',
+                 renewDay='', cancelDate='', endDate='', credit='', memo='')]
     reading = dict(source='manual', recordedAt=RECENT)
     quotas = [dict(id='zq0', subId='z0', model='All models', scope='synthetic', window='weekly', used='20',
                    nextReset='2026-12-18 16:00', behavior='manual', cycleHours='', project=False, verified=False,
                    note='', usageReading=reading),
               dict(id='zq1', subId='z1', model='Codex', scope='synthetic', window='weekly', used='99.995',
                    nextReset='2026-12-17 16:00', behavior='manual', cycleHours='', project=False, verified=False,
+                   note='', usageReading=reading),
+              dict(id='zqc', subId='zc', model='Codex', scope='synthetic', window='weekly', used='40',
+                   nextReset='2026-12-18 10:00', behavior='manual', cycleHours='', project=False, verified=False,
                    note='', usageReading=reading)]
     return dict(meta=dict(snapshot='synthetic', version='3.3.1', updated='2026-12-12 15:00', revision=5),
                 subs=subs, quotas=quotas, milestones=[])
@@ -363,6 +368,16 @@ def run_regressions(browser, origin, width, height):
     page.locator('#usagePaste').fill('Codex\nUsage limit resets\nAvailable 1\nFull reset (Weekly + 5 hr)\n'
                                      'Expires Dec 20, 4:00 AM GMT+6\n')
     page.locator('[data-usage-action="preview"]').click()
+    # N2: a cancelled account's pool or inventory is never offered or chosen for pasted resets.
+    assert page.locator('#usageResetPool option[value="zqc"]').count() == 0
+    assert page.locator('#usageInvSub option[value="zc"]').count() == 0
+    assert page.locator('#usageInvSub').input_value() != 'zc'
+    # N9: an explicit blank account choice stays blank and blocks saving; the checkbox row is a 44px target.
+    page.locator('#usageInvSub').select_option('z2')
+    page.locator('#usageInvSub').select_option('')
+    expect(page.locator('#usageInvSub')).to_have_value('')
+    expect(page.locator('[data-usage-action="confirm"]')).to_be_disabled()
+    assert page.locator('#usagePanel label.inline-check').first.bounding_box()['height'] >= 44
     page.locator('#usageResetPool').select_option('skip')
     page.locator('[data-usage-inventory]').uncheck()
     expect(page.locator('#usagePanel')).to_contain_text('Inventory: not saved')
@@ -394,11 +409,19 @@ def run_regressions(browser, origin, width, height):
     dialog.locator('[data-delete-nested="reset"][data-item="u1"]').click()
     assert dialogs[count:] == ['Saved data changed in another tab. Reopen the app before updating.'] * 2, dialogs[count:]
     assert storage(page) == tab2_raw, 'another tab\'s save was overwritten'
+    # N4: the full plan editor refuses too, with the same message, and storage keeps the other tab's save.
+    dialog.locator('[data-edit="sub"]').first.click()
+    page.locator('#sheetSave').click()
+    expect(page.locator('#sheetError')).to_have_text('Saved data changed in another tab. Reopen the app before updating.')
+    assert storage(page) == tab2_raw, 'full editor overwrote another tab\'s save'
+    page.keyboard.press('Escape')
+    expect(page.locator('#sheetback')).to_be_hidden()
 
     assert not errors, errors
     context.close()
     print(f'PASS review regressions {width}x{height}: access-end cap, <0.01%, focus kept on refresh, 60-reset limit, '
-          'date-only first use, paste->inventory for an account without pools, two-tab overwrite refused')
+          'date-only first use, paste->inventory for an account without pools, cancelled account never chosen, '
+          'blank account stays blank, 44px checkbox, two-tab overwrite refused (incl. full plan editor)')
 
 
 def main():

@@ -182,6 +182,8 @@ def main():
                 assert data['quotas'] == initial['quotas']
                 assert data['subs'][2] == initial['subs'][2]
                 assert data['subs'][-1] == initial['subs'][-1]
+                stamp = data['subs'][3]['duet'].pop('recordedAt')
+                assert datetime.fromisoformat(stamp.replace('Z', '+00:00')).tzinfo is not None, stamp
                 assert data['subs'][3]['duet'] == {
                     'weekly': {'limit': 50000, 'used': 171, 'reset': ''},
                     'daily': {'limit': 7500, 'used': 171, 'reset': ''},

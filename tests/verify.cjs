@@ -240,9 +240,10 @@ for(const phrase of ['function rankedQuotas(', 'function compactQuotaCard(', 'da
  as.equal(existing.length,1,'input list not mutated');
  m=U.ubMergeResets(m.list,[{kind:'Weekly + 5 hr',expires:'2026-12-02 04:09'}],i=>'n'+i);as.equal(m.added,0);
  // Value of pressing a reset now: the owner's two conditions, numbers only.
- let v=U.ubResetValue([{window:'weekly',used:'95',nextReset:'2026-12-16 10:00'},{window:'5h',used:'',nextReset:''}],NOW);
+ const rd={usageReading:{recordedAt:iso}};
+ let v=U.ubResetValue([{window:'weekly',used:'95',nextReset:'2026-12-16 10:00',...rd},{window:'5h',used:'',nextReset:'',...rd}],NOW);
  as.equal(v.blocked,true);as.equal(v.spendTime,true);as.equal(v.weeklyUsed,95);as.ok(Number.isNaN(v.fiveUsed));
- v=U.ubResetValue([{window:'weekly',used:'40',nextReset:'2026-12-12 20:00'}],NOW);as.equal(v.blocked,false);as.equal(v.spendTime,false);
+ v=U.ubResetValue([{window:'weekly',used:'40',nextReset:'2026-12-12 20:00',...rd}],NOW);as.equal(v.blocked,false);as.equal(v.spendTime,false);
  // R1 board: >20 pools, 6 resets, 3 credit pools; future deadlines ascending, undated last; cancelled/ended access excluded.
  const subs=[],quotas=[];
  for(let i=0;i<6;i++)subs.push({id:'s'+i,provider:i===0?'Claude':'Synthetic '+i,plan:'Plan '+i,emails:'',status:'keep'});
@@ -252,7 +253,7 @@ for(const phrase of ['function rankedQuotas(', 'function compactQuotaCard(', 'da
  subs[1].fullResets=[0,1,2].map(i=>({id:'r'+i,kind:'full',expires:`2026-12-${13+i*6} 04:25`,status:'unused'}));
  subs[2].fullResets=[{id:'r3',kind:'weekly',expires:'2026-12-14',status:'unused'},{id:'r4',kind:'5h',expires:'2026-12-20 12:00',status:'used'},{id:'r5',kind:'full',expires:'2026-12-10 12:00',status:'unused'}];
  subs[3].creditPools=[Object.assign({},good,{id:'k1',expires:'2026-12-19',recordedAt:iso}),Object.assign({},good,{id:'k2',unit:'count',limit:600,used:20,windowHours:24,firstUseAt:'2026-12-12 09:00',recordedAt:iso}),Object.assign({},good,{id:'k3',limit:null,used:null,balance:820,minBalance:500,recordedAt:iso})];
- subs[0].duet={weekly:{limit:50000,used:1200,reset:'2026-12-16 07:00'},daily:{limit:7500,used:900,reset:'2026-12-13 05:40'},expires:'2027-01-20 12:00'};
+ subs[0].duet={weekly:{limit:50000,used:1200,reset:'2026-12-16 07:00'},daily:{limit:7500,used:900,reset:'2026-12-13 05:40'},expires:'2027-01-20 12:00',recordedAt:iso};
  const rows=U.ubBoardRows({subs,quotas,milestones:[]},NOW);
  as.equal(rows.filter(r=>r.type==='quota').length,22);as.equal(rows.filter(r=>r.type==='reset').length,4,'used and expired resets leave the board');
  as.equal(rows.filter(r=>r.type==='credit').length,5,'3 credit pools + 2 Duet windows');
@@ -297,7 +298,7 @@ for(const phrase of ['function rankedQuotas(', 'function compactQuotaCard(', 'da
   r=U.ubBoardRows({subs:[sub()],quotas:[qz({id:'p1',nextReset:'2026-12-10 10:00'}),qz({id:'p2',nextReset:'2026-12-14 10:00'})],milestones:[]},NOW);
   as.deepEqual(r.map(x=>x.id),['p2','p1']);as.equal(r[1].deadline.what,'Reset passed');as.equal(r[1].state,'stale');
   // D16a: Duet weekly gets 7-day pace math.
-  r=U.ubBoardRows({subs:[sub({duet:{weekly:{limit:5000,used:4500,reset:'2026-12-17 16:00'},daily:null,expires:''}})],quotas:[],milestones:[]},NOW);
+  r=U.ubBoardRows({subs:[sub({duet:{weekly:{limit:5000,used:4500,reset:'2026-12-17 16:00'},daily:null,expires:'',recordedAt:iso}})],quotas:[],milestones:[]},NOW);
   as.equal(r[0].state,'over');
   // D16c: an all-unknown credit pool is rejected, as the editor does; unknown keys stay allowed for forward compatibility.
   as.equal(U.ubValidCredits([Object.assign({},good,{limit:null,used:null,balance:null})]),false);
@@ -310,10 +311,51 @@ for(const phrase of ['function rankedQuotas(', 'function compactQuotaCard(', 'da
   mz=U.ubMergeResets(Array.from({length:59},(_,i)=>({id:'r'+i,kind:'5h',expires:'',status:'used'})),[{kind:'Full',expires:'2026-12-20 04:00'},{kind:'Full',expires:'2026-12-21 04:00'},{kind:'Full',expires:'2026-12-22 04:00'}],i=>'y'+i);
   as.equal(mz.added,1);as.equal(mz.dropped,2);as.equal(mz.list.length,60);
   // D8: passed readings cannot prove "blocked"; the blocked weekly pool's own reset is the natural one.
-  as.equal(U.ubResetValue([{window:'weekly',used:'95',nextReset:'2026-12-10 10:00'}],NOW).blocked,false);
-  const vz=U.ubResetValue([{window:'weekly',used:'95',nextReset:'2026-12-17 16:00'},{window:'weekly',used:'20',nextReset:'2026-12-13 02:00'}],NOW);
+  as.equal(U.ubResetValue([{window:'weekly',used:'95',nextReset:'2026-12-10 10:00',...rd}],NOW).blocked,false);
+  const vz=U.ubResetValue([{window:'weekly',used:'95',nextReset:'2026-12-17 16:00',...rd},{window:'weekly',used:'20',nextReset:'2026-12-13 02:00',...rd}],NOW);
   as.equal(vz.naturalMs,T('2026-12-17 16:00'));as.equal(vz.spendTime,true);
   as.ok(Number.isNaN(U.ubResetValue([{window:'weekly',used:'  ',nextReset:'2026-12-17 16:00'}],NOW).weeklyUsed));
+ }
+ // Regressions for the independent re-review of 7f5ad432 (N1-N8, early-window threshold). SYNTHETIC data only.
+ {
+  const END={endDate:'2026-12-13 16:00',endDateVerified:true};
+  const sub=o=>Object.assign({id:'y1',provider:'Claude',plan:'Y',emails:'',status:'keep'},o);
+  const qy=o=>Object.assign({id:'yq',subId:'y1',model:'All',window:'weekly',used:'20',nextReset:'2026-12-18 16:00',usageReading:{recordedAt:iso}},o);
+  const cy=o=>Object.assign({},good,{id:'y9',limit:10000,used:2000,resetAt:'2026-12-18 16:00',windowHours:168,recordedAt:iso},o);
+  const one=(s,q=[])=>U.ubBoardRows({subs:[sub(s)],quotas:q,milestones:[]},NOW)[0];
+  // N1: paced credit and Duet weekly are capped by the verified access end and by the pool's own expiry.
+  let r=one(Object.assign({creditPools:[cy()]},END));as.equal(r.state,'under');as.equal(r.why,'Large share likely unused before access ends');
+  r=one({creditPools:[cy({expires:'2026-12-13 16:00'})]});as.equal(r.state,'under','80% left, pool expires in 24h');
+  r=one(Object.assign({duet:{weekly:{limit:10000,used:2000,reset:'2026-12-18 16:00'},daily:null,expires:'',recordedAt:iso}},END));as.equal(r.state,'under');
+  r=one({creditPools:[cy()]});as.equal(r.state,'over','without a cap the same pool projects 140%');
+  // N3: Duet readings age like every other manual reading; legacy Duet without a time is stale.
+  const dw={weekly:{limit:10000,used:5000,reset:'2026-12-15 16:00'},daily:null,expires:''};
+  as.equal(one({duet:Object.assign({},dw,{recordedAt:new Date(NOW-25*H).toISOString()})}).why,'Old reading');
+  as.equal(one({duet:dw}).why,'Reading time unknown');
+  as.equal(one({duet:Object.assign({},dw,{recordedAt:iso})}).state,'ok');
+  // N5: stale or undated readings cannot prove "blocked"; 5h-only blocks use the 5h reset; access end caps spend time.
+  as.equal(U.ubResetValue([qy({used:'95',usageReading:{recordedAt:new Date(NOW-30*H).toISOString()}})],NOW).blocked,false);
+  as.equal(U.ubResetValue([qy({used:'95',usageReading:undefined})],NOW).blocked,false);
+  as.equal(U.ubResetValue([qy({window:'5h',used:'95',usageReading:{recordedAt:new Date(NOW-6*H).toISOString()}})],NOW).blocked,false);
+  let v5=U.ubResetValue([qy({window:'5h',used:'95',nextReset:'2026-12-12 18:00'}),qy({id:'w',used:'40'})],NOW);
+  as.equal(v5.blocked,true);as.equal(v5.naturalMs,T('2026-12-12 18:00'));as.equal(v5.spendTime,false,'5h block clears in 2h');
+  as.equal(U.ubResetValue([qy({used:'95'})],NOW,T('2026-12-13 04:00')).spendTime,false,'access ends in 12h');
+  // N6: $0 balance is not unused credit; a positive balance expiring within 48h is.
+  const bal=o=>cy(Object.assign({limit:null,used:null,resetAt:'',windowHours:null},o));
+  as.equal(one(Object.assign({creditPools:[bal({balance:0})]},END)).state,'ok');
+  r=one({creditPools:[bal({balance:2000,expires:'2026-12-13 16:00'})]});as.equal(r.state,'under');as.equal(r.why,'Large share unused · ends within 48h');
+  // N7: undated reset with access ending soon; date-only access end; passed reset not masked; capped over wording.
+  as.equal(one(END,[qy({nextReset:''})]).state,'under');
+  r=one({endDate:'2026-12-13',endDateVerified:true},[qy({nextReset:'2026-12-13 10:00'})]);as.equal(r.deadline.what,'Resets');
+  let rs=U.ubBoardRows({subs:[sub({endDate:'2026-12-20 16:00',endDateVerified:true})],quotas:[qy({id:'p',nextReset:'2026-12-10 10:00'}),qy({id:'f',nextReset:'2026-12-18 10:00'})],milestones:[]},NOW);
+  as.deepEqual(rs.map(x=>x.id+':'+x.deadline.what),['f:Resets','p:Reset passed']);
+  as.equal(one(END,[qy({used:'60'})]).why,'Ahead of pace · may run out before access ends');
+  // N8: date-only first use is rejected on import, as in the editor.
+  as.equal(U.ubValidCredits([cy({firstUseAt:'2026-12-12',resetAt:'',windowHours:24})]),false);
+  as.equal(U.ubValidCredits([cy({firstUseAt:'2026-12-12 05:00',resetAt:'',windowHours:24})]),true);
+  // Early-window threshold: 10% in the first hour is not over-use; 30% in the first hour still is.
+  as.equal(st({used:10,resetMs:NOW+7*D-H}),'ok');as.equal(st({used:30,resetMs:NOW+7*D-H}),'over');
+  as.equal(U.ubCreditInfo(cy({limit:100,used:10,resetAt:'2026-12-13 15:50',windowHours:24}),NOW).state,'ok');
  }
  as.ok(!/fetch\(|XMLHttpRequest|sendBeacon|WebSocket|localStorage|document\./.test(b5[1]),'use-before block stays pure');
  console.log('PASS: use-before board order (22 pools, 6 resets, 3 credit pools + Duet), pace math, states, reset/credit validation, paste merge — synthetic only');
