@@ -424,6 +424,127 @@ def run_regressions(browser, origin, width, height):
           'blank account stays blank, 44px checkbox, two-tab overwrite refused (incl. full plan editor)')
 
 
+STALE = 'Saved data changed in another tab. Reopen the app before updating.'
+
+
+def review3_data():
+    """Synthetic fixture for the third independent review (M1-M3, M5, M7, M9, M10)."""
+    reading = dict(source='manual', recordedAt=RECENT)
+    credit = dict(unit='usd', balance=None, minBalance=None, firstUseAt='', recordedAt=RECENT)
+    s0 = dict(id='s0', provider='Claude', plan='Claude Pro', emails='Test Account A', status='keep', renewDay='',
+              cancelDate='', endDate='2026-12-13 16:00', endDateVerified=True, credit='', memo='seed',
+              creditPools=[dict(credit, id='k1', name='Weekly credit', limit=10000, used=2000,
+                                resetAt='2026-12-18 16:00', windowHours=168, expires=''),
+                           dict(credit, id='k2', name='Expired pool', limit=10000, used=2000,
+                                resetAt='2026-12-18 16:00', windowHours=168, expires='2026-12-11 16:00')],
+              fullResets=[dict(id='r0', kind='full', expires='2026-12-15 04:25', status='unused'),
+                          dict(id='r1', kind='full', expires='2026-12-16 04:25', status='unused')])
+    s1 = dict(id='s1', provider='Claude', plan='Claude Max', emails='Test Account B', status='keep', renewDay='',
+              cancelDate='', endDate='', credit='', memo='',
+              duet=dict(weekly=dict(limit=10000, used=2000, reset='2026-12-18 16:00', recordedAt=OLD), daily=None,
+                        expires='2027-01-20 12:00', recordedAt=OLD))
+    sc = dict(id='sc', provider='ChatGPT', plan='Old ChatGPT', emails='Test Account C', status='cancelled', renewDay='',
+              cancelDate='', endDate='', credit='', memo='')
+    quotas = [dict(id='qc', subId='sc', model='Codex', scope='synthetic', window='weekly', used='40',
+                   nextReset='2026-12-18 10:00', behavior='manual', cycleHours='', project=False, verified=False,
+                   note='', usageReading=reading)]
+    return dict(meta=dict(snapshot='synthetic', version='3.4.0', updated='2026-12-12 15:00', revision=5),
+                subs=[s0, s1, sc], quotas=quotas, milestones=[])
+
+
+def run_review3(browser, origin, width, height):
+    seed = review3_data()
+    raw0 = json.dumps(seed)
+    newer = dict(seed, meta=dict(seed['meta'], revision=9), subs=[dict(seed['subs'][0], memo='newer write')] + seed['subs'][1:])
+    newer_raw = json.dumps(newer)
+
+    def fresh():
+        context = browser.new_context(viewport={'width': width, 'height': height}, is_mobile=True, has_touch=True,
+                                      timezone_id='Asia/Dhaka', service_workers='block')
+        context.add_init_script(f'if (!localStorage.getItem({json.dumps(STORE)})) '
+                                f'localStorage.setItem({json.dumps(STORE)}, {json.dumps(raw0)});')
+        page = context.new_page()
+        page.clock.install(time=NOW)
+        errors, dialogs = [], []
+        page.on('pageerror', lambda e: errors.append(str(e)))
+        page.on('dialog', lambda d: (dialogs.append(d.message), d.accept()))
+        page.goto(origin)
+        return context, page, errors, dialogs
+
+    def click_js(page, selector):
+        assert page.evaluate('(s) => { const el = document.querySelector(s); if (el) el.click(); return !!el; }', selector), selector
+
+    context, page, errors, dialogs = fresh()
+    # M5 + M7: one evaluation for the board and the provider sheet; paced credit shows the %/day estimate.
+    k1 = page.locator('#useBeforeBoard li[data-ub-type="credit"]').filter(has_text='Weekly credit').first
+    assert k1.get_attribute('data-ub-state') == 'under'
+    assert '/day uses it all' in k1.text_content()
+    # M3: a pool whose own expiry has passed is not on the board; the sheet keeps it as history.
+    assert page.locator('#useBeforeBoard li').filter(has_text='Expired pool').count() == 0
+    click_js(page, '[data-open-provider="s0"]')
+    expect(page.locator('#cockpitDialog [data-credit-id="k1"]')).to_contain_text('UNDER-USE RISK')
+    expect(page.locator('#cockpitDialog [data-credit-id="k2"]')).to_contain_text('Ended · expiry passed')
+    # M2: another tab saves while the Delete confirm is open -> the commit-time guard refuses.
+    page.evaluate('([k, v]) => { window.confirm = (m) => { if (/Delete/.test(String(m))) localStorage.setItem(k, v); return true; }; }',
+                  [STORE, newer_raw])
+    page.locator('#cockpitDialog [data-delete-nested="reset"][data-item="r0"]').click()
+    expect(page.locator('#cockpitDialog')).to_be_hidden()
+    page.wait_for_timeout(200)
+    assert storage(page) == newer_raw, 'nested Delete overwrote a newer save'
+    assert dialogs[-1] == STALE, dialogs
+    context.close()
+
+    context, page, errors, dialogs = fresh()
+    # M2: another tab saves between the Mark used guard and the overlay's popstate callback.
+    page.evaluate('([k, v]) => { const back = history.back.bind(history); history.back = () => { localStorage.setItem(k, v); back(); }; }',
+                  [STORE, newer_raw])
+    click_js(page, '[data-open-provider="s0"]')
+    page.locator('#cockpitDialog [data-reset-toggle="s0"][data-item="r0"]').click()
+    page.wait_for_timeout(300)
+    assert storage(page) == newer_raw, 'Mark used overwrote a newer save'
+    context.close()
+
+    context, page, errors, dialogs = fresh()
+    # M1: import from a stale tab, and over a stored copy that became malformed after load, is refused.
+    page.evaluate('([k, v]) => localStorage.setItem(k, v)', [STORE, newer_raw])
+    paste_import(page, dict(seed, subs=[dict(seed['subs'][0], memo='imported')] + seed['subs'][1:]))
+    assert storage(page) == newer_raw, 'stale-tab import replaced a newer save'
+    page.reload()
+    page.evaluate('(k) => localStorage.setItem(k, "{")', STORE)
+    paste_import(page, seed)
+    assert storage(page) == '{', 'import overwrote a malformed stored copy (F1)'
+    context.close()
+
+    context, page, errors, dialogs = fresh()
+    # M9: a date-only Duet edit keeps the old reading time; "checked just now" refreshes that window.
+    click_js(page, '[data-open-provider="s1"]')
+    click_js(page, '#cockpitDialog [data-edit="duet"][data-id="s1"]')
+    page.locator('#editForm [name="duetExpires"]').fill('2027-01-25 12:00')
+    page.locator('#sheetSave').click()
+    expect(page.locator('#sheetback')).to_be_hidden()
+    duet = json.loads(storage(page))['subs'][1]['duet']
+    assert duet['expires'] == '2027-01-25 12:00' and duet['weekly']['recordedAt'] == OLD, duet
+    expect(page.locator('#useBeforeBoard li[data-ub-type="credit"]').filter(has_text='Weekly promo').first).to_contain_text('Old reading')
+    click_js(page, '[data-open-provider="s1"]')
+    click_js(page, '#cockpitDialog [data-edit="duet"][data-id="s1"]')
+    page.locator('#editForm [name="readingChecked"]').check()
+    page.locator('#sheetSave').click()
+    expect(page.locator('#sheetback')).to_be_hidden()
+    assert json.loads(storage(page))['subs'][1]['duet']['weekly']['recordedAt'] not in (OLD, None)
+    # M10: with only a cancelled matching account, its quota is not offered for the reset note line.
+    page.locator('[data-tab="quotas"]').first.click()
+    page.locator('#usagePanel summary').click()
+    page.locator('#usagePaste').fill('Codex\nUsage limit resets\nAvailable 1\nFull reset (Weekly + 5 hr)\n'
+                                     'Expires Dec 20, 4:00 AM GMT+6\n')
+    page.locator('[data-usage-action="preview"]').click()
+    assert page.locator('#usageResetPool option[value="qc"]').count() == 0
+    assert not errors, errors
+    context.close()
+    print(f'PASS review-3 regressions {width}x{height}: one evaluation for board and sheet, expired pool off the board, '
+          '%/day estimate, commit-time two-tab guard (Delete, Mark used, import, malformed copy kept), Duet reading time '
+          'kept on date-only edit and refreshed when checked, cancelled quota not offered')
+
+
 def main():
     evidence = Path(sys.argv[1] if len(sys.argv) > 1 else 'use-before-evidence').resolve()
     assert ROOT not in evidence.parents and evidence != ROOT, 'keep screenshots outside the repository'
@@ -435,6 +556,7 @@ def main():
         for width, height in WIDTHS:
             run(browser, origin, width, height, evidence)
             run_regressions(browser, origin, width, height)
+            run_review3(browser, origin, width, height)
         browser.close()
 
 

@@ -260,9 +260,11 @@ for(const phrase of ['function rankedQuotas(', 'function compactQuotaCard(', 'da
  as.ok(!rows.some(r=>r.subId==='gone'),'cancelled plan excluded');
  const dated=rows.filter(r=>r.deadline&&(r.deadline.dateOnly?r.deadline.ms+D-1:r.deadline.ms)>NOW);
  as.ok(dated.length>=25);
- for(let i=1;i<dated.length;i++)as.ok(dated[i-1].deadline.ms<=dated[i].deadline.ms,'deadline order at '+i);
+ // Order by the EFFECTIVE deadline: a date-only day counts until 23:59:59.999 Dhaka (review 3, M4).
+ const eff=r=>r.deadline.dateOnly?r.deadline.ms+D-1:r.deadline.ms;
+ for(let i=1;i<dated.length;i++)as.ok(eff(dated[i-1])<=eff(dated[i]),'deadline order at '+i);
  as.equal(rows.indexOf(dated[dated.length-1]),dated.length-1,'undated rows come after dated rows');
- as.equal(rows[0].deadline.ms,Math.min(...dated.map(r=>r.deadline.ms)));
+ as.equal(eff(rows[0]),Math.min(...dated.map(eff)));
  as.ok(rows.some(r=>r.state==='under')&&rows.some(r=>r.state==='over')&&rows.some(r=>r.state==='ok'));
  // Data without new fields stays valid and unchanged by board computation.
  const plain={subs:[{id:'a',provider:'P',plan:'Q',emails:'',status:'keep'}],quotas:[{id:'b',subId:'a',model:'M',window:'weekly',used:'10',nextReset:'2026-12-14 10:00'}],milestones:[]};
@@ -357,6 +359,46 @@ for(const phrase of ['function rankedQuotas(', 'function compactQuotaCard(', 'da
   as.equal(st({used:10,resetMs:NOW+7*D-H}),'ok');as.equal(st({used:30,resetMs:NOW+7*D-H}),'over');
   as.equal(U.ubCreditInfo(cy({limit:100,used:10,resetAt:'2026-12-13 15:50',windowHours:24}),NOW).state,'ok');
  }
+ // Review 3 of 1a44bba4 (M3-M7, M9, boundary): one evaluation, one date-only policy. SYNTHETIC data only.
+ {
+  const sub=o=>Object.assign({id:'x1',provider:'Claude',plan:'X',emails:'',status:'keep'},o);
+  const cx=o=>Object.assign({},good,{id:'x9',limit:10000,used:2000,resetAt:'2026-12-18 16:00',windowHours:168,recordedAt:iso},o);
+  const rowsOf=(s,q=[])=>U.ubBoardRows({subs:[sub(s)],quotas:q,milestones:[]},NOW);
+  const END=U.parseBD('2026-12-13 16:00');
+  // M3: a passed expiry ends the pool even when a later reset is recorded; it leaves the board (credit and Duet).
+  let i=U.ubCreditInfo(cx({expires:'2026-12-11 16:00'}),NOW);as.equal(i.ended,true);as.equal(i.why,'Ended · expiry passed');
+  as.equal(rowsOf({creditPools:[cx({expires:'2026-12-11 16:00'})]}).length,0);
+  as.equal(rowsOf({duet:{weekly:{limit:10000,used:2000,reset:'2026-12-18 16:00',recordedAt:iso},daily:null,expires:'2026-12-11 16:00'}}).length,0);
+  // M4: effective deadline order (date-only 13 Dec after 13 Dec 12:00); a date-only end ~56h away is not "within 48h".
+  as.deepEqual(rowsOf({fullResets:[{id:'a',kind:'full',expires:'2026-12-13',status:'unused'},{id:'b',kind:'full',expires:'2026-12-13 12:00',status:'unused'}]}).map(x=>x.id),['b','a']);
+  as.equal(rowsOf({fullResets:[{id:'c',kind:'full',expires:'2026-12-14',status:'unused'}]})[0].state,'ok');
+  as.equal(U.ubCreditInfo(cx({limit:10000,used:1000,windowHours:null,resetAt:'',expires:'2026-12-14'}),NOW).state,'ok');
+  // M5: board and provider sheet share one result; an early capped projection is never flipped to UNDER by the 48h rule.
+  const c5=cx();
+  as.equal(U.ubCreditInfo(c5,NOW,true,END).state,rowsOf({creditPools:[c5],endDate:'2026-12-13 16:00',endDateVerified:true})[0].state);
+  as.equal(U.ubCreditInfo(c5,NOW,true,END).state,'under');
+  const early=cx({resetAt:'2026-12-19 15:00'});
+  as.equal(rowsOf({creditPools:[early],endDate:'2026-12-13 16:00',endDateVerified:true})[0].state,'ok','500% projection is too early to call, never UNDER');
+  // M6: access already ended -> no spend time; the 5h-only block names its own kind.
+  let v=U.ubResetValue([{id:'q',subId:'x1',window:'weekly',used:'90',nextReset:'2026-12-18 16:00',usageReading:{recordedAt:iso}}],NOW,NOW-60000);
+  as.equal(v.spendTime,false);as.equal(v.accessEnded,true);
+  v=U.ubResetValue([{id:'q',subId:'x1',window:'5h',used:'95',nextReset:'2026-12-12 20:00',usageReading:{recordedAt:iso}}],NOW);
+  as.equal(v.naturalKind,'5h');
+  // M7: paced credit pools carry the same pace estimate as quotas.
+  i=U.ubCreditInfo(c5,NOW,true,END);as.ok(i.pace&&i.pace.capped&&Math.round(i.pace.projected)===40);as.ok(Math.abs(i.usedPct-20)<1e-9);
+  // M9: Duet windows read their own reading time; the shared legacy time is only a fallback.
+  const old=new Date(NOW-30*H).toISOString();
+  let rd=rowsOf({duet:{weekly:{limit:10000,used:2000,reset:'2026-12-18 16:00',recordedAt:iso},daily:{limit:1000,used:100,reset:'2026-12-13 10:00',recordedAt:old},expires:'',recordedAt:old}});
+  as.equal(rd.find(x=>x.id==='duet-weekly').why!=='Old reading',true);as.equal(rd.find(x=>x.id==='duet-daily').why,'Old reading');
+  rd=rowsOf({duet:{weekly:{limit:10000,used:2000,reset:'2026-12-18 16:00'},daily:null,expires:'',recordedAt:old}});
+  as.equal(rd[0].why,'Old reading','legacy shared time still ages');
+  // Boundary: exactly 100% projected (10% used at 10% spent) is on pace, not over.
+  as.equal(st({used:10,resetMs:NOW+0.9*7*D}),'ok');
+ }
+ // Render and write paths for review 3 (static source checks; Chromium covers behaviour in use_before_smoke).
+ as.ok(html.includes('if(stableStorage&&!storeIsCurrent()){alert(STALE_TAB_MESSAGE);return false;}'),'M1/M2 commit-time guard');
+ as.ok(html.includes('const info=ubCreditInfo(c,now,true,ubAccessEnd(s));'),'M5 sheet uses the board evaluation');
+ as.ok(!html.includes('promo.recordedAt=new Date().toISOString();'),'M9 Duet save no longer re-stamps unconditionally');
  as.ok(!/fetch\(|XMLHttpRequest|sendBeacon|WebSocket|localStorage|document\./.test(b5[1]),'use-before block stays pure');
  console.log('PASS: use-before board order (22 pools, 6 resets, 3 credit pools + Duet), pace math, states, reset/credit validation, paste merge — synthetic only');
 }
