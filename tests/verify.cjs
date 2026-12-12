@@ -193,7 +193,7 @@ for(const phrase of ['function rankedQuotas(', 'function compactQuotaCard(', 'da
  const h5=fs5.readFileSync('index.html','utf8');
  const pb=h5.match(/function parseBD\(s\)\{[^\n]*\n/),b5=h5.match(/\/\*USE-BEFORE-START\*\/([\s\S]*?)\/\*USE-BEFORE-END\*\//);
  as.ok(pb&&b5,'use-before block missing');
- const U=new Function(pb[0]+b5[1]+';return {ubPace,ubQuotaState,ubCreditInfo,ubBoardRows,ubValidResets,ubValidCredits,ubMergeResets,ubResetKind,ubResetValue,ubPct,ubUsed,parseBD};')();
+ const U=new Function(pb[0]+b5[1]+';return {ubPace,ubQuotaState,ubCreditInfo,ubBoardRows,ubValidResets,ubValidCredits,ubMergeResets,ubResetKind,ubResetValue,ubPct,ubUsed,parseBD,ubPoolRows:typeof ubPoolRows==="function"?ubPoolRows:null};')();
  const T=s=>U.parseBD(s).ms,H=3600000,D=24*H,NOW=T('2026-12-12 16:00');
  // R2 pace: weekly window, 3.5 days left => elapsed 0.5; 30% used => projected 60%, 70% over 3.5 days => 20%/day.
  let p=U.ubPace(30,NOW+3.5*D,7*D,NOW);
@@ -395,9 +395,49 @@ for(const phrase of ['function rankedQuotas(', 'function compactQuotaCard(', 'da
   // Boundary: exactly 100% projected (10% used at 10% spent) is on pace, not over.
   as.equal(st({used:10,resetMs:NOW+0.9*7*D}),'ok');
  }
- // Render and write paths for review 3 (static source checks; Chromium covers behaviour in use_before_smoke).
+ // Review 4 of 33c52900 (P2, P4, P5, P6, P7, M7): one evaluation and one renderer for board and sheet. SYNTHETIC only.
+ {
+  const sub=o=>Object.assign({id:'x1',provider:'Claude',plan:'X',emails:'',status:'keep'},o);
+  const cx=o=>Object.assign({},good,{id:'x9',limit:10000,used:2000,resetAt:'2026-12-18 16:00',windowHours:168,recordedAt:iso},o);
+  const qx=(id,o)=>Object.assign({id,subId:'x1',model:id,window:'weekly',used:'5',nextReset:'',usageReading:{recordedAt:iso}},o);
+  const rowsOf=(s,q=[])=>U.ubBoardRows({subs:[sub(s)],quotas:q,milestones:[]},NOW);
+  // P2: pace cannot judge (date-only reset today; custom without a cycle) -> 40%+ left near the reset is UNDER.
+  const r2=rowsOf({},[qx('wk',{nextReset:'2026-12-12'}),qx('cu',{window:'custom',cycleHours:'',nextReset:'2026-12-12 19:00'}),qx('far',{nextReset:'2026-12-16'})]);
+  as.equal(r2.find(r=>r.id==='wk').state,'under');as.equal(r2.find(r=>r.id==='cu').why,'Large share unused · reset within 48h');
+  as.equal(r2.find(r=>r.id==='far').state,'ok','date-only reset ~4 days away is not near');
+  // P4a: a cap from the pool's own expiry is named as expiry, not access end.
+  let i=U.ubCreditInfo(cx({used:8000,expires:'2026-12-13 04:00'}),NOW);
+  as.equal(i.pace.capWhat,'expiry');as.equal(i.why,'Ahead of pace · may run out before it ends');
+  i=U.ubCreditInfo(cx({used:8000}),NOW,true,U.parseBD('2026-12-13 04:00'));as.equal(i.pace.capWhat,'access end');
+  // P4b: an ended pool's deadline is its past end, never a future reset.
+  i=U.ubCreditInfo(cx({expires:'2026-12-11 16:00'}),NOW);as.equal(i.deadline.what,'Ended');as.ok(i.deadline.ms<NOW);
+  // P4c: access ended -> the pool is history ("Access ended"), not OVER-USE.
+  i=U.ubCreditInfo(cx({used:8000}),NOW,true,NOW-600000);as.equal(i.ended,true);as.equal(i.why,'Access ended');as.equal(i.deadline.what,'Access ended');
+  // One set of rows: the sheet's rows are the board's rows plus ended history (credit and Duet).
+  const sx=sub({creditPools:[cx({id:'live'}),cx({id:'gone',expires:'2026-12-11 16:00'})],duet:{weekly:{limit:10000,used:2000,reset:'2026-12-18 16:00',recordedAt:new Date(NOW-30*H).toISOString()},daily:null,expires:''}});
+  const pr=U.ubPoolRows(sx,NOW),br=U.ubBoardRows({subs:[sx],quotas:[],milestones:[]},NOW);
+  as.deepEqual(pr.filter(r=>!r.history).map(r=>[r.id,r.state,r.why]),br.map(r=>[r.id,r.state,r.why]));
+  as.deepEqual(pr.filter(r=>r.history).map(r=>r.id),['gone']);as.equal(pr.find(r=>r.duet).why,'Old reading');
+  // M7: at the limit the estimate is kept (0%/day).
+  i=U.ubCreditInfo(cx({used:10000}),NOW);as.equal(i.why,'At limit');as.ok(i.pace&&i.pace.perDay===0);
+  // P5: only a 5-hour reset unused -> a weekly block does not count; under 24h of verified access is No.
+  const wk=[qx('w',{used:'95',nextReset:'2026-12-15 16:00'})];
+  let v=U.ubResetValue(wk,NOW,null,['5h']);as.equal(v.blocked,false);as.equal(v.naturalKind,'5h');
+  v=U.ubResetValue(wk,NOW,null,['full']);as.equal(v.blocked,true);as.equal(v.spendTime,true);
+  v=U.ubResetValue([qx('w',{used:'95',nextReset:'2026-12-15'})],NOW,NOW+3*H,['full']);as.equal(v.spendTime,false);
+ }
+ {
+  // P6: resets past the 20 read are reported, not dropped silently.
+  const ps=html.slice(html.indexOf('const UP_PROV_RE='),html.indexOf('/*USAGE-PARSER-END*/'));
+  const {upParseResets}=new Function(pb[0]+ps+';return {upParseResets};')();
+  const r=upParseResets('Usage limit resets\n'+Array(21).fill('Full reset (Weekly) · Expires Dec 15, 10:00 AM (GMT+6)').join('\n'),'2026-12-12 10:00');
+  as.equal(r.items.length,20);as.ok(/^1 more full reset was not read/.test(r.notes[0]),r.notes[0]);
+ }
+ // Render and write paths for review 3 and 4 (static source checks; Chromium covers behaviour in use_before_smoke).
  as.ok(html.includes('if(stableStorage&&!storeIsCurrent()){alert(STALE_TAB_MESSAGE);return false;}'),'M1/M2 commit-time guard');
- as.ok(html.includes('const info=ubCreditInfo(c,now,true,ubAccessEnd(s));'),'M5 sheet uses the board evaluation');
+ as.ok(html.includes('const items=ubPoolRows(s,now).filter(r=>!r.duet).map(row=>{')&&html.includes("promo=s.duet,rows=ubPoolRows(s,now).filter(r=>r.duet);"),'P3/P4 sheet uses the board rows');
+ as.equal((html.match(/ubStatusMarkup\(/g)||[]).length,4,'one status renderer: defined once, used by board, credit sheet and Duet sheet');
+ as.equal((html.match(/if\(prev\)for\(const k of Object\.keys\(prev\)\)if\(!\(k in entry\)\)entry\[k\]=prev\[k\];/g)||[]).length,1,'P7 edit keeps unknown fields');
  as.ok(!html.includes('promo.recordedAt=new Date().toISOString();'),'M9 Duet save no longer re-stamps unconditionally');
  as.ok(!/fetch\(|XMLHttpRequest|sendBeacon|WebSocket|localStorage|document\./.test(b5[1]),'use-before block stays pure');
  console.log('PASS: use-before board order (22 pools, 6 resets, 3 credit pools + Duet), pace math, states, reset/credit validation, paste merge — synthetic only');
