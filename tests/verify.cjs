@@ -433,10 +433,33 @@ for(const phrase of ['function rankedQuotas(', 'function compactQuotaCard(', 'da
   const r=upParseResets('Usage limit resets\n'+Array(21).fill('Full reset (Weekly) · Expires Dec 15, 10:00 AM (GMT+6)').join('\n'),'2026-12-12 10:00');
   as.equal(r.items.length,20);as.ok(/^1 more full reset was not read/.test(r.notes[0]),r.notes[0]);
  }
+ // Review 5 of bf146f7e (Q1, Q2, Q4, Q6): SYNTHETIC only.
+ {
+  const sub=o=>Object.assign({id:'x1',provider:'Claude',plan:'X',emails:'',status:'keep'},o);
+  const cx=o=>Object.assign({},good,{id:'x9',limit:10000,used:0,resetAt:'',windowHours:24,recordedAt:iso},o);
+  // Q1: a 24h window that starts right now is too early to call, not UNDER (credit, first use, custom quota).
+  as.equal(U.ubCreditInfo(cx({resetAt:'2026-12-13 16:00'}),NOW).state,'ok');
+  as.equal(U.ubCreditInfo(cx({firstUseAt:'2026-12-12 16:00'}),NOW).state,'ok');
+  as.equal(U.ubBoardRows({subs:[sub()],quotas:[{id:'c24',subId:'x1',model:'m',window:'custom',cycleHours:'24',used:'0',nextReset:'2026-12-13 16:00',usageReading:{recordedAt:iso}}],milestones:[]},NOW)[0].state,'ok');
+  as.equal(U.ubCreditInfo(cx({resetAt:'2026-12-12 20:00'}),NOW).state,'under','late in a 24h window with all left is still UNDER');
+  // Q2: a passed credit reset shows its own past date, also when a later verified access end exists.
+  let i=U.ubCreditInfo(cx({windowHours:168,used:2000,resetAt:'2026-12-12 10:00'}),NOW);as.equal(i.deadline.what,'Reset passed');
+  i=U.ubCreditInfo(cx({windowHours:168,used:2000,resetAt:'2026-12-12 10:00'}),NOW,true,U.parseBD('2026-12-20 16:00'));as.equal(i.deadline.what,'Reset passed');
+  i=U.ubCreditInfo(cx({firstUseAt:'2026-12-11 08:00'}),NOW);as.equal(i.deadline.what,'Window ended');
+  // Q4: a cancelled plan's pools are history (sheet), never a risk state.
+  const r=U.ubPoolRows(sub({status:'cancelled',creditPools:[cx({windowHours:168,used:8000,resetAt:'2026-12-18 16:00'})]}),NOW)[0];
+  as.deepEqual([r.state,r.why,r.history,r.info.pace],['stale','Plan cancelled',true,null]);
+  // Q6: short verified access is reported as such; a 5-hour-only reset uses a 1h threshold.
+  let v=U.ubResetValue([{id:'w',subId:'x1',window:'weekly',used:'95',nextReset:'2026-12-17 16:00',usageReading:{recordedAt:iso}}],NOW,NOW+3*H,['full']);
+  as.deepEqual([v.spendTime,v.shortAccess],[false,true]);
+  v=U.ubResetValue([{id:'f',subId:'x1',window:'5h',used:'95',nextReset:'2026-12-12 20:00',usageReading:{recordedAt:iso}}],NOW,null,['5h']);
+  as.deepEqual([v.blocked,v.spendTime,v.needMs],[true,true,H]);
+ }
  // Render and write paths for review 3 and 4 (static source checks; Chromium covers behaviour in use_before_smoke).
  as.ok(html.includes('if(stableStorage&&!storeIsCurrent()){alert(STALE_TAB_MESSAGE);return false;}'),'M1/M2 commit-time guard');
  as.ok(html.includes('const items=ubPoolRows(s,now).filter(r=>!r.duet).map(row=>{')&&html.includes("promo=s.duet,rows=ubPoolRows(s,now).filter(r=>r.duet);"),'P3/P4 sheet uses the board rows');
  as.equal((html.match(/ubStatusMarkup\(/g)||[]).length,4,'one status renderer: defined once, used by board, credit sheet and Duet sheet');
+ as.ok(html.includes('.duet-card dd small{display:block')&&html.includes('.btn.ub-toggle{min-height:44px'),'Q5/Q7 sheet lines and toggle target');
  as.equal((html.match(/if\(prev\)for\(const k of Object\.keys\(prev\)\)if\(!\(k in entry\)\)entry\[k\]=prev\[k\];/g)||[]).length,1,'P7 edit keeps unknown fields');
  as.ok(!html.includes('promo.recordedAt=new Date().toISOString();'),'M9 Duet save no longer re-stamps unconditionally');
  as.ok(!/fetch\(|XMLHttpRequest|sendBeacon|WebSocket|localStorage|document\./.test(b5[1]),'use-before block stays pure');

@@ -546,6 +546,15 @@ def run_review3(browser, origin, width, height):
 
 
 
+def status_text(el):
+    """State, deadline and estimate of one pool row, as rendered by the shared status renderer (board or sheet)."""
+    est = el.locator('.ub-est')
+    text = est.text_content() if est.count() else ''
+    text = text[text.find('Estimate:'):] if 'Estimate:' in text else ''
+    return '|'.join([el.get_attribute('data-ub-state') or '', el.locator('.ub-when').text_content(),
+                     text, el.locator('.ub-state').text_content()])
+
+
 def review4_data():
     """Synthetic fixture for the fourth independent review (P2-P7, M7): sheet rows come from the board's rows."""
     reading = dict(source='manual', recordedAt=RECENT)
@@ -592,13 +601,11 @@ def run_review4(browser, origin, width, height):
     qd = page.locator('#useBeforeBoard li[data-ub-type="quota"]').filter(has_text='Opus').first
     assert qd.get_attribute('data-ub-state') == 'under', qd.text_content()
     # One renderer: each sheet row repeats the board row's evaluated text exactly.
-    board = {li.get_attribute('data-ub-state') + '|' + li.locator('.ub-state').text_content()
-             for li in page.locator('#useBeforeBoard li[data-ub-type="credit"]').all()}
+    board = {status_text(li) for li in page.locator('#useBeforeBoard li[data-ub-type="credit"]').all()}
     click_js('[data-open-provider="s0"]')
     dialog = page.locator('#cockpitDialog')
     expect(dialog).to_be_visible()
-    sheet = {el.get_attribute('data-ub-state') + '|' + el.locator('.ub-state').text_content()
-             for el in dialog.locator('[data-credit-id] , [data-duet-window]').all()
+    sheet = {status_text(el) for el in dialog.locator('[data-credit-id] , [data-duet-window]').all()
              if el.get_attribute('data-ub-state') and 'Ended' not in el.text_content()}
     assert len(board) == 3 and sheet == board, (sheet, board)
     # P4a: the expiry cap is named as the expiry. P4b: an ended pool shows its past end, no future reset.
@@ -642,6 +649,88 @@ def run_review4(browser, origin, width, height):
           'unknown field kept on edit, 21st pasted reset reported')
 
 
+def review5_data():
+    """Synthetic fixture for the fifth independent review (Q1, Q2, Q4-Q7)."""
+    reading = dict(source='manual', recordedAt=RECENT)
+    credit = dict(unit='usd', balance=None, minBalance=None, firstUseAt='', recordedAt=RECENT, expires='')
+    base = dict(renewDay='', cancelDate='', credit='', memo='', status='keep', endDate='')
+    quota = dict(scope='synthetic', window='weekly', behavior='manual', cycleHours='', project=False, verified=False,
+                 note='', usageReading=reading)
+    s0 = dict(base, id='s0', provider='Claude', plan='Claude Pro', emails='Test Account A', endDate='2026-12-20 16:00',
+              endDateVerified=True,
+              creditPools=[dict(credit, id='k1', name='Passed reset', limit=10000, used=2000, resetAt='2026-12-12 10:00',
+                                windowHours=168),
+                           dict(credit, id='k2', name='Fresh day', limit=10000, used=0, resetAt='2026-12-13 16:00',
+                                windowHours=24)],
+              duet=dict(weekly=dict(limit=10000, used=2000, reset='2026-12-18 16:00', recordedAt=RECENT), daily=None,
+                        expires=''))
+    s1 = dict(base, id='s1', provider='Claude', plan='Old Claude', emails='Test Account B', status='cancelled',
+              creditPools=[dict(credit, id='k3', name='Cancelled pool', limit=10000, used=8000,
+                                resetAt='2026-12-18 16:00', windowHours=168)],
+              fullResets=[dict(id='r1', kind='full', expires='2026-12-20 04:00', status='unused')])
+    s2 = dict(base, id='s2', provider='ChatGPT', plan='Short access', emails='Test Account C', endDate='2026-12-12 19:00',
+              endDateVerified=True, fullResets=[dict(id='r2', kind='full', expires='2026-12-20 04:00', status='unused')])
+    quotas = [dict(quota, id='qc', subId='s1', model='Opus', used='95', nextReset='2026-12-17 16:00'),
+              dict(quota, id='qs', subId='s2', model='Codex', used='95', nextReset='2026-12-17 16:00')]
+    quotas += [dict(quota, id=f'q{i}', subId='s0', model=f'Model {i}', used='30', nextReset=f'2026-12-1{5 + i % 3} 1{i}:00')
+               for i in range(8)]
+    return dict(meta=dict(snapshot='synthetic', version='3.4.0', updated='2026-12-12 15:00', revision=5),
+                subs=[s0, s1, s2], quotas=quotas, milestones=[])
+
+
+def run_review5(browser, origin, width, height):
+    raw0 = json.dumps(review5_data())
+    context = browser.new_context(viewport={'width': width, 'height': height}, is_mobile=True, has_touch=True,
+                                  timezone_id='Asia/Dhaka', service_workers='block')
+    context.add_init_script(f'if (!localStorage.getItem({json.dumps(STORE)})) '
+                            f'localStorage.setItem({json.dumps(STORE)}, {json.dumps(raw0)});')
+    page = context.new_page()
+    page.clock.install(time=NOW)
+    errors = []
+    page.on('pageerror', lambda e: errors.append(str(e)))
+    page.goto(origin)
+    def open_sheet(sub_id):
+        page.locator('[data-tab="quotas"]').first.click()
+        found = page.evaluate('(id) => { const el = document.querySelector(`[data-open-provider="${id}"]`); if (el) el.click(); return !!el; }', sub_id)
+        assert found, 'no provider button for ' + sub_id
+        expect(page.locator('#cockpitDialog')).to_be_visible()
+
+    board = page.locator('#useBeforeBoard')
+    # Q1 smoke only: the page clock moves on, so the exact elapsed-0 case is proven in verify.cjs, not here.
+    assert board.locator('li[data-ub-type="credit"]').filter(has_text='Fresh day').first.get_attribute('data-ub-state') == 'ok'
+    # Q7: the board toggle (more than 8 rows) keeps a 44px touch target.
+    toggle = board.locator('[data-ub-toggle]')
+    assert toggle.bounding_box()['height'] >= 44, toggle.bounding_box()
+    toggle.click()
+    # Q2: a passed credit reset shows its own past date on the board and sorts with passed rows (after dated ones).
+    k1 = board.locator('li[data-ub-type="credit"]').filter(has_text='Passed reset').first
+    expect(k1.locator('.ub-when')).to_contain_text('Reset passed 12 Dec 2026')
+    assert board.locator('li').last.text_content() == k1.text_content(), 'passed credit row sorts after dated rows'
+    open_sheet('s0')
+    dialog = page.locator('#cockpitDialog')
+    expect(dialog.locator('[data-credit-id="k1"] .ub-when')).to_have_text('Reset passed 12 Dec 2026, 10:00 am Dhaka')
+    # Q5: status lines in the Duet card are separate block lines, not run together.
+    duet = dialog.locator('[data-duet-window="weekly"]')
+    assert duet.locator('.ub-when').evaluate('e => getComputedStyle(e).display') == 'block'
+    assert duet.locator('.ub-est').evaluate('e => getComputedStyle(e).display') == 'block'
+    page.keyboard.press('Escape')
+    expect(dialog).to_be_hidden()
+    # Q4: a cancelled plan's sheet shows its pool as history and gives no pressing-now advice.
+    open_sheet('s1')
+    expect(dialog.locator('[data-credit-id="k3"]')).to_contain_text('STALE · Plan cancelled')
+    assert 'OVER-USE' not in dialog.text_content() and 'Both conditions met' not in dialog.text_content()
+    expect(dialog.locator('[data-reset-value]')).to_contain_text('Plan cancelled')
+    page.keyboard.press('Escape')
+    expect(dialog).to_be_hidden()
+    # Q6: less than 24h of verified access: line 2 says No because access ends, with that time.
+    open_sheet('s2')
+    expect(dialog.locator('[data-reset-value]')).to_contain_text('(≥24h): No · access ends 12 Dec 2026')
+    assert not errors, errors
+    context.close()
+    print(f'PASS review-5 regressions {width}x{height}: passed credit reset date and order, '
+          'cancelled plan as history, Duet status lines, short-access reason, 44px board toggle')
+
+
 def main():
     evidence = Path(sys.argv[1] if len(sys.argv) > 1 else 'use-before-evidence').resolve()
     assert ROOT not in evidence.parents and evidence != ROOT, 'keep screenshots outside the repository'
@@ -655,6 +744,7 @@ def main():
             run_regressions(browser, origin, width, height)
             run_review3(browser, origin, width, height)
             run_review4(browser, origin, width, height)
+            run_review5(browser, origin, width, height)
         browser.close()
 
 

@@ -182,9 +182,13 @@ def main():
                 assert data['quotas'] == initial['quotas']
                 assert data['subs'][2] == initial['subs'][2]
                 assert data['subs'][-1] == initial['subs'][-1]
-                stamp = data['subs'][3]['duet'].pop('recordedAt')
-                assert datetime.fromisoformat(stamp.replace('Z', '+00:00')).tzinfo is not None, stamp
-                assert data['subs'][3]['duet'] == {
+                # Reading time is kept per window (review 3, M9); no shared duet.recordedAt is written.
+                duet = data['subs'][3]['duet']
+                assert 'recordedAt' not in duet, duet
+                for key in ('weekly', 'daily'):
+                    stamp = duet[key].pop('recordedAt')
+                    assert datetime.fromisoformat(stamp.replace('Z', '+00:00')).tzinfo is not None, stamp
+                assert duet == {
                     'weekly': {'limit': 50000, 'used': 171, 'reset': ''},
                     'daily': {'limit': 7500, 'used': 171, 'reset': ''},
                     'expires': '2027-01-09 13:59',
