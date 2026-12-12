@@ -101,15 +101,15 @@ for(const phrase of ['function rankedQuotas(', 'function compactQuotaCard(', 'da
  // Same text pasted twice => both rows auto-map to the same single pool => conflict that blocks Confirm.
  r=parseUsageText('5h limit: 96% left\n5h limit: 90% left',NOW);m=matchUsageRows(r.rows,'codex',subs,quotas);
  assert.deepEqual(usageConflicts(m.map(x=>x.poolId)),['qg5']);
- // 6. Layout transcribed from owner screenshots of the Claude desktop Usage page and the ChatGPT/Codex Usage & billing page (24 Nov 2026).
+ // 6. Synthetic values in the layout of the Claude desktop Usage page and the ChatGPT/Codex Usage & billing page (no real account values).
  // Label, then reset line, then percent. Weekly Claude reset has a time but no date => not applied. Unrelated lines must not create rows.
- r=parseUsageText('Your usage Pro\nOn track. You should reach today\u2019s reset with room to spare.\nCurrent session\nResets at 4:40 AM\n5% used\nThis week\nResets at 9:00 AM\n89% used\nLimit resets\nFull reset\nExpires Dec 11, 4:00 AM GMT+6\nUsage credits\n$0\nAvailable for any task.\n','2026-11-24 00:25');
+ r=parseUsageText('Your usage Pro\nOn track. You should reach today\u2019s reset with room to spare.\nCurrent session\nResets at 3:10 AM\n12% used\nThis week\nResets at 7:30 AM\n63% used\nLimit resets\nFull reset\nExpires Dec 14, 2:00 AM GMT+6\nUsage credits\n$0\nAvailable for any task.\n','2026-11-24 00:25');
  assert.ok(r.ok);assert.equal(r.detected,'claude');
- assert.deepEqual(r.rows.map(x=>[x.window,x.used,x.reset]),[['5h',5,'2026-11-24 04:40'],['weekly',89,null]]);
+ assert.deepEqual(r.rows.map(x=>[x.window,x.used,x.reset]),[['5h',12,'2026-11-24 03:10'],['weekly',63,null]]);
  assert.match(r.rows[1].resetNote,/no date/);
- r=parseUsageText('Usage & billing\nPlan limits\nShared across Codex, Work, Workspace Agents, and ChatGPT for Excel.\nChat conversations are not included.\n5-hour limit\nResets in 19m\n94% left\nWeekly limit\nResets in 1d 7h\n20% left\nAllow your assistant to use resets\nAllow your assistant to use a reset only when you explicitly request it during a conversation and your current limit has 10% or less remaining. Resets are never used automatically.\nUsage limit resets\nUse a reset to restore your 5-hour limit, weekly limit, or both\nAvailable 3\nFull reset (Weekly + 5 hr)\nExpires Dec 1, 1:27 AM GMT+6\n','2026-11-24 00:28');
+ r=parseUsageText('Usage & billing\nPlan limits\nShared across Codex, Work, Workspace Agents, and ChatGPT for Excel.\nChat conversations are not included.\n5-hour limit\nResets in 42m\n71% left\nWeekly limit\nResets in 2d 5h\n55% left\nAllow your assistant to use resets\nAllow your assistant to use a reset only when you explicitly request it during a conversation and your current limit has 10% or less remaining. Resets are never used automatically.\nUsage limit resets\nUse a reset to restore your 5-hour limit, weekly limit, or both\nAvailable 2\nFull reset (Weekly + 5 hr)\nExpires Dec 3, 2:15 AM GMT+6\n','2026-11-24 00:28');
  assert.ok(r.ok);assert.equal(r.detected,'codex');
- assert.deepEqual(r.rows.map(x=>[x.window,x.used,x.reset]),[['5h',6,'2026-11-24 00:47'],['weekly',80,'2026-11-25 07:28']]);
+ assert.deepEqual(r.rows.map(x=>[x.window,x.used,x.reset]),[['5h',29,'2026-11-24 01:10'],['weekly',45,'2026-11-26 05:28']]);
  // Invariants: no network primitives, storage key unchanged.
  assert.ok(!/fetch\(|XMLHttpRequest|sendBeacon|WebSocket/.test(html.replace(/self\.addEventListener[^\n]*/,'')),'index.html must stay network-free');
  assert.ok(html.includes("STORE='ai-quota-control-center-v1'"));
@@ -130,24 +130,24 @@ for(const phrase of ['function rankedQuotas(', 'function compactQuotaCard(', 'da
  const fs=require('fs'),as=require('assert'),window={};
  new Function('window',fs.readFileSync('ocr-preview/ocr-evidence.js','utf8'))(window);
  const {combine,knownReset}=window.quotaOcrEvidence;
- const clear='Current usage 9% used\nResets Wednesday, 9 Dec at 21:32\nWeekly limit 3% used';
- as.deepEqual(combine([clear,clear,'Current usage 77% used']).rows.map(r=>r.remaining),[91,97]);
- const ambiguous='Weekly SuperGrok Limit\n0% of total\nResets Wed, 9 Dec, 9:32 pm';
+ const clear='Current usage 14% used\nResets Wednesday, 9 Dec at 20:45\nWeekly limit 6% used';
+ as.deepEqual(combine([clear,clear,'Current usage 77% used']).rows.map(r=>r.remaining),[86,94]);
+ const ambiguous='Weekly SuperGrok Limit\n0% of total\nResets Wed, 9 Dec, 8:45 pm';
  as.equal(combine([ambiguous,ambiguous,ambiguous]).rows[0].remaining,null);
  as.equal(combine([ambiguous,ambiguous,ambiguous]).rows[0].reset,'');
- as.equal(knownReset('Resets 9 Dec 2026 21:32 GMT+6'),'2026-12-09T21:32');
- as.equal(knownReset('Resets 9 Dec 2026 21:32 GMT-6'),'');
- as.equal(knownReset('Resets 9 Dec 2026 21:32 GMT+6:30'),'');
- as.equal(knownReset('Resets 9 Dec 2026 21:32 UTC+06:30 (Asia/Dhaka)'),'');
- as.equal(knownReset('Resets 9 Dec 2026 UTC+06:00 at 9:32 pm'),'2026-12-09T21:32');
+ as.equal(knownReset('Resets 9 Dec 2026 20:45 GMT+6'),'2026-12-09T20:45');
+ as.equal(knownReset('Resets 9 Dec 2026 20:45 GMT-6'),'');
+ as.equal(knownReset('Resets 9 Dec 2026 20:45 GMT+6:30'),'');
+ as.equal(knownReset('Resets 9 Dec 2026 20:45 UTC+06:30 (Asia/Dhaka)'),'');
+ as.equal(knownReset('Resets 9 Dec 2026 UTC+06:00 at 8:45 pm'),'2026-12-09T20:45');
  as.equal(knownReset('Resets 9 Dec 2026 UTC+06:00'),'');
  as.equal(knownReset('Resets in 4 hours'),'');
- const grants='Full reset · 3\nAll expire 16 Dec';
+ const grants='Full reset · 3\nAll expire 18 Dec';
  as.equal(combine([grants,grants,grants]).grants.length,3);
  const uncounted=grants+'\nFull reset\nAll expire 20 Dec\nAll expire 21 Dec';
- as.deepEqual(combine([uncounted,uncounted,uncounted]).grants.map(g=>g.partial),['12-16','12-16','12-16']);
- const end='ChatGPT Plus Subscription\nCancels Dec 10\nYour subscription will end on December 10, 2026.';
- as.equal(combine([end,end,end]).cancellation.date,'2026-12-10');
+ as.deepEqual(combine([uncounted,uncounted,uncounted]).grants.map(g=>g.partial),['12-18','12-18','12-18']);
+ const end='ChatGPT Plus Subscription\nCancels Dec 15\nYour subscription will end on December 15, 2026.';
+ as.equal(combine([end,end,end]).cancellation.date,'2026-12-15');
  console.log('PASS: OCR evidence requires agreeing passes, explicit balance direction, and scoped time evidence');
 }
 
@@ -155,11 +155,11 @@ for(const phrase of ['function rankedQuotas(', 'function compactQuotaCard(', 'da
  const as=require('assert'),fs3=require('fs');
  const html3=fs3.readFileSync('index.html','utf8'),blk3=html3.match(/\/\*USAGE-PARSER-START\*\/([\s\S]*?)\/\*USAGE-PARSER-END\*\//);
  const {parseUsageText:pu}=new Function(blk3[1]+';return {parseUsageText};')();
- const T='Usage limit resets\nAvailable 3\nFull reset (Weekly + 5 hr)\nExpires Dec 1, 1:27 AM GMT+6\nFull reset (Weekly + 5 hr)\nExpires Dec 2, 4:09 AM GMT+6\nFull reset (Weekly + 5 hr)\nExpires Dec 13, 3:00 AM GMT+6\n';
+ const T='Usage limit resets\nAvailable 3\nFull reset (Weekly + 5 hr)\nExpires Dec 3, 2:15 AM GMT+6\nFull reset (Weekly + 5 hr)\nExpires Dec 5, 6:40 AM GMT+6\nFull reset (Weekly + 5 hr)\nExpires Dec 15, 1:05 AM GMT+6\n';
  let r3=pu(T,'2026-11-24 00:28');
  as.ok(r3.ok&&r3.rows.length===0&&r3.resets.items.length===3&&r3.resets.avail===3,'full resets parsed');
- as.equal(r3.resets.items[0].expires,'2026-12-01 01:27');as.equal(r3.resets.items[2].expires,'2026-12-13 03:00');
- r3=pu('Full reset\nExpires Dec 1, 1:27 AM GMT-5\nFull reset\nExpires 1:27 AM GMT+6\nFull reset (Weekly)\n','2026-11-24 00:28');
+ as.equal(r3.resets.items[0].expires,'2026-12-03 02:15');as.equal(r3.resets.items[2].expires,'2026-12-15 01:05');
+ r3=pu('Full reset\nExpires Dec 3, 2:15 AM GMT-5\nFull reset\nExpires 2:15 AM GMT+6\nFull reset (Weekly)\n','2026-11-24 00:28');
  as.equal(r3.ok,false,'foreign-tz, time-only and missing-expiry full resets must be left out');
  r3=pu('Current week (all models)\n 34% used\n'+T,'2026-11-24 00:28');
  as.ok(r3.rows.length===1&&r3.resets.items.length===3,'usage rows and full resets coexist');
@@ -171,20 +171,20 @@ for(const phrase of ['function rankedQuotas(', 'function compactQuotaCard(', 'da
  const h4=fs4.readFileSync('index.html','utf8'),b4=h4.match(/\/\*USAGE-PARSER-START\*\/([\s\S]*?)\/\*USAGE-PARSER-END\*\//);
  const {parseUsageText:pu4,matchUsageRows:mu4}=new Function(b4[1]+';return {parseUsageText,matchUsageRows};')();
  const N4='2026-11-24 01:47';
- // Transcribed from owner phone screenshots (Gemini app, Antigravity, Grok).
- let g=pu4("Usage limits PRO\nYour plan's limits determine how much you can use Gemini over time.\nUpdated just now\nCurrent usage 0% used\nResets at 5:05 am\nWeekly limit 5% used\nResets on 25 November at 2:05 am\n",N4);
- as.equal(g.detected,'gemini');as.equal(g.rows.length,2);as.equal(g.rows[0].window,'unknown');as.equal(g.rows[0].reset,null);as.equal(g.rows[1].used,5);as.equal(g.rows[1].reset,'2026-11-25 02:05');
- let a4=pu4('Usage\nGemini Models\nWeekly limit 30% left\nResets in 4d 18h\n5h limit 21% left\nResets in 1h 46m\nClaude and GPT models\nWeekly limit 86% left\nResets in 6d 15h\n5h limit 100% left\nGemini 4 Argon 80% left\nWeekly limit, resets in 4d 21h\n',N4);
- as.equal(a4.detected,'antigravity');as.deepEqual(a4.rows.map(r=>[r.label,r.used]),[['Gemini Models · Weekly limit',70],['Gemini Models · 5h limit',79],['Claude and GPT models · Weekly limit',14],['Claude and GPT models · 5h limit',0]]);
- as.equal(a4.rows[0].reset,'2026-11-28 19:47');
- let k=pu4('Usage\nWeekly SuperGrok Limit\n4% of total Resets Wed, 25 Nov,\n9:32 pm\nGrok Build 4% of total\nWeekly Grok Bot Limit\n54% used Resets Thu, 26 Nov, 1:16am\n',N4);
- as.equal(k.detected,'grok');as.equal(k.rows.length,1);as.equal(k.rows[0].used,54);as.equal(k.rows[0].reset,'2026-11-26 01:16');
+ // Synthetic values in the Gemini app, Antigravity and Grok layouts (no real account values).
+ let g=pu4("Usage limits PRO\nYour plan's limits determine how much you can use Gemini over time.\nUpdated just now\nCurrent usage 3% used\nResets at 6:20 am\nWeekly limit 17% used\nResets on 26 November at 3:40 am\n",N4);
+ as.equal(g.detected,'gemini');as.equal(g.rows.length,2);as.equal(g.rows[0].window,'unknown');as.equal(g.rows[0].reset,null);as.equal(g.rows[1].used,17);as.equal(g.rows[1].reset,'2026-11-26 03:40');
+ let a4=pu4('Usage\nGemini Models\nWeekly limit 44% left\nResets in 3d 9h\n5h limit 62% left\nResets in 2h 5m\nClaude and GPT models\nWeekly limit 73% left\nResets in 5d 2h\n5h limit 100% left\nGemini 4 Argon 58% left\nWeekly limit, resets in 3d 11h\n',N4);
+ as.equal(a4.detected,'antigravity');as.deepEqual(a4.rows.map(r=>[r.label,r.used]),[['Gemini Models · Weekly limit',56],['Gemini Models · 5h limit',38],['Claude and GPT models · Weekly limit',27],['Claude and GPT models · 5h limit',0]]);
+ as.equal(a4.rows[0].reset,'2026-11-27 10:47');
+ let k=pu4('Usage\nWeekly SuperGrok Limit\n7% of total Resets Thu, 26 Nov,\n8:15 pm\nGrok Build 7% of total\nWeekly Grok Bot Limit\n38% used Resets Fri, 27 Nov, 2:50am\n',N4);
+ as.equal(k.detected,'grok');as.equal(k.rows.length,1);as.equal(k.rows[0].used,38);as.equal(k.rows[0].reset,'2026-11-27 02:50');
  // Unknown window must never auto-match one pool silently when several exist; unit-less "of" lines stay rejected.
  const subs=[{id:'s1',provider:'Google Gemini'}],qs=[{id:'a',subId:'s1',window:'5h',model:'x'},{id:'b',subId:'s1',window:'weekly',model:'y'}];
  as.equal(mu4([{id:0,window:'unknown',hint:''}],'gemini',subs,qs)[0].status,'ambiguous');
  as.equal(pu4('Weekly limit 40% of your plan',N4).ok,false);
- as.equal(pu4('Appearance This week 89% used\nResets at 9:00 AM\nLED Weekly limit 80% used',N4).rows.map(r=>r.label).join('|'),'This week|Weekly limit');
- console.log('PASS: Gemini / Antigravity / Grok layouts (transcribed phone screenshots), unknown window needs explicit pool');
+ as.equal(pu4('Appearance This week 63% used\nResets at 7:30 AM\nLED Weekly limit 45% used',N4).rows.map(r=>r.label).join('|'),'This week|Weekly limit');
+ console.log('PASS: Gemini / Antigravity / Grok layouts (synthetic values), unknown window needs explicit pool');
 }
 
 {

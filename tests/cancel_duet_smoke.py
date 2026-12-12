@@ -24,9 +24,9 @@ def sample():
     data['subs'][3].update(endDate='', endDateVerified=False)
     data['subs'][1]['cancelDate'] = '2026-12-13'
     data['subs'].append(dict(data['subs'][3], id='other-claude', emails='Other account'))
-    resets = {'earliest': '2026-12-12 21:04', 'unused': '2026-12-12 21:04',
-              'ends-first': '2026-12-13 19:00', 'shorter': '2026-12-11 10:00',
-              'waste-too-far': '2026-12-18 19:00'}
+    resets = {'earliest': '2026-12-12 20:40', 'unused': '2026-12-12 20:40',
+              'ends-first': '2026-12-13 18:30', 'shorter': '2026-12-11 10:00',
+              'waste-too-far': '2026-12-18 20:30'}
     for row in data['quotas']:
         if row['id'] in resets:
             row['nextReset'] = resets[row['id']]
