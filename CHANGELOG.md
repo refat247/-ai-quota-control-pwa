@@ -2,6 +2,13 @@
 
 Quota Control history from the original offline HTML through PR #34 and Option 1 PWA Polish. Pull request numbers distinguish updates that shared the same app version. Merged work and offline milestones are listed without inferring separate Firebase deployments.
 
+## [Unreleased] · Use-before board (local branch `feat/use-before-board`; not committed, merged or deployed)
+
+- Home Use-before board: all active pools, unused Full resets, credit pools and Claude Duet windows in deadline order, with UNDER-USE RISK / OVER-USE RISK / OK / STALE and a pace estimate for weekly and custom windows.
+- Provider sheet: Full reset inventory (add, edit, mark used, delete, value-of-pressing-now numbers) and Credit & free pools (USD or request allowance, minimum balance, rolling window from first use, end date).
+- Paste usage text can add the "Usage limit resets" list to the account inventory; already-listed resets are skipped.
+- Data: optional `subs[].fullResets` and `subs[].creditPools` in the main JSON (owner decision 12 Dec 2026). Storage key, existing fields, Backup/Import of older files, F1 recovery and the 5-file Hosting allowlist are unchanged. No network call added. Synthetic tests only; Android and independent review NOT RUN.
+
 ## [Unreleased] · Option 1 PWA Polish
 
 - Added one-tap Service Worker update banner (`New version ready · Tap to refresh`) and Backup `Check for app update` button with live status (`Up to date`, `Update ready — tap to refresh`, or `Offline`).

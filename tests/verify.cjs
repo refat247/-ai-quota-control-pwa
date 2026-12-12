@@ -185,3 +185,85 @@ for(const phrase of ['function rankedQuotas(', 'function compactQuotaCard(', 'da
  as.equal(pu4('Appearance This week 89% used\nResets at 9:00 AM\nLED Weekly limit 80% used',N4).rows.map(r=>r.label).join('|'),'This week|Weekly limit');
  console.log('PASS: Gemini / Antigravity / Grok layouts (transcribed phone screenshots), unknown window needs explicit pool');
 }
+
+{
+ // Use-before board, pace estimate, Full reset inventory and credit pools. SYNTHETIC data only.
+ const as=require('assert'),fs5=require('fs');
+ const h5=fs5.readFileSync('index.html','utf8');
+ const pb=h5.match(/function parseBD\(s\)\{[^\n]*\n/),b5=h5.match(/\/\*USE-BEFORE-START\*\/([\s\S]*?)\/\*USE-BEFORE-END\*\//);
+ as.ok(pb&&b5,'use-before block missing');
+ const U=new Function(pb[0]+b5[1]+';return {ubPace,ubQuotaState,ubCreditInfo,ubBoardRows,ubValidResets,ubValidCredits,ubMergeResets,ubResetKind,ubResetValue,parseBD};')();
+ const T=s=>U.parseBD(s).ms,H=3600000,D=24*H,NOW=T('2026-12-12 16:00');
+ // R2 pace: weekly window, 3.5 days left => elapsed 0.5; 30% used => projected 60%, 70% over 3.5 days => 20%/day.
+ let p=U.ubPace(30,NOW+3.5*D,7*D,NOW);
+ as.equal(p.elapsed,0.5);as.equal(p.projected,60);as.equal(Math.round(p.perDay*1000)/1000,20);
+ as.equal(U.ubPace(NaN,NOW+D,7*D,NOW),null);as.equal(U.ubPace(10,NOW-1,7*D,NOW),null,'past reset has no pace');
+ p=U.ubPace(10,NOW+7*D,7*D,NOW);as.equal(p.projected,null,'no projection at elapsed 0');
+ const st=(o)=>U.ubQuotaState(Object.assign({window:'weekly',passed:false,readingAgeMs:H,windowMs:7*D,now:NOW},o)).state;
+ as.equal(st({used:25,resetMs:NOW+2*D}),'under','25% used with 2 days left of 7 -> projected 35%');
+ as.equal(st({used:60,resetMs:NOW+5*D}),'over','60% used 2 days into a week -> projected 210%');
+ as.equal(st({used:50,resetMs:NOW+3.5*D}),'ok');
+ as.equal(st({used:5,resetMs:NOW+6.9*D}),'ok','tiny early usage is not flagged');
+ as.equal(st({used:50,resetMs:NOW+3.5*D,readingAgeMs:25*H}),'stale');
+ as.equal(st({used:50,resetMs:NOW+3.5*D,readingAgeMs:NaN}),'stale');
+ as.equal(st({used:NaN,resetMs:NOW+D}),'stale');
+ as.equal(st({used:50,passed:true}),'stale');
+ as.equal(st({used:100,resetMs:NOW+D}),'over');
+ as.equal(st({window:'5h',used:95,windowMs:5*H,readingAgeMs:H}),'over');
+ as.equal(st({window:'5h',used:20,windowMs:5*H,readingAgeMs:6*H}),'stale','5-hour reading older than 5h');
+ // R4 credit pools: rolling window from first use, minimum balance, deadline.
+ const iso=new Date(NOW-H).toISOString();
+ let c={id:'c1',name:'Daily cap',unit:'usd',limit:7500,used:900,balance:null,minBalance:null,resetAt:'',firstUseAt:'2026-12-12 05:40',windowHours:24,expires:'',recordedAt:iso};
+ let info=U.ubCreditInfo(c,NOW);
+ as.equal(info.next.ms,T('2026-12-13 05:40'));as.ok(info.fromFirst);as.equal(info.left,6600);
+ as.equal(info.state,'under','2% of a 24h cap used with half the window gone');
+ c=Object.assign({},c,{used:null,limit:null,balance:820,minBalance:500,firstUseAt:'',windowHours:null,expires:'2026-12-19'});
+ info=U.ubCreditInfo(c,NOW);as.equal(info.balanceOk,true);as.equal(info.next.dateOnly,true);as.equal(info.state,'ok');
+ as.equal(U.ubCreditInfo(Object.assign({},c,{balance:300}),NOW).balanceOk,false);
+ as.equal(U.ubCreditInfo(Object.assign({},c,{recordedAt:undefined}),NOW).state,'stale');
+ as.equal(U.ubCreditInfo(Object.assign({},c,{expires:'2026-12-11'}),NOW).state,'stale','ended pool needs a check');
+ // Validation of the optional fields.
+ as.ok(U.ubValidResets(undefined)&&U.ubValidCredits(undefined),'absent fields are valid');
+ as.ok(U.ubValidResets([{id:'r1',kind:'full',expires:'2026-12-13 04:25',status:'unused'},{id:'r2',kind:'weekly',expires:'',status:'used'}]));
+ for(const bad of [[{id:'r1',kind:'full',expires:'2026-12-13 04:25',status:'unused'},{id:'r1',kind:'5h',expires:'',status:'used'}],[{id:'r1',kind:'monthly',expires:'',status:'unused'}],[{id:'r1',kind:'full',expires:'13 Dec',status:'unused'}],[{id:'r1',kind:'full',expires:'',status:'expired'}],{},'x',[null]])as.equal(U.ubValidResets(bad),false,JSON.stringify(bad));
+ const good={id:'c1',name:'Pool',unit:'usd',limit:100,used:10,balance:null,minBalance:null,resetAt:'',firstUseAt:'',windowHours:null,expires:''};
+ as.ok(U.ubValidCredits([good]));
+ for(const patch of [{used:101},{limit:0},{unit:'eur'},{name:' '},{windowHours:0},{used:-1},{used:1.5},{expires:'soon'},{recordedAt:'yesterday'}])as.equal(U.ubValidCredits([Object.assign({},good,patch)]),false,JSON.stringify(patch));
+ // R3 paste -> inventory merge: kinds mapped, duplicates skipped, nothing removed.
+ as.equal(U.ubResetKind('Weekly + 5 hr'),'full');as.equal(U.ubResetKind('Full reset'),'full');as.equal(U.ubResetKind('Weekly'),'weekly');as.equal(U.ubResetKind('5 hr'),'5h');
+ const existing=[{id:'r0',kind:'full',expires:'2026-12-01 01:27',status:'used'}];
+ let m=U.ubMergeResets(existing,[{kind:'Weekly + 5 hr',expires:'2026-12-01 01:27'},{kind:'Weekly + 5 hr',expires:'2026-12-02 04:09'}],i=>'n'+i);
+ as.equal(m.added,1);as.equal(m.known,1);as.deepEqual(m.list.map(r=>[r.id,r.status]),[['r0','used'],['n0','unused']]);
+ as.equal(existing.length,1,'input list not mutated');
+ m=U.ubMergeResets(m.list,[{kind:'Weekly + 5 hr',expires:'2026-12-02 04:09'}],i=>'n'+i);as.equal(m.added,0);
+ // Value of pressing a reset now: the owner's two conditions, numbers only.
+ let v=U.ubResetValue([{window:'weekly',used:'95',nextReset:'2026-12-16 10:00'},{window:'5h',used:'',nextReset:''}],NOW);
+ as.equal(v.blocked,true);as.equal(v.spendTime,true);as.equal(v.weeklyUsed,95);as.ok(Number.isNaN(v.fiveUsed));
+ v=U.ubResetValue([{window:'weekly',used:'40',nextReset:'2026-12-12 20:00'}],NOW);as.equal(v.blocked,false);as.equal(v.spendTime,false);
+ // R1 board: >20 pools, 6 resets, 3 credit pools; future deadlines ascending, undated last; cancelled/ended access excluded.
+ const subs=[],quotas=[];
+ for(let i=0;i<6;i++)subs.push({id:'s'+i,provider:i===0?'Claude':'Synthetic '+i,plan:'Plan '+i,emails:'',status:'keep'});
+ subs.push({id:'gone',provider:'Synthetic X',plan:'Cancelled',emails:'',status:'cancelled'});
+ for(let i=0;i<22;i++)quotas.push({id:'q'+i,subId:'s'+(i%6),model:'Pool '+i,window:i%3===0?'5h':'weekly',used:String((i*7)%100),nextReset:i===21?'':`2026-12-${String(13+(i*5)%9).padStart(2,'0')} ${String(i%24).padStart(2,'0')}:15`,cycleHours:'',usageReading:{source:'manual',recordedAt:iso}});
+ quotas.push({id:'qx',subId:'gone',model:'Gone',window:'weekly',used:'0',nextReset:'2026-12-13 01:00'});
+ subs[1].fullResets=[0,1,2].map(i=>({id:'r'+i,kind:'full',expires:`2026-12-${13+i*6} 04:25`,status:'unused'}));
+ subs[2].fullResets=[{id:'r3',kind:'weekly',expires:'2026-12-14',status:'unused'},{id:'r4',kind:'5h',expires:'2026-12-20 12:00',status:'used'},{id:'r5',kind:'full',expires:'2026-12-10 12:00',status:'unused'}];
+ subs[3].creditPools=[Object.assign({},good,{id:'k1',expires:'2026-12-19',recordedAt:iso}),Object.assign({},good,{id:'k2',unit:'count',limit:600,used:20,windowHours:24,firstUseAt:'2026-12-12 09:00',recordedAt:iso}),Object.assign({},good,{id:'k3',limit:null,used:null,balance:820,minBalance:500,recordedAt:iso})];
+ subs[0].duet={weekly:{limit:50000,used:1200,reset:'2026-12-16 07:00'},daily:{limit:7500,used:900,reset:'2026-12-13 05:40'},expires:'2027-01-20 12:00'};
+ const rows=U.ubBoardRows({subs,quotas,milestones:[]},NOW);
+ as.equal(rows.filter(r=>r.type==='quota').length,22);as.equal(rows.filter(r=>r.type==='reset').length,4,'used and expired resets leave the board');
+ as.equal(rows.filter(r=>r.type==='credit').length,5,'3 credit pools + 2 Duet windows');
+ as.ok(!rows.some(r=>r.subId==='gone'),'cancelled plan excluded');
+ const dated=rows.filter(r=>r.deadline&&(r.deadline.dateOnly?r.deadline.ms+D-1:r.deadline.ms)>NOW);
+ as.ok(dated.length>=25);
+ for(let i=1;i<dated.length;i++)as.ok(dated[i-1].deadline.ms<=dated[i].deadline.ms,'deadline order at '+i);
+ as.equal(rows.indexOf(dated[dated.length-1]),dated.length-1,'undated rows come after dated rows');
+ as.equal(rows[0].deadline.ms,Math.min(...dated.map(r=>r.deadline.ms)));
+ as.ok(rows.some(r=>r.state==='under')&&rows.some(r=>r.state==='over')&&rows.some(r=>r.state==='ok'));
+ // Data without new fields stays valid and unchanged by board computation.
+ const plain={subs:[{id:'a',provider:'P',plan:'Q',emails:'',status:'keep'}],quotas:[{id:'b',subId:'a',model:'M',window:'weekly',used:'10',nextReset:'2026-12-14 10:00'}],milestones:[]};
+ const before=JSON.stringify(plain);U.ubBoardRows(plain,NOW);as.equal(JSON.stringify(plain),before);
+ as.equal(rows.find(r=>r.id==='q21').deadline,null);
+ as.ok(!/fetch\(|XMLHttpRequest|sendBeacon|WebSocket|localStorage|document\./.test(b5[1]),'use-before block stays pure');
+ console.log('PASS: use-before board order (22 pools, 6 resets, 3 credit pools + Duet), pace math, states, reset/credit validation, paste merge — synthetic only');
+}
