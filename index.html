@@ -614,9 +614,10 @@ const fileMode=!['http:','https:'].includes(location.protocol);
 // Private imports on the owner's shared GitHub Pages origin remain blocked until isolated hosting.
 const sharedGitHubOrigin=location.origin==='https://refat247.github.io';
 let data, storageFailed=false, lastSaved=false, recoveryRequired=false;
-let cached=null, storedRaw=null;
+let cached=null, storedRaw=null, storeKeySeen=false;
 try {
   storedRaw=localStorage.getItem(STORE);
+  storeKeySeen=storedRaw!==null;
   if(storedRaw!==null)cached=JSON.parse(storedRaw);
 } catch(_) {
   if(storedRaw!==null)recoveryRequired=true;
@@ -707,10 +708,12 @@ function ubResetKind(label){
 function ubMergeResets(list,items,newId){
  const out=Array.isArray(list)?list.map(r=>Object.assign({},r)):[];
  const have=new Map();
- for(const r of out){const k=r.kind+'|'+r.expires;have.set(k,(have.get(k)||0)+1);}
+ // Canonical expiry (S2): "2026-12-15T12:00" and "2026-12-15 12:00" are the same moment.
+ const at=e=>{const d=parseBD(e);return d?d.ms+(d.dateOnly?'d':'t'):String(e);};
+ for(const r of out){const k=r.kind+'|'+at(r.expires);have.set(k,(have.get(k)||0)+1);}
  let added=0,known=0,dropped=0,n=0;
  for(const it of items){
-  const kind=ubResetKind(it.kind),k=kind+'|'+it.expires,left=have.get(k)||0;
+  const kind=ubResetKind(it.kind),k=kind+'|'+at(it.expires),left=have.get(k)||0;
   if(left>0){have.set(k,left-1);known++;continue;}
   if(out.length>=60){dropped++;continue;}
   let id;do{id=newId(n++);}while(out.some(r=>r.id===id));
@@ -731,15 +734,26 @@ function ubPace(used,resetMs,windowMs,now,endMs=null,capWhat='access end'){
  const left=(capped?endMs:resetMs)-now,elapsed=Math.min(1,Math.max(0,1-left/windowMs));
  const spentMs=windowMs-(resetMs-now),spent=Math.min(1,Math.max(0,spentMs/windowMs));
  const projected=capped?(spentMs>0?used*(spentMs+left)/spentMs:null):elapsed>0?used/elapsed:null;
- return {elapsed,spent,projected,perDay:(100-used)/(left/86400000),leftMs:left,capped,capWhat:capped?capWhat:null};
+ return {elapsed,spent,projected,perDay:(100-used)/(left/86400000),leftMs:left,windowMs,capped,capWhat:capped?capWhat:null};
 }
 // Early in a window a small reading extrapolates wildly, so over-use needs 10% of the window spent or 25% used.
+// UNDER-USE (owner rule, review 6): when the usable end (reset, or an earlier access end or expiry) is within 48h,
+// the share still left is compared with the share of the window's time still left: 40%+ left and at least 25 points
+// more than the time left is UNDER-USE. It judges every capped window, and any window too early for a trusted
+// projection, the same way from the first minute; so a just-started uncapped window (all its time left) is OK and
+// a window cut short by an access end is UNDER from minute 0. Uncapped windows with a trusted projection keep the
+// projection rule above. A pace that would use it all (projection 100%+, or usage already recorded at the very
+// start of the window) is never UNDER-USE (review 3, M5).
 function ubPaceState(used,pace){
- if(!pace||pace.projected===null)return null;
+ if(!pace)return null;
  const cap=pace.capWhat==='expiry'?'it ends':'access ends',by=pace.capped?'before '+cap:'before reset';
+ const trusted=pace.projected!==null&&(pace.spent>=0.1||used>=25);
  // 1e-9 tolerance: an exact 100% projection (10% used at 10% spent) is on pace, not over.
- if(used>=10&&pace.projected>100+1e-9&&(pace.spent>=0.1||used>=25))return {state:'over',why:'Ahead of pace · may run out '+by};
- if(pace.elapsed>=0.5&&pace.projected<60)return {state:'under',why:pace.capped?'Large share likely unused before '+cap:'Large share likely unused at reset'};
+ if(trusted&&used>=10&&pace.projected>100+1e-9)return {state:'over',why:'Ahead of pace · may run out '+by};
+ if(pace.projected!==null&&pace.elapsed>=0.5&&pace.projected<60)return {state:'under',why:pace.capped?'Large share likely unused before '+cap:'Large share likely unused at reset'};
+ const shareLeft=(100-used)/100,timeLeft=Math.min(1,pace.leftMs/pace.windowMs);
+ if((pace.capped||!trusted)&&pace.leftMs<=172800000&&shareLeft>=0.4&&shareLeft-timeLeft>=0.25&&!(pace.projected===null?used>0:pace.projected>=100))
+  return {state:'under',why:pace.capped?'Large share likely unused before '+cap:'Large share likely unused at reset'};
  return null;
 }
 function ubQuotaState(o){
@@ -801,7 +815,7 @@ function ubCreditInfo(c,now,checkAge=true,end=null){
  if(p)return out(p.state,p.why,{pace});
  // 48h fallback only when pace math could not judge. If pace judged (even "too early to call"), its verdict
  // stands: a heuristic must never contradict a projection (M5).
- const judged=Boolean(pace&&(pace.projected!==null||!pace.capped));
+ const judged=Boolean(pace);
  const share=left!==null&&c.limit?left/c.limit>=0.4:left===null&&c.balance>0;
  if(!judged&&deadline&&ubEnd(deadline)-now<=2*86400000&&share)
   return out('under',deadline===endDl?'Unused credit · access ends within 48h':'Large share unused · '+deadline.what.toLowerCase()+' within 48h',{pace});
@@ -829,18 +843,26 @@ function ubResetValue(quotas,now,endMs=null,kinds=null){
  const blockedWeekly=canWeekly?weekly.filter(q=>num(q)>=90):[],blockedFive=canFive?five.filter(q=>num(q)>=90):[];
  const pool=blockedWeekly.length?blockedWeekly:blockedFive.length?blockedFive:canWeekly?weekly:five;
  const naturalKind=blockedWeekly.length?'weekly':blockedFive.length||!canWeekly?'5h':'weekly';
- const natural=pool.map(q=>parseBD(q.nextReset)).filter(r=>r&&!r.dateOnly&&r.ms>now).map(r=>r.ms).sort((a,b)=>a-b)[0];
- const naturalMs=Number.isFinite(natural)?natural:null;
+ // The reset that would be pressed (S1): the cheapest unused kind that clears the block. A 5-hour reset needs 1h
+ // of spend time before the natural 5-hour reset; a weekly or Full reset needs 24h.
+ const pressKind=naturalKind==='5h'&&ks.includes('5h')?'5h':naturalKind==='weekly'&&ks.includes('weekly')?'weekly':'full';
+ // A date-only natural reset is somewhere in that Dhaka day (S7): earliest at its start, latest at its end.
+ const nat=pool.map(q=>parseBD(q.nextReset)).filter(r=>r&&ubEnd(r)>now).map(r=>({lo:r.ms,hi:ubEnd(r),dateOnly:r.dateOnly})).sort((a,b)=>a.lo-b.lo)[0]||null;
+ const naturalMs=nat?nat.lo:null,naturalDateOnly=Boolean(nat&&nat.dateOnly);
  // Access already ended: there is no time left to spend, whatever the reset (M6).
  const accessEnded=Number.isFinite(endMs)&&endMs<=now;
  // Spend time ends at the natural reset or the verified access end, whichever is first.
- const stop=[naturalMs,Number.isFinite(endMs)&&endMs>now?endMs:null].filter(x=>x!==null);
- // Less than 24h of verified access left is already a No, whatever the natural reset (P5).
- // Threshold: 24h for a weekly or Full reset; a 5-hour-only reset needs 1h before the natural 5-hour reset (Q6).
- const needMs=canWeekly?86400000:3600000;
+ const liveEnd=Number.isFinite(endMs)&&endMs>now?endMs:Infinity;
+ // Less than the needed time of verified access left is already a No, whatever the natural reset (P5).
+ const needMs=pressKind==='5h'?3600000:86400000;
  const shortAccess=Number.isFinite(endMs)&&endMs>now&&endMs-now<needMs;
- const spendTime=accessEnded||shortAccess?false:naturalMs===null?null:Math.min(...stop)-now>=needMs;
- return {weeklyUsed,fiveUsed,blocked,naturalMs,naturalKind,spendTime,accessEnded,canWeekly,canFive,shortAccess,needMs,endMs:Number.isFinite(endMs)?endMs:null};
+ let spendTime=null;
+ if(accessEnded||shortAccess)spendTime=false;
+ else if(nat){
+  const lo=Math.min(nat.lo,liveEnd)-now,hi=Math.min(nat.hi,liveEnd)-now;
+  spendTime=lo>=needMs?true:hi<needMs?false:null;
+ }
+ return {weeklyUsed,fiveUsed,blocked,naturalMs,naturalDateOnly,naturalKind,pressKind,spendTime,accessEnded,canWeekly,canFive,shortAccess,needMs,endMs:Number.isFinite(endMs)?endMs:null};
 }
 function ubEnd(d){return d.dateOnly?d.ms+86399999:d.ms;}
 // Duet windows as credit pools. Each window keeps its own reading time (window.recordedAt); a record saved by an
@@ -893,7 +915,7 @@ function ubBoardRows(data,now){
    const pace=q.window!=='5h'&&resetMs!==null?ubPace(used,resetMs,windowMs,now,endMs):null;
    // Pace could not judge (reset without a time, or no window length): a fresh reading with 40%+ left and a usable
    // deadline (reset or access end) within 48h is UNDER-USE, the same fallback credit pools use (review 4, P2).
-   const judged=Boolean(pace&&(pace.projected!==null||!pace.capped));
+   const judged=Boolean(pace);
    const live=Boolean(deadline&&deadline.what!=='Reset passed'&&ubEnd(deadline)>now);
    if(st.state==='ok'&&!judged&&q.window!=='5h'&&used<=60&&live&&ubEnd(deadline)-now<=2*DAY)
     st={state:'under',why:deadline===endDl?'Large share likely unused before access ends':'Large share unused · reset within 48h'};
@@ -1068,7 +1090,7 @@ function save(){
     const raw=JSON.stringify(candidate);
     localStorage.setItem(STORE,raw);
     if(localStorage.getItem(STORE)!==raw)throw new Error('Save verification failed');
-    data=candidate;storageFailed=false;lastSaved=true;
+    data=candidate;storageFailed=false;lastSaved=true;storeKeySeen=true;
   } catch(_) {storageFailed=true;lastSaved=false;}
   render();
   return !storageFailed;
@@ -1077,7 +1099,8 @@ function save(){
 function storeIsCurrent(){
   try{
     const raw=localStorage.getItem(STORE);
-    return raw===null?!data.meta.revision:JSON.stringify(JSON.parse(raw))===JSON.stringify(data);
+    // Absent key: a first run only if this tab never saw a stored copy (S6: one cleared elsewhere is not).
+    return raw===null?!storeKeySeen&&!data.meta.revision:JSON.stringify(JSON.parse(raw))===JSON.stringify(data);
   }catch(_){return false;}
 }
 const STALE_TAB_MESSAGE='Saved data changed in another tab. Reopen the app before updating.';
@@ -1422,11 +1445,11 @@ function ubWhen(d,now){
 function ubMoney(amount,unit){return unit==='count'?Number(amount).toLocaleString('en-US'):'$'+centsText(amount);}
 function ubPaceText(used,pace){
  if(!pace)return '';
- const remaining=100-used,hours=Math.max(1,Math.round(pace.leftMs/3600000));
+ const remaining=100-used,span=pace.leftMs<3600000?Math.max(1,Math.round(pace.leftMs/60000))+'m':Math.round(pace.leftMs/3600000)+'h';
  const by=pace.capped?(pace.capWhat==='expiry'?'expiry':'access end'):'reset';
  const proj=pace.projected===null?'too early to project':pace.projected>200?'>200% at this pace':`≈${Math.round(pace.projected)}% used by ${by} at this pace`;
  // R2: the exact-use rate is always shown as %/day; under a day left, the hours are added (M7).
- const spend=`${ubPct(pace.perDay)}/day uses it all`+(pace.leftMs<86400000?` · ${ubPct(remaining)} left for ${hours}h`:'');
+ const spend=`${ubPct(pace.perDay)}/day uses it all`+(pace.leftMs<86400000?` · ${ubPct(remaining)} left for ${span}`:'');
  return `Estimate: ${proj} · ${spend}`;
 }
 function ubCreditAmount(c,info){
@@ -1436,7 +1459,7 @@ function ubCreditAmount(c,info){
  return 'Unknown';
 }
 function ubBalanceLine(c,info){
- if(info.balanceOk===null)return '';
+ if(info.balanceOk===null)return c.minBalance!==null&&c.minBalance!==undefined?`<small class="ub-warn">Balance unknown · minimum $${centsText(c.minBalance)} · condition unknown</small>`:'';
  return info.balanceOk?`<small>Balance $${centsText(c.balance)} ≥ $${centsText(c.minBalance)} · condition met</small>`:
   `<small class="ub-warn">Balance $${centsText(c.balance)} &lt; $${centsText(c.minBalance)} · condition NOT met</small>`;
 }
@@ -1491,7 +1514,7 @@ function resetInventoryCard(s,now=Date.now()){
  }).join('');
  const vEnd=ubAccessEnd(s),v=ubResetValue(data.quotas.filter(q=>q.subId===s.id),now,vEnd?ubEnd(vEnd):null,unused.map(f=>f.kind));
  const pct=x=>Number.isFinite(x)?x+'% used':'unknown';
- const value=s.status==='cancelled'?(unused.length?'<p data-reset-value>Plan cancelled: resets are kept as history, no pressing-now check.</p>':''):unused.length?`<div class="inv-check" data-reset-value><strong>Value of pressing now</strong><p>Weekly ${escapeHTML(pct(v.weeklyUsed))} · 5-hour ${escapeHTML(pct(v.fiveUsed))}</p><p>1. Blocked (≥90% used): <b>${v.blocked?'Yes':'No'}</b></p><p>2. Time to spend before natural ${v.naturalKind==='5h'?'5-hour':'weekly'} reset (≥${v.needMs===3600000?'1h':'24h'}): <b>${v.spendTime===null?'Unknown':v.spendTime?'Yes':'No'}</b> · ${v.accessEnded?'access has ended':v.shortAccess?'access ends '+escapeHTML(ubFmtWhen(v.endMs,now)):escapeHTML(ubFmtWhen(v.naturalMs,now))}</p><p>${v.blocked&&v.spendTime?'Both conditions met.':'Conditions not both met.'} Check the provider screen before using a reset.</p>${!v.canWeekly?'<p>Only 5-hour resets are unused: only a 5-hour block counts.</p>':!v.canFive?'<p>Only weekly resets are unused: only a weekly block counts.</p>':''}</div>`:'';
+ const value=s.status==='cancelled'?(unused.length?'<p data-reset-value>Plan cancelled: resets are kept as history, no pressing-now check.</p>':''):unused.length?`<div class="inv-check" data-reset-value><strong>Value of pressing now</strong><p>Weekly ${escapeHTML(pct(v.weeklyUsed))} · 5-hour ${escapeHTML(pct(v.fiveUsed))}</p><p>1. Blocked (≥90% used): <b>${v.blocked?'Yes':'No'}</b></p><p>2. Time to spend before natural ${v.naturalKind==='5h'?'5-hour':'weekly'} reset (≥${v.needMs===3600000?'1h':'24h'}): <b>${v.spendTime===null?'Unknown':v.spendTime?'Yes':'No'}</b> · ${v.accessEnded?'access has ended':v.shortAccess?'access ends '+escapeHTML(ubFmtWhen(v.endMs,now)):escapeHTML(v.naturalDateOnly?dayFmt.format(new Date(v.naturalMs))+' · time unknown':ubFmtWhen(v.naturalMs,now))}</p><p>${v.blocked&&v.spendTime?'Both conditions met.':'Conditions not both met.'} Check the provider screen before using a reset.</p>${!v.canWeekly?'<p>Only 5-hour resets are unused: only a 5-hour block counts.</p>':!v.canFive?'<p>Only weekly resets are unused: only a weekly block counts.</p>':''}</div>`:'';
  return `<section class="duet-card" aria-label="Full reset inventory"><h3>Full resets · ${unused.length} unused of ${list.length}</h3>${value}${list.length?`<ul class="inv-list">${items}</ul>`:'<p>No resets recorded. Add them by hand or from Paste usage text.</p>'}<button class="btn sm" data-edit="reset" data-id="${escapeHTML(s.id)}">+ Add reset</button></section>`;
 }
 function creditPoolsCard(s,now=Date.now()){
@@ -1499,7 +1522,7 @@ function creditPoolsCard(s,now=Date.now()){
  // The board's own rows and renderer (ubPoolRows + ubStatusMarkup): ended pools stay here as history.
  const items=ubPoolRows(s,now).filter(r=>!r.duet).map(row=>{
   const c=row.c,parts=c.limit===null&&c.used!==null?`${ubMoney(c.used,c.unit)} used`:c.limit!==null&&c.used===null?`Used unknown / ${ubMoney(c.limit,c.unit)}`:'';
-  return `<li data-credit-id="${escapeHTML(c.id)}" data-ub-state="${row.state}"><strong>${escapeHTML(c.name)}</strong> <span class="inline-tag">${escapeHTML(ubCreditAmount(c,row.info))}</span>${parts?`<small>${escapeHTML(parts)}</small>`:''}${ubStatusMarkup(row,now,ubCreditExtra(row))}<div class="button-row"><button class="btn sm" data-edit="credit" data-id="${escapeHTML(s.id)}" data-item="${escapeHTML(c.id)}">Edit</button><button class="btn sm danger" data-delete-nested="credit" data-id="${escapeHTML(s.id)}" data-item="${escapeHTML(c.id)}">Delete</button></div></li>`;
+  return `<li data-credit-id="${escapeHTML(c.id)}" data-ub-sub="${escapeHTML(s.id)}" data-ub-state="${row.state}"><strong>${escapeHTML(c.name)}</strong> <span class="inline-tag">${escapeHTML(ubCreditAmount(c,row.info))}</span>${parts?`<small>${escapeHTML(parts)}</small>`:''}<div class="ub-status" data-ub-status>${ubStatusMarkup(row,now,ubCreditExtra(row))}</div><div class="button-row"><button class="btn sm" data-edit="credit" data-id="${escapeHTML(s.id)}" data-item="${escapeHTML(c.id)}">Edit</button><button class="btn sm danger" data-delete-nested="credit" data-id="${escapeHTML(s.id)}" data-item="${escapeHTML(c.id)}">Delete</button></div></li>`;
  }).join('');
  return `<section class="duet-card" aria-label="Credit and free-allowance pools"><h3>Credit &amp; free pools · ${list.length}</h3>${list.length?`<ul class="inv-list">${items}</ul>`:'<p>Track a $ credit, request allowance or minimum-balance condition.</p>'}<button class="btn sm" data-edit="credit" data-id="${escapeHTML(s.id)}">+ Add credit pool</button></section>`;
 }
@@ -1604,7 +1627,7 @@ function duetCard(s,now=Date.now()){
   if(!row)return `<dt>${label}</dt><dd>Not tracked</dd>`;
   const reading=row.used===null?`Used unknown / $${centsText(row.limit)} limit`:`$${centsText(row.used)} / $${centsText(row.limit)} used · $${centsText(row.limit-row.used)} left`;
   const ub=rows.find(r=>r.key===key);
-  return `<dt>${label}</dt><dd data-duet-window="${key}" data-ub-state="${ub?ub.state:''}">${reading}<br>Recorded reset: ${escapeHTML(duetDate(row.reset))}${ub?ubStatusMarkup(ub,now,ubCreditExtra(ub,false)):''}</dd>`;
+  return `<dt>${label}</dt><dd data-duet-window="${key}" data-ub-sub="${escapeHTML(s.id)}" data-ub-state="${ub?ub.state:''}">${reading}<br>Recorded reset: ${escapeHTML(duetDate(row.reset))}${ub?`<div class="ub-status" data-ub-status>${ubStatusMarkup(ub,now,ubCreditExtra(ub,false))}</div>`:''}</dd>`;
  }).join('')}</dl><p>Promo expiry: ${escapeHTML(duetDate(promo.expires))}${promo.expires&&difference(promo.expires).state==='expired'?' · past date':''}</p><p>Saved readings · both limits apply.</p>`:''}
  <button class="btn sm" data-edit="duet" data-id="${escapeHTML(s.id)}">${promo?'Edit':'Add'} Duet credit</button></section>`;
 }
@@ -1768,6 +1791,23 @@ function refreshLive(){$('#localClock').textContent=new Intl.DateTimeFormat('en-
   // Do not rebuild the board under keyboard focus; the next tick after focus leaves updates it.
   if(markup!==ubLastMarkup&&!board.contains(document.activeElement)){board.innerHTML=markup;ubLastMarkup=markup;}
  }
+ refreshOpenSheetStatus();
+}
+// An open provider or plan sheet re-evaluates its pool rows on the same tick as the board (S9), so Home and the
+// sheet never disagree. Only the status block is replaced: it holds no buttons, so focus and scroll stay put.
+function refreshOpenSheetStatus(now=Date.now()){
+ const dlg=$('#cockpitDialog');
+ if(!dlg||!dlg.open)return;
+ dlg.querySelectorAll('[data-ub-sub]').forEach(el=>{
+  const s=data.subs.find(x=>x.id===el.getAttribute('data-ub-sub')),box=el.querySelector('[data-ub-status]');
+  if(!s||!box)return;
+  const key=el.getAttribute('data-duet-window'),id=el.getAttribute('data-credit-id');
+  const row=ubPoolRows(s,now).find(r=>key?r.key===key:!r.duet&&r.c.id===id);
+  if(!row)return;
+  const m=ubStatusMarkup(row,now,ubCreditExtra(row,!key));
+  if(box.dataset.m!==m){box.innerHTML=m;box.dataset.m=m;}
+  el.setAttribute('data-ub-state',row.state);
+ });
 }
 const defs={quota:[['subId','Subscription','select-sub'],['model','Model / quota name','text'],['scope','Account / tracked scope','text'],['window','Window type','select-window'],['used','Used % (blank if unknown)','number'],['nextReset','Next reset (Dhaka)','date-text'],['behavior','Reset behavior','select-behavior'],['cycleHours','Projection interval (hours)','number'],['project','Enable estimated projection','checkbox'],['verified','Personally verified in provider UI','checkbox'],['note','Notes','textarea']],sub:[['provider','Provider','text'],['plan','Plan name','text'],['emails','Accounts / members','textarea'],['status','Decision','select-status'],['renewDay','Renewal day (1–31)','number'],['cancelDate','Planned cancel (date)','date-text'],['endDate','Access ends','date-text'],['endDateVerified','Access end verified in provider UI','checkbox'],['credit','Credit notes','textarea'],['memo','Other notes','textarea']],milestone:[['title','Title','text'],['date','Due date','date-text'],['kind','Category','text'],['note','Notes','textarea']]};
 function field(name,label,type,value){const v=value??'',safe=escapeHTML(v);let control='';if(type==='checkbox')return `<label class="inline-check full"><input name="${name}" type="checkbox" ${v?'checked':''}> ${escapeHTML(label)}</label>`;if(type==='textarea')control=`<textarea name="${name}" rows="3">${safe}</textarea>`;else if(type==='select-sub')control=`<select name="${name}">${data.subs.map(s=>`<option value="${escapeHTML(s.id)}" ${v===s.id?'selected':''}>${escapeHTML(accountLabel(s))}</option>`).join('')}</select>`;else if(type==='select-window')control=`<select name="${name}">${[['weekly','Weekly'],['5h','5-hour'],['custom','Custom / Bot']].map(([k,l])=>`<option value="${k}" ${k===v?'selected':''}>${l}</option>`).join('')}</select>`;else if(type==='select-behavior')control=`<select name="${name}">${[['usage-triggered','Usage-triggered / manual'],['time-driven','Time-driven / optional projection'],['weekly-scheduled','Weekly schedule'],['manual','Manual only']].map(([k,l])=>`<option value="${k}" ${v===k?'selected':''}>${l}</option>`).join('')}</select>`;else if(type==='select-status')control=`<select name="${name}">${Object.entries(statusNames).map(([k,l])=>`<option value="${k}" ${v===k?'selected':''}>${escapeHTML(l)}</option>`).join('')}</select>`;else control=`<input type="${type==='number'?'number':'text'}" name="${name}" value="${safe}" ${type==='number'?(['used','remaining'].includes(name)?'step="any" min="0" max="100" inputmode="decimal"':'step="any" inputmode="decimal"'):type==='date-text'?'placeholder="2026-11-18 09:00" inputmode="text"':''}>`;return `<label class="formlabel ${['model','scope','note','emails','memo','credit','plan','title'].includes(name)?'full':''}">${escapeHTML(label)}${control}${type==='date-text'?`<span class="date-chip-row"><button type="button" data-date-shift="5" data-date-target="${name}">Now +5h</button><button type="button" data-date-shift="24" data-date-target="${name}">Now +1d</button><button type="button" data-date-shift="168" data-date-target="${name}">Now +7d</button></span>`:''}</label>`}
@@ -1929,8 +1969,8 @@ function submitEditor(event){
    if(prevDuet&&prevDuet.recordedAt!==undefined)promo.recordedAt=prevDuet.recordedAt;
    // Owner decision (review 4, M8/P7): fields this version does not know are kept on edit, never dropped.
    if(prevDuet){
-    for(const k of Object.keys(prevDuet))if(!['weekly','daily','expires','recordedAt'].includes(k)&&!(k in promo))promo[k]=prevDuet[k];
-    for(const [wk] of duetWindows()){const w=promo[wk],p=prevDuet[wk];if(w&&p&&typeof p==='object')for(const k of Object.keys(p))if(!(k in w))w[k]=p[k];}
+    for(const k of Object.keys(prevDuet))if(!['weekly','daily','expires','recordedAt'].includes(k)&&!Object.prototype.hasOwnProperty.call(promo,k))promo[k]=prevDuet[k];
+    for(const [wk] of duetWindows()){const w=promo[wk],p=prevDuet[wk];if(w&&p&&typeof p==='object')for(const k of Object.keys(p))if(!Object.prototype.hasOwnProperty.call(w,k))w[k]=p[k];}
    }
    obj.duet=promo;
   }
@@ -1952,7 +1992,7 @@ function submitEditor(event){
     if(changed)entry.recordedAt=new Date().toISOString();else if(prev.recordedAt!==undefined)entry.recordedAt=prev.recordedAt;
    }
    // Owner decision (review 4, M8/P7): fields this version does not know are kept on edit, never dropped.
-   if(prev)for(const k of Object.keys(prev))if(!(k in entry))entry[k]=prev[k];
+   if(prev)for(const k of Object.keys(prev))if(!Object.prototype.hasOwnProperty.call(entry,k))entry[k]=prev[k];
    const j=list.findIndex(x=>x.id===entry.id);
    if(j>=0)list[j]=entry;else list.push(entry);
    obj[listKey]=list;

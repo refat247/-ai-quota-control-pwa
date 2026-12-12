@@ -234,11 +234,11 @@ for(const phrase of ['function rankedQuotas(', 'function compactQuotaCard(', 'da
  for(const patch of [{used:101},{limit:0},{unit:'eur'},{name:' '},{windowHours:0},{used:-1},{used:1.5},{expires:'soon'},{recordedAt:'yesterday'}])as.equal(U.ubValidCredits([Object.assign({},good,patch)]),false,JSON.stringify(patch));
  // R3 paste -> inventory merge: kinds mapped, duplicates skipped, nothing removed.
  as.equal(U.ubResetKind('Weekly + 5 hr'),'full');as.equal(U.ubResetKind('Full reset'),'full');as.equal(U.ubResetKind('Weekly'),'weekly');as.equal(U.ubResetKind('5 hr'),'5h');
- const existing=[{id:'r0',kind:'full',expires:'2026-12-01 01:27',status:'used'}];
- let m=U.ubMergeResets(existing,[{kind:'Weekly + 5 hr',expires:'2026-12-01 01:27'},{kind:'Weekly + 5 hr',expires:'2026-12-02 04:09'}],i=>'n'+i);
+ const existing=[{id:'r0',kind:'full',expires:'2026-12-03 02:15',status:'used'}];
+ let m=U.ubMergeResets(existing,[{kind:'Weekly + 5 hr',expires:'2026-12-03 02:15'},{kind:'Weekly + 5 hr',expires:'2026-12-05 06:40'}],i=>'n'+i);
  as.equal(m.added,1);as.equal(m.known,1);as.deepEqual(m.list.map(r=>[r.id,r.status]),[['r0','used'],['n0','unused']]);
  as.equal(existing.length,1,'input list not mutated');
- m=U.ubMergeResets(m.list,[{kind:'Weekly + 5 hr',expires:'2026-12-02 04:09'}],i=>'n'+i);as.equal(m.added,0);
+ m=U.ubMergeResets(m.list,[{kind:'Weekly + 5 hr',expires:'2026-12-05 06:40'}],i=>'n'+i);as.equal(m.added,0);
  // Value of pressing a reset now: the owner's two conditions, numbers only.
  const rd={usageReading:{recordedAt:iso}};
  let v=U.ubResetValue([{window:'weekly',used:'95',nextReset:'2026-12-16 10:00',...rd},{window:'5h',used:'',nextReset:'',...rd}],NOW);
@@ -455,12 +455,42 @@ for(const phrase of ['function rankedQuotas(', 'function compactQuotaCard(', 'da
   v=U.ubResetValue([{id:'f',subId:'x1',window:'5h',used:'95',nextReset:'2026-12-12 20:00',usageReading:{recordedAt:iso}}],NOW,null,['5h']);
   as.deepEqual([v.blocked,v.spendTime,v.needMs],[true,true,H]);
  }
+ // Review 6 of 2ee93850 (S1, S2, S5, S7) and the owner's UNDER-USE rule: SYNTHETIC only.
+ {
+  const sub=o=>Object.assign({id:'y1',provider:'Claude',plan:'Y',emails:'',status:'keep'},o);
+  const cy=o=>Object.assign({},good,{id:'y9',limit:10000,used:0,resetAt:'',windowHours:24,recordedAt:iso},o);
+  const END2=U.parseBD('2026-12-12 18:00'),N1=NOW+60000;
+  const quota=(used,t)=>U.ubBoardRows({subs:[sub({endDate:'2026-12-12 18:00',endDateVerified:true})],quotas:[{id:'c24',subId:'y1',model:'m',window:'custom',cycleHours:'24',used,nextReset:'2026-12-13 16:00',usageReading:{recordedAt:new Date(t-60000).toISOString()}}],milestones:[]},t)[0].state;
+  // S5: access ends in 2h on a 24h window. Nothing used: UNDER at minute 0 and minute 1. 5% used: OK at both.
+  for(const t of [NOW,N1]){
+   as.equal(U.ubCreditInfo(cy({resetAt:'2026-12-13 16:00'}),t,true,END2).state,'under','capped 24h credit, nothing used');
+   as.equal(U.ubCreditInfo(cy({resetAt:'2026-12-13 16:00',used:500}),t,true,END2).state,'ok','capped 24h credit, fast start');
+   as.equal(quota('0',t),'under');as.equal(quota('5',t),'ok');
+  }
+  // The rule keeps an uncapped fresh window OK and an uncapped 12% at 43% elapsed on pace (D2, Q1).
+  as.equal(U.ubCreditInfo(cy({resetAt:'2026-12-13 16:00'}),N1).state,'ok');
+  // S1: a 5h block with 5h and weekly resets unused presses the 5h reset: 1h threshold.
+  let v=U.ubResetValue([{id:'f',subId:'y1',window:'5h',used:'96',nextReset:'2026-12-12 19:00',usageReading:{recordedAt:iso}},{id:'w',subId:'y1',window:'weekly',used:'19',nextReset:'2026-12-18 16:00',usageReading:{recordedAt:iso}}],NOW,NOW+2*H,['5h','weekly']);
+  as.deepEqual([v.blocked,v.pressKind,v.spendTime],[true,'5h',true]);
+  // S7: a date-only natural reset two days ahead is surely 24h+ away; one tomorrow is undecided; today is No.
+  const wk=d=>[{id:'w',subId:'y1',window:'weekly',used:'97',nextReset:d,usageReading:{recordedAt:iso}}];
+  as.equal(U.ubResetValue(wk('2026-12-14'),NOW,null,['weekly']).spendTime,true);
+  as.equal(U.ubResetValue(wk('2026-12-13'),NOW,null,['weekly']).spendTime,null);
+  as.equal(U.ubResetValue(wk('2026-12-12'),NOW,null,['weekly']).spendTime,false);
+  // S2: the same expiry in two spellings is one reset.
+  const m6=U.ubMergeResets([{id:'r1',kind:'weekly',expires:'2026-12-15T12:00',status:'unused'}],[{kind:'Weekly',expires:'2026-12-15 12:00'}],i=>'n'+i);
+  as.deepEqual([m6.added,m6.known],[0,1]);
+ }
  // Render and write paths for review 3 and 4 (static source checks; Chromium covers behaviour in use_before_smoke).
  as.ok(html.includes('if(stableStorage&&!storeIsCurrent()){alert(STALE_TAB_MESSAGE);return false;}'),'M1/M2 commit-time guard');
  as.ok(html.includes('const items=ubPoolRows(s,now).filter(r=>!r.duet).map(row=>{')&&html.includes("promo=s.duet,rows=ubPoolRows(s,now).filter(r=>r.duet);"),'P3/P4 sheet uses the board rows');
- as.equal((html.match(/ubStatusMarkup\(/g)||[]).length,4,'one status renderer: defined once, used by board, credit sheet and Duet sheet');
+ as.equal((html.match(/ubStatusMarkup\(/g)||[]).length,5,'one status renderer: defined once, used by board, credit sheet, Duet sheet and the open-sheet live refresh');
+ as.ok(html.includes('refreshOpenSheetStatus();')&&html.includes("dlg.querySelectorAll('[data-ub-sub]')"),'S9 open sheet refreshes with the board');
+ as.ok(html.includes('raw===null?!storeKeySeen&&!data.meta.revision')&&html.includes('lastSaved=true;storeKeySeen=true;'),'S6 vanished stored copy is not a first run');
+ as.ok(html.includes("left for ${span}")&&html.includes('Balance unknown · minimum $'),'S3 minutes, S8 unknown balance');
  as.ok(html.includes('.duet-card dd small{display:block')&&html.includes('.btn.ub-toggle{min-height:44px'),'Q5/Q7 sheet lines and toggle target');
- as.equal((html.match(/if\(prev\)for\(const k of Object\.keys\(prev\)\)if\(!\(k in entry\)\)entry\[k\]=prev\[k\];/g)||[]).length,1,'P7 edit keeps unknown fields');
+ as.equal((html.match(/if\(prev\)for\(const k of Object\.keys\(prev\)\)if\(!Object\.prototype\.hasOwnProperty\.call\(entry,k\)\)entry\[k\]=prev\[k\];/g)||[]).length,1,'P7/S4 edit keeps unknown own fields');
+ as.ok(!/\(k in (entry|promo|w)\)/.test(html),'S4 no prototype-sensitive key check in the editor merges');
  as.ok(!html.includes('promo.recordedAt=new Date().toISOString();'),'M9 Duet save no longer re-stamps unconditionally');
  as.ok(!/fetch\(|XMLHttpRequest|sendBeacon|WebSocket|localStorage|document\./.test(b5[1]),'use-before block stays pure');
  console.log('PASS: use-before board order (22 pools, 6 resets, 3 credit pools + Duet), pace math, states, reset/credit validation, paste merge — synthetic only');

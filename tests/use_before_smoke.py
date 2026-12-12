@@ -731,6 +731,92 @@ def run_review5(browser, origin, width, height):
           'cancelled plan as history, Duet status lines, short-access reason, 44px board toggle')
 
 
+def review6_data():
+    """Synthetic fixture for the sixth independent review (S3, S4, S6, S8, S9)."""
+    aging = (NOW - timedelta(hours=24) + timedelta(minutes=1)).isoformat(timespec='milliseconds').replace('+00:00', 'Z')
+    credit = dict(unit='usd', balance=None, minBalance=None, firstUseAt='', recordedAt=RECENT, expires='',
+                  resetAt='2026-12-18 16:00', windowHours=168, limit=10000)
+    base = dict(renewDay='', cancelDate='', credit='', memo='', status='keep', endDate='')
+    s0 = dict(base, id='s0', provider='Claude', plan='Claude Pro', emails='Test Account A',
+              creditPools=[dict(credit, id='k1', name='Aging pool', used=1000, recordedAt=aging),
+                           dict(credit, id='k2', name='Short pool', used=2500, expires='2026-12-12 16:15'),
+                           dict(credit, id='k3', name='Minimum pool', used=1000, minBalance=300),
+                           dict(credit, id='k4', name='Own key pool', used=1000, constructor='synthetic extension')],
+              fullResets=[dict(id='r1', kind='full', expires='2026-12-20 04:00', status='unused',
+                               constructor='synthetic extension')],
+              duet=dict(weekly=dict(limit=10000, used=2000, reset='2026-12-18 16:00', recordedAt=RECENT,
+                                    constructor='synthetic window'),
+                        daily=None, expires='', constructor='synthetic extension'))
+    return dict(meta=dict(snapshot='synthetic', version='3.4.0', updated='2026-12-12 15:00', revision=5),
+                subs=[s0], quotas=[], milestones=[])
+
+
+def run_review6(browser, origin, width, height):
+    raw0 = json.dumps(review6_data())
+    context = browser.new_context(viewport={'width': width, 'height': height}, is_mobile=True, has_touch=True,
+                                  timezone_id='Asia/Dhaka', service_workers='block')
+    context.add_init_script(f'if (!localStorage.getItem({json.dumps(STORE)})) '
+                            f'localStorage.setItem({json.dumps(STORE)}, {json.dumps(raw0)});')
+    page = context.new_page()
+    page.clock.install(time=NOW)
+    errors, dialogs = [], []
+    page.on('pageerror', lambda e: errors.append(str(e)))
+    page.on('dialog', lambda d: (dialogs.append(d.message), d.accept()))
+    page.goto(origin)
+    board, dialog = page.locator('#useBeforeBoard'), page.locator('#cockpitDialog')
+    # S3: 15 minutes left is written in minutes. S8: a minimum with no balance is shown as unknown.
+    expect(board.locator('li[data-ub-type="credit"]').filter(has_text='Short pool').first).to_contain_text('left for 15m')
+    open_provider(page, 's0')
+    expect(dialog.locator('[data-credit-id="k3"]')).to_contain_text('Balance unknown · minimum $3.00 · condition unknown')
+    # S9: the sheet stays open while the reading turns 24h old; it turns STALE on the same tick as Home.
+    k1 = dialog.locator('[data-credit-id="k1"]')
+    assert k1.get_attribute('data-ub-state') != 'stale', k1.text_content()
+    page.clock.run_for(125000)
+    expect(k1).to_have_attribute('data-ub-state', 'stale')
+    expect(k1.locator('.ub-state')).to_have_text('STALE · Old reading')
+    close_dialog(page)
+    page.locator('[data-tab="overview"]').first.click()
+    expect(board.locator('li[data-ub-type="credit"]').filter(has_text='Aging pool').first).to_have_attribute('data-ub-state', 'stale')
+    # S4: a key named like a JavaScript built-in survives credit, reset and Duet edits.
+    for selector in ('[data-edit="credit"][data-item="k4"]', '[data-edit="reset"][data-item="r1"]', '[data-edit="duet"]'):
+        open_provider(page, 's0')
+        dialog.locator(selector).first.click()
+        page.locator('#sheetSave').click()
+        expect(page.locator('#sheetback')).to_be_hidden()
+        if dialog.is_visible():
+            close_dialog(page)
+    s0 = subs_by_id(storage(page))['s0']
+    k4 = [c for c in s0['creditPools'] if c['id'] == 'k4'][0]
+    assert k4.get('constructor') == 'synthetic extension', k4
+    assert s0['fullResets'][0].get('constructor') == 'synthetic extension', s0['fullResets']
+    assert s0['duet'].get('constructor') == 'synthetic extension', s0['duet']
+    assert s0['duet']['weekly'].get('constructor') == 'synthetic window', s0['duet']
+    assert not errors, errors
+    context.close()
+    # S6: a revisionless copy open in tab A; tab B removes the stored key; A's save is refused and nothing returns.
+    legacy = review6_data()
+    del legacy['meta']['revision']
+    context = browser.new_context(viewport={'width': width, 'height': height}, timezone_id='Asia/Dhaka',
+                                  service_workers='block')
+    context.add_init_script(f'if (!localStorage.getItem({json.dumps(STORE)}) && !sessionStorage.getItem("seeded")) '
+                            f'{{ localStorage.setItem({json.dumps(STORE)}, {json.dumps(json.dumps(legacy))}); sessionStorage.setItem("seeded", "1"); }}')
+    a = context.new_page()
+    messages = []
+    a.on('dialog', lambda d: (messages.append(d.message), d.accept()))
+    a.goto(origin)
+    b = context.new_page()
+    b.goto(origin)
+    b.evaluate(f'localStorage.removeItem({json.dumps(STORE)})')
+    open_provider(a, 's0')
+    a.locator('#cockpitDialog [data-edit="sub"]').click()
+    a.locator('#sheetSave').click()
+    expect(a.locator('#sheetError')).to_have_text('Saved data changed in another tab. Reopen the app before updating.')
+    assert a.evaluate(f'localStorage.getItem({json.dumps(STORE)})') is None, 'a cleared copy came back'
+    context.close()
+    print(f'PASS review-6 regressions {width}x{height}: minutes under 1h, unknown balance condition, open sheet turns '
+          'STALE with Home, built-in-named keys kept by credit/reset/Duet edits, cleared copy not restored by a stale tab')
+
+
 def main():
     evidence = Path(sys.argv[1] if len(sys.argv) > 1 else 'use-before-evidence').resolve()
     assert ROOT not in evidence.parents and evidence != ROOT, 'keep screenshots outside the repository'
@@ -745,6 +831,7 @@ def main():
             run_review3(browser, origin, width, height)
             run_review4(browser, origin, width, height)
             run_review5(browser, origin, width, height)
+            run_review6(browser, origin, width, height)
         browser.close()
 
 
