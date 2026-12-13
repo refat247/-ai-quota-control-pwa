@@ -199,7 +199,11 @@ def exercise(browser, origin):
     entries = page.locator('[aria-labelledby="buildVersionTitle"] dt')
     # The expected list is read from the built source, so a new release entry cannot leave this check stale (review 7).
     labels = release_labels()
-    assert len(labels) >= 32 and labels[1:5] == ["PWA polish · Option 1", "PR #34", "PR #31", "PR #33"], labels[:5]
+    # Newest first: the first entry is the running version; older entries keep their order below new releases.
+    version = json.load(open(SITE.parent / "package.json", encoding="utf-8"))["version"]
+    assert labels[0].startswith(version + " "), labels[:2]
+    k = labels.index("PWA polish · Option 1")
+    assert len(labels) >= 32 and labels[k:k + 4] == ["PWA polish · Option 1", "PR #34", "PR #31", "PR #33"], labels[:k + 4]
     expect(entries).to_have_count(len(labels))
     expect(entries).to_have_text(labels)
     expect(page.get_by_text("PR #30", exact=True)).to_be_visible()
