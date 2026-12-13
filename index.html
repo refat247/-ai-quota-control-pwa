@@ -676,7 +676,8 @@ function ubValidResets(list){
  return list.every(r=>{
   if(!r||typeof r!=='object'||Array.isArray(r)||!ubIdOk(r.id)||ids.has(r.id))return false;
   ids.add(r.id);
-  return Object.hasOwn(ubKinds(),r.kind)&&['unused','used'].includes(r.status)&&ubDate(r.expires);
+  // The kind must be the string itself: Object.hasOwn turns ["weekly"] into "weekly" (review 8, V2).
+  return typeof r.kind==='string'&&Object.hasOwn(ubKinds(),r.kind)&&['unused','used'].includes(r.status)&&ubDate(r.expires);
  });
 }
 function ubAmountOk(v){return v===null||Number.isSafeInteger(v)&&v>=0;}
@@ -756,8 +757,10 @@ function ubPace(used,resetMs,windowMs,now,endMs=null,capWhat='access end'){
 //           and not (projection >= 100%, or usage at the very start of the window)
 //   OK    : otherwise
 // Every comparison allows UB_EPS of floating-point error, so an exact threshold lands on its stated side (review 7).
-const UB_EPS=1e-9;
-function ubPaceState(used,pace){
+// Precision contract (review 8, V3): 1e-12 is far above the rounding error of these ratios and far below any real
+// difference for amounts up to 10^11 units, so exact thresholds land on their stated side; beyond that is not promised.
+const UB_EPS=1e-12;
+function ubPaceState(used,pace,share=null){
  if(!pace)return null;
  const cap=pace.capWhat==='expiry'?'it ends':'access ends',by=pace.capped?'before '+cap:'before reset';
  const under={state:'under',why:pace.capped?'Large share likely unused before '+cap:'Large share likely unused at reset'};
@@ -767,10 +770,24 @@ function ubPaceState(used,pace){
  // The projection rule is for uncapped windows only (D7). A capped window's elapsed share also counts the time cut
  // off by the access end or expiry, so this rule would call a fresh week with 60h of access UNDER (review 7, T1).
  if(!pace.capped&&trusted&&pace.spent>=0.5-UB_EPS&&pace.projected<60-UB_EPS)return under;
- const shareLeft=(100-used)/100,timeLeft=Math.min(1,pace.leftMs/pace.windowMs);
+ // Credit pools pass the share left straight from their amounts (left/limit), not through a rounded percent (V3).
+ const shareLeft=Number.isFinite(share)?share:(100-used)/100,timeLeft=Math.min(1,pace.leftMs/pace.windowMs);
  const usesAll=pace.projected===null?used>0:pace.projected>=100-UB_EPS;
  if((pace.capped||!trusted)&&pace.leftMs<=172800000&&shareLeft>=0.4-UB_EPS&&shareLeft-timeLeft>=0.25-UB_EPS&&!usesAll)return under;
  return null;
+}
+// A date-only reset is somewhere in that Dhaka day (S7). With a known window length the rules above judge every
+// possible reset minute of the day; a state is used only when all of them agree, OK included (review 8, V1).
+// Returns null when they differ, when the day has already begun, or when nothing can be judged: the 48h fallback
+// then decides, as before (P2).
+function ubDayState(used,day,windowMs,now,endMs,capWhat,share=null){
+ if(!day||!day.dateOnly||!Number.isFinite(used)||!Number.isFinite(windowMs)||!(windowMs>0)||day.ms<=now)return null;
+ let first=null;
+ for(let t=day.ms;t<=ubEnd(day);t+=60000){
+  const s=ubPaceState(used,ubPace(used,t,windowMs,now,endMs,capWhat),share)||{state:'ok',why:''};
+  if(!first)first=s;else if(s.state!==first.state)return null;
+ }
+ return first;
 }
 function ubQuotaState(o){
  if(o.passed)return {state:'stale',why:'Reset passed · check provider'};
@@ -817,18 +834,20 @@ function ubCreditInfo(c,now,checkAge=true,end=null){
  if(c.used===null&&c.balance===null)return out('stale','Reading unknown');
  if(!(age>=0))return out('stale','Reading time unknown');
  if(age>=86400000)return out('stale','Old reading');
- let pace=null;
- if(c.limit&&c.used!==null&&c.windowHours>0&&resetMs!==null){
-  // Nothing is usable after the verified access end or the pool's own expiry, so pace is capped at the earlier.
-  const aEnd=accessEnd?ubEnd(accessEnd):null,eEnd=exp?ubEnd(exp):null;
-  const caps=[aEnd,eEnd].filter(Number.isFinite),cap=caps.length?Math.min(...caps):null;
-  pace=ubPace(usedPct,resetMs,c.windowHours*3600000,now,cap,cap!==null&&cap===aEnd?'access end':'expiry');
- }
+ let pace=null,dayState=null;
+ // Nothing is usable after the verified access end or the pool's own expiry, so pace is capped at the earlier.
+ const aEnd=accessEnd?ubEnd(accessEnd):null,eEnd=exp?ubEnd(exp):null;
+ const caps=[aEnd,eEnd].filter(Number.isFinite),cap=caps.length?Math.min(...caps):null,capWhat=cap!==null&&cap===aEnd?'access end':'expiry';
+ const shareLeft=left!==null&&c.limit?left/c.limit:null;
+ if(c.limit&&c.used!==null&&c.windowHours>0&&resetMs!==null)pace=ubPace(usedPct,resetMs,c.windowHours*3600000,now,cap,capWhat);
+ else if(c.limit&&c.used!==null&&c.windowHours>0&&reset&&reset.dateOnly)dayState=ubDayState(usedPct,reset,c.windowHours*3600000,now,cap,capWhat,shareLeft);
  // At the limit the estimate is still shown (0%/day left to use, M7).
  if(left!==null&&left<=0)return out('over','At limit',{pace});
  if(balanceOk===false)return out('over','Balance below minimum · access condition not met',{pace});
- const p=ubPaceState(usedPct,pace);
+ const p=ubPaceState(usedPct,pace,shareLeft)||dayState;
  if(p)return out(p.state,p.why,{pace});
+ // Every possible reset minute of a date-only day gave OK: the fallback below must not override it (V1).
+ if(dayState)return out('ok','',{pace});
  // 48h fallback only when pace math could not judge. If pace judged (even "too early to call"), its verdict
  // stands: a heuristic must never contradict a projection (M5).
  const judged=Boolean(pace);
@@ -929,9 +948,12 @@ function ubBoardRows(data,now){
    const readingMs=ubIso(q.usageReading&&q.usageReading.recordedAt);
    let st=ubQuotaState({window:q.window,used,resetMs,passed,readingAgeMs:readingMs===null?NaN:now-readingMs,windowMs,now,endMs});
    const pace=q.window!=='5h'&&resetMs!==null?ubPace(used,resetMs,windowMs,now,endMs):null;
+   // A date-only reset with a known window: every possible reset minute of that day is judged (review 8, V1).
+   const dayState=st.state==='ok'&&q.window!=='5h'&&resetMs===null&&r&&r.dateOnly&&!passed?ubDayState(used,r,windowMs,now,endMs,'access end'):null;
+   if(dayState)st=dayState;
    // Pace could not judge (reset without a time, or no window length): a fresh reading with 40%+ left and a usable
    // deadline (reset or access end) within 48h is UNDER-USE, the same fallback credit pools use (review 4, P2).
-   const judged=Boolean(pace);
+   const judged=Boolean(pace)||Boolean(dayState);
    const live=Boolean(deadline&&deadline.what!=='Reset passed'&&ubEnd(deadline)>now);
    if(st.state==='ok'&&!judged&&q.window!=='5h'&&used<=60&&live&&ubEnd(deadline)-now<=2*DAY)
     st={state:'under',why:deadline===endDl?'Large share likely unused before access ends':'Large share unused · reset within 48h'};
@@ -2087,6 +2109,10 @@ function importDataset(x){
  if(!validDataset(x)){alert('Invalid JSON dataset. Check that all quotas reference subscriptions, there are no duplicate IDs, and Grok has no 5-hour entries.');return false;}
  const dateError=importDateError(x);
  if(dateError){alert('Import stopped. '+dateError);return false;}
+ // A supplied projection interval must be a positive, finite number of hours, as the editor requires (review 8, V4). Blank stays allowed;
+ // only import is checked, so stored data never becomes newly locked on load.
+ const badCycle=x.quotas.find(q=>!(q.cycleHours===undefined||q.cycleHours===null||q.cycleHours===''||(typeof q.cycleHours==='number'||typeof q.cycleHours==='string'&&q.cycleHours.trim()!=='')&&Number.isFinite(Number(q.cycleHours))&&Number(q.cycleHours)>0));
+ if(badCycle){alert('Import stopped. Projection interval (hours) of "'+String(badCycle.model).slice(0,60)+'" must be a positive number of hours or blank.');return false;}
  if(!confirm('Import replaces all currently saved entries. Export your existing JSON backup first if you need it. Proceed?'))return false;
  if(!commit(copy(x))){alert('Import not saved. Your prior browser records remain unchanged.');return false;}
  alert('Import saved. Reopen the same HTTPS address to verify persistence.');return true;

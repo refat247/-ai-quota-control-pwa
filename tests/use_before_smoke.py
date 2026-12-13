@@ -897,6 +897,65 @@ def run_review7(browser, origin, width, height):
           'count and pressing-now check with focus kept, own __proto__ kept by credit/reset/Duet edits')
 
 
+def review8_data():
+    """Synthetic fixture for the eighth independent review (V1 date-only reset with an earlier access end)."""
+    base = dict(renewDay='', cancelDate='', credit='', memo='', status='keep')
+    quota = dict(scope='synthetic', window='weekly', behavior='manual', cycleHours='', project=False, verified=False,
+                 note='', usageReading=dict(source='manual', recordedAt=RECENT))
+    s1 = dict(base, id='s1', provider='Claude', plan='Claude Pro', emails='Test Account A', endDate='2026-12-14 16:00',
+              endDateVerified=True)
+    quotas = [dict(quota, id='qd', subId='s1', model='Date-only week', used='60', nextReset='2026-12-17'),
+              dict(quota, id='qc', subId='s1', model='Custom pool', window='custom', cycleHours='24', used='10',
+                   nextReset='2026-12-13 10:00')]
+    return dict(meta=dict(snapshot='synthetic', version='3.4.0', updated='2026-12-12 15:00', revision=5),
+                subs=[s1], quotas=quotas, milestones=[])
+
+
+def run_review8(browser, origin, width, height):
+    raw0 = json.dumps(review8_data())
+    context = browser.new_context(viewport={'width': width, 'height': height}, timezone_id='Asia/Dhaka',
+                                  service_workers='block')
+    context.add_init_script(f'if (!localStorage.getItem({json.dumps(STORE)})) '
+                            f'localStorage.setItem({json.dumps(STORE)}, {json.dumps(raw0)});')
+    page = context.new_page()
+    page.clock.install(time=NOW)
+    errors, dialogs = [], []
+    page.on('pageerror', lambda e: errors.append(str(e)))
+    page.on('dialog', lambda d: (dialogs.append(d.message), d.accept()))
+    page.goto(origin)
+    board = page.locator('#useBeforeBoard')
+    # V1: reset on a date only, access ends first; every possible reset minute of that day projects over 100%.
+    expect(board.locator('li[data-ub-type="quota"]').filter(has_text='Date-only week').first).to_have_attribute('data-ub-state', 'over')
+    # V2 / V4: an invalid reset kind or a non-finite projection interval stops the import; storage is unchanged.
+    before = storage(page)
+    bad_kind = review8_data()
+    bad_kind['subs'][0]['fullResets'] = [dict(id='r1', kind=['weekly'], expires='2026-12-20 04:00', status='unused')]
+    paste_import(page, bad_kind)
+    expect(page.locator('#pasteJSON')).to_be_visible()
+    assert dialogs[-1] == 'Import stopped. Check the Full reset inventory and credit pool entries.', dialogs
+    assert storage(page) == before, 'invalid reset kind changed storage'
+    for value in ('Infinity', '-5', '0', 'abc', ' '):
+        bad_cycle = review8_data()
+        bad_cycle['quotas'][1]['cycleHours'] = value
+        paste_import(page, bad_cycle)
+        assert dialogs[-1].startswith('Import stopped. Projection interval (hours) of "Custom pool"'), dialogs
+        assert storage(page) == before, f'cycleHours {value} changed storage'
+    # Blank and positive finite intervals still import (AC4).
+    for value in ('', '24', 24):
+        good = review8_data()
+        good['quotas'][1]['cycleHours'] = value
+        good['meta']['revision'] = json.loads(storage(page))['meta'].get('revision', 0) + 1
+        paste_import(page, good)
+        assert dialogs[-1].startswith('Import saved'), (value, dialogs)
+        assert json.loads(storage(page))['quotas'][1]['cycleHours'] == value, value
+    fits(page)
+    assert not errors, errors
+    context.close()
+    print(f'PASS review-8 regressions {width}x{height}: date-only reset with earlier access end judged over the whole day, '
+          'invalid reset kind and non-finite/zero/negative/text projection interval refused with storage unchanged, '
+          'blank/positive intervals still import')
+
+
 def main():
     evidence = Path(sys.argv[1] if len(sys.argv) > 1 else 'use-before-evidence').resolve()
     assert ROOT not in evidence.parents and evidence != ROOT, 'keep screenshots outside the repository'
@@ -913,6 +972,7 @@ def main():
             run_review5(browser, origin, width, height)
             run_review6(browser, origin, width, height)
             run_review7(browser, origin, width, height)
+            run_review8(browser, origin, width, height)
         browser.close()
 
 

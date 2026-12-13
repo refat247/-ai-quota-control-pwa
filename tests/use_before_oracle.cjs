@@ -7,7 +7,7 @@ const fs=require('node:fs'),as=require('node:assert/strict'),path=require('node:
 const html=fs.readFileSync(path.join(__dirname,'..','index.html'),'utf8');
 const pb=html.match(/function parseBD\(s\)\{[^\n]*\n/),blk=html.match(/\/\*USE-BEFORE-START\*\/([\s\S]*?)\/\*USE-BEFORE-END\*\//);
 as.ok(pb&&blk,'use-before block missing');
-const U=new Function(pb[0]+blk[1]+';return {ubPace,ubPaceState,ubCreditInfo,ubBoardRows,ubMergeResets,parseBD,ubSetOwn:typeof ubSetOwn==="function"?ubSetOwn:null};')();
+const U=new Function(pb[0]+blk[1]+';return {ubPace,ubPaceState,ubCreditInfo,ubBoardRows,ubMergeResets,parseBD,ubValidResets,ubSetOwn:typeof ubSetOwn==="function"?ubSetOwn:null};')();
 const MIN=60000,H=60*MIN,D=24*H;
 
 // u10: used in tenths of a percent (0..1000). w, r, e: window length, time to reset, time to the usable end
@@ -77,4 +77,54 @@ as.equal(oracle(0,10080,10020,3600),'ok','review 7 T1: fresh week, access 60h aw
  as.equal((html.match(/ubSetOwn\(promo,k,prevDuet\[k\]\)|ubSetOwn\(w,k,p\[k\]\)/g)||[]).length,2,'Duet edit keeps own fields');
  as.ok(!/\)\)(entry|promo|w)\[k\]=/.test(html),'no plain assignment left in the editor merges');
 }
-console.log(`PASS: use-before oracle — ${checked} pace cases match the D7 decision table; access-end/expiry caps end to end; non-finite window; own fields incl. __proto__ kept`);
+// Review 8, V1: a date-only reset with a known window. The reset can be any minute of that Dhaka day; the app may
+// show a state only when the frozen rules give it for every one of those minutes. Otherwise (or when the day has
+// begun) the 48h fallback applies: 40%+ left and the usable end (access end or the end of the reset day) within 48h.
+let dayChecked=0;const dayBad=[];
+{
+ const T=s=>U.parseBD(s).ms,MINUTE=60000;
+ const USED10=[0,100,250,400,500,600,601,700,900];
+ const ENDS10=[null,60,600,1440,2160,2879,2881,3600,8000];
+ for(const nowText of ['2026-12-13 08:00','2026-12-13 23:30']){
+  const NOW=T(nowText),iso=new Date(NOW-MINUTE).toISOString();
+  for(const w of [1440,2880,10080])for(const dOff of [1,2,3,4,7,8])for(const e of ENDS10)for(const u of USED10){
+   const day=new Date(NOW+21600000+dOff*86400000).toISOString().slice(0,10);
+   const dayStart=(T(day)-NOW)/MINUTE; // minutes from now to 00:00 of the reset day
+   const states=new Set();for(let k=0;k<1440;k++)states.add(oracle(u,w,dayStart+k,e));
+   const usableEnd=Math.min(e===null?Infinity:e,dayStart+1440-1/60000); // the day ends at 23:59:59.999
+   const fallback=(1000-u>=400)&&usableEnd<=2880?'under':'ok';
+   const want=states.size===1?[...states][0]:fallback;
+   const endText=e===null?'':new Date(NOW+e*MINUTE+21600000).toISOString().slice(0,16).replace('T',' ');
+   const sub={id:'d1',provider:'Claude',plan:'D',emails:'',status:'keep',endDate:endText,endDateVerified:e!==null};
+   const qWin=w===10080?{window:'weekly'}:{window:'custom',cycleHours:String(w/60)};
+   const quota=U.ubBoardRows({subs:[sub],quotas:[Object.assign({id:'dq',subId:'d1',model:'m',used:String(u/10),nextReset:day,usageReading:{recordedAt:iso}},qWin)],milestones:[]},NOW).find(x=>x.type==='quota');
+   const credit=U.ubCreditInfo({id:'dc',name:'Pool',unit:'count',limit:1000,used:u,balance:null,minBalance:null,resetAt:day,firstUseAt:'',windowHours:w/60,expires:'',recordedAt:iso},NOW,true,e===null?null:U.parseBD(endText));
+   for(const [path,got] of [['quota',quota&&quota.state],['credit',credit.state]]){dayChecked++;if(got!==want&&dayBad.length<12)dayBad.push({path,now:nowText,w,day,e,usedPct:u/10,want,got,states:[...states]});}
+  }
+ }
+}
+as.deepEqual(dayBad,[],'date-only reset state differs from the frozen rules');
+
+// Review 8, V3: credit thresholds come from the amounts. Exact integer reference (BigInt) for 24h pools, 8h spent,
+// usable end e minutes away: D7 share and gap at, just below and just above 40% left, up to 10^11 units.
+let amountChecked=0;const amountBad=[];
+{
+ const NOW=U.parseBD('2026-12-13 08:00').ms,iso=new Date(NOW-60000).toISOString(),B=BigInt;
+ for(const L of [1000,1000000,2000000000,100000000000])for(const e of [180,216])for(const dUsed of [-1,0,1]){
+  const used=L*0.6+dUsed,left=L-used,w=1440,sp=480,r=w-sp;
+  // capped (e < r): projection = used/L*100*(sp+e)/sp; D7 needs left/L >= 0.4, left/L - e/w >= 0.25, projection < 100
+  const share40=B(10)*B(left)>=B(4)*B(L),gap=B(4)*B(left)*B(w)-B(4)*B(e)*B(L)>=B(L)*B(w),usesAll=B(used)*B(sp+e)>=B(L)*B(sp);
+  const trustedOver=(B(10)*B(sp)>=B(w)||B(4)*B(used)>=B(L))&&B(10)*B(used)>=B(L)&&B(used)*B(sp+e)>B(L)*B(sp);
+  const want=trustedOver?'over':share40&&gap&&!usesAll?'under':'ok';
+  const resetText=new Date(NOW+r*60000+21600000).toISOString().slice(0,16).replace('T',' '),expText=new Date(NOW+e*60000+21600000).toISOString().slice(0,16).replace('T',' ');
+  const got=U.ubCreditInfo({id:'a1',name:'Count',unit:'count',limit:L,used,balance:null,minBalance:null,resetAt:resetText,firstUseAt:'',windowHours:24,expires:expText,recordedAt:iso},NOW).state;
+  amountChecked++;if(got!==want)amountBad.push({L,used,e,want,got});
+ }
+}
+as.deepEqual(amountBad,[],'credit amount thresholds differ from the exact reference');
+as.equal(U.ubCreditInfo({id:'a2',name:'Count',unit:'count',limit:2000000000,used:1200000001,balance:null,minBalance:null,resetAt:'2026-12-13 16:00',firstUseAt:'',windowHours:24,expires:'2026-12-13 11:00',recordedAt:new Date(U.parseBD('2026-12-13 08:00').ms-60000).toISOString()},U.parseBD('2026-12-13 08:00').ms).state,'ok','review 8 V3 case');
+
+// Review 8, V2: a reset kind must be the string itself.
+as.equal(U.ubValidResets([{id:'r1',kind:['weekly'],expires:'2026-12-20 04:00',status:'unused'}]),false);
+as.equal(U.ubValidResets([{id:'r1',kind:'weekly',expires:'2026-12-20 04:00',status:'unused'}]),true);
+console.log(`PASS: use-before oracle — ${checked} pace cases match the D7 decision table; ${dayChecked} date-only reset days and ${amountChecked} amount-ratio cases match; access-end/expiry caps end to end; non-finite window; own fields incl. __proto__ kept`);
