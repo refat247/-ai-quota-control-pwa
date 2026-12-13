@@ -402,7 +402,10 @@ html[data-quota-vnext="yes"][data-quota-density="comfortable"] .cockpit[data-das
 .use-first-row small.use-first-note.over{color:#C53030;font-weight:700}
 .use-first-empty,.use-first-more{margin:2px 0 0;font-size:12px;color:#265C66}
 .home-setup-next{padding:9px 11px;border:1px dashed #085463;border-radius:12px;background:#F3FAFA}
-.home-setup-next p{margin:3px 0 6px;font-size:12px;color:#265C66}
+.home-setup-next p{margin:3px 0 6px;font-size:12px;color:#265C66;overflow-wrap:anywhere}
+.home-setup-next strong{overflow-wrap:anywhere}
+.home-setup-next button{max-width:100%;white-space:normal;overflow-wrap:anywhere;text-align:left;height:auto}
+.cockpit-icon-tile small{overflow-wrap:anywhere}
 .cockpit-detail-row.pool-target{outline:2px solid #0E6B78;outline-offset:2px;border-radius:10px;background:#F3FAFA}
 .cockpit-icon-tile small.ring-pool{max-width:100%;overflow-wrap:anywhere;padding:0 4px;box-sizing:border-box;font-weight:650}
 .home-pool-meta{display:block;font-size:11px;line-height:1.3;color:#265C66;margin-top:2px;overflow-wrap:anywhere}
@@ -1036,10 +1039,35 @@ let tab='overview',query='',category='all',provider='all',sort='default',allDead
 let publicResetsOpen=false;
 let overlayMode=null,overlayNext=null,returnToProvider=null,dialogReturnFocus=null;
 let usageDraft=null,usageNotice='';
+// 3.5.0 review 1 (#1, #9): live sections are rebuilt on the tick even under focus, so they never show a stale balance.
+// Focus is found again by what the control points at (pool, credit, plan, action), never by position; when that item
+// has gone, focus goes to the section's heading instead of jumping to another pool or to the page body.
+const FOCUS_KEYS=['data-focus-pool','data-focus-credit','data-focus-duet','data-focus-reset','data-open-provider','data-new','data-sub-id','data-ub-toggle','data-home-filter','data-tab'];
+function focusSelector(el){
+ if(!el||!el.getAttribute)return null;
+ const parts=FOCUS_KEYS.filter(k=>el.hasAttribute(k)).map(k=>`[${k}="${CSS.escape(el.getAttribute(k))}"]`);
+ return parts.length?el.tagName.toLowerCase()+parts.join(''):null;
+}
+function focusSectionHeading(section){
+ const h=section&&section.querySelector('h2,h3');if(!h)return false;
+ if(!h.hasAttribute('tabindex'))h.setAttribute('tabindex','-1');
+ h.focus({preventScroll:true});return true;
+}
+function replaceKeepingFocus(section,markup){
+ const active=document.activeElement,had=section.contains(active)&&active!==section,sel=had?focusSelector(active):null;
+ section.innerHTML=markup;
+ if(!had)return;
+ const again=sel&&section.querySelector(sel);
+ if(again)again.focus({preventScroll:true});else focusSectionHeading(section);
+}
+const LIVE_SECTIONS='#homeUseFirst,#useBeforeBoard,#homeProviderList,#homeNextWeekly,#weeklyPriority,.cockpit-icon-grid';
 function restoreDialogOpener(){
  const target=dialogReturnFocus;dialogReturnFocus=null;
  if(!target)return;
  if(target.el?.isConnected){target.el.focus();return;}
+ // The opener was rebuilt by the live tick: find the same pool again; if it left its section, that section's heading.
+ const section=target.section&&document.querySelector(target.section);
+ if(section&&target.sel){const again=section.querySelector(target.sel);if(again){again.focus();return;}if(focusSectionHeading(section))return;}
  if(target.subId){
   const el=document.querySelector(`[data-open-provider="${CSS.escape(target.subId)}"]`);
   if(el)el.focus();
@@ -1306,13 +1334,16 @@ function legacyOverview(){
   <p class="home-footnote">Quota percentages are not combined across models or accounts. “Checked” indicates an owner-marked verification, not a live API update. Renewal day is an estimate; billing time and payment remain unconfirmed.</p>
   <details class="home-extras"><summary>Upcoming decisions · tap for details</summary><section class="section-block">${section('Upcoming decisions','First two tracked events')}<div class="quicklist">${upcoming.map(eventRow).join('')||'<div class="card empty">No upcoming dated events.</div>'}</div><div style="margin-top:8px"><button class="btn sm soft" data-tab="deadlines">All dates</button></div></section></details>`;
 }
-let cockpitQuotaMode='grid',cockpitDateMode='soon',weeklyPriorityLastMarkup='',nextWeeklyLastMarkup='',homeAccountsLastMarkup='',homeKpiLastMarkup='',useFirstLastMarkup='',ubShowAll=false,ubLastMarkup='';
+let cockpitQuotaMode='grid',cockpitDateMode='soon',weeklyPriorityLastMarkup='',nextWeeklyLastMarkup='',homeAccountsLastMarkup='',homeKpiLastMarkup='',useFirstLastMarkup='',quotaTilesLastMarkup='',ubShowAll=false,ubLastMarkup='';
 function rankedQuotas(rows){return rows.map((q,i)=>({q,i})).sort((a,b)=>{const ak=Number.isFinite(quotaUsed(a.q.used)),bk=Number.isFinite(quotaUsed(b.q.used));return Number(bk)-Number(ak)||(bk?Number(b.q.used)-Number(a.q.used):0)||a.i-b.i}).map(x=>x.q)}
 // 3.5.0: the Quotas tile names the pool its ring shows (the most-used known pool). Naming only; the ranking is unchanged.
-function ringPoolLabel(q){const w={weekly:'Weekly','5h':'5-hour',custom:'Custom'}[q.window]||q.window;return [isDuplicateWindowLabel(q.model,q.window)?'':q.model,w].filter(Boolean).join(' · ');}
+// Review 1 (#5): the pool's own saved name is always shown, so "5h" and "5h limit" stay two different pools.
+function ringPoolLabel(q){const w={weekly:'Weekly','5h':'5-hour',custom:'Custom'}[q.window]||q.window,m=String(q.model||'').trim();return m?`${m} · ${w}`:w;}
+// Review 1 (#6): a bounded, plain-text percentage (escaped later), whatever precision the saved value has.
+function plainPercent(v){return v>0&&v<0.01?'<0.01%':Number(v.toFixed(2))+'%';}
 function maxHiddenUsed(rows){
  const q=rankedQuotas(rows).find(q=>Number.isFinite(quotaUsed(q.used)));
- return q?`Max ${Number(q.used)}% used`:'Usage unknown';
+ return q?`Max ${plainPercent(Number(q.used))} used`:'Usage unknown';
 }
 function quotaPercent(value){
  return value>0&&value<0.01?'&lt;0.01%':Number(value.toFixed(2))+'%';
@@ -1329,7 +1360,7 @@ function visualMeter(q,lastSaved=false){
  const tone=!known?'unknown':p>=90?'critical':p>=75?'high':'low';
  const color={low:'#0E6B78',high:'#c8892f',critical:'#C53030',unknown:'#6f8b92'}[tone];
  const dash=(p*1.13097).toFixed(2);
- return `<span class="cockpit-ring tone-${tone}${known&&lastSaved?' meter-last-saved':''}" role="img" aria-label="${escapeHTML(q.model+' '+q.window+': '+(known?p+' percent used'+(lastSaved?', last saved, may be out of date':''):'Usage unknown'))}" style="--meter:${color}"><svg aria-hidden="true" viewBox="0 0 43 43"><circle class="meter-track" cx="21.5" cy="21.5" r="18"/><circle class="meter-used" cx="21.5" cy="21.5" r="18" stroke-dasharray="${dash} 113.1"/></svg><span class="meter-text"><span>${known?quotaPercent(p)+'<small>Used</small>':'—<small>Unknown</small>'}</span></span></span>`;
+ return `<span class="cockpit-ring tone-${tone}${known&&lastSaved?' meter-last-saved':''}" role="img" aria-label="${escapeHTML(q.model+' '+q.window+': '+(known?plainPercent(p).replace('%','')+' percent used'+(lastSaved?', last saved, may be out of date':''):'Usage unknown'))}" style="--meter:${color}"><svg aria-hidden="true" viewBox="0 0 43 43"><circle class="meter-track" cx="21.5" cy="21.5" r="18"/><circle class="meter-used" cx="21.5" cy="21.5" r="18" stroke-dasharray="${dash} 113.1"/></svg><span class="meter-text"><span>${known?quotaPercent(p)+'<small>Used</small>':'—<small>Unknown</small>'}</span></span></span>`;
 }
 function compactReadingCue(q,now){
  const reading=readingInfo(q);
@@ -1589,9 +1620,17 @@ function ubStatusMarkup(row,now,extra){
 }
 // 3.5.0 (F4): a 5-hour pool with a large share left just before its reset. A hint only: the badge stays as D8 decides.
 function ubResetsSoonText(row,now){
- if(row.type!=='quota'||row.q.window!=='5h'||row.state!=='ok'||!Number.isFinite(row.used)||!row.deadline||row.deadline.what!=='Resets')return '';
+ // Review 1 (#4): only a reset with a known time; a date-only reset cannot be "within the hour".
+ if(row.type!=='quota'||row.q.window!=='5h'||row.state!=='ok'||!Number.isFinite(row.used)||!row.deadline||row.deadline.what!=='Resets'||row.deadline.dateOnly)return '';
  const left=100-row.used,ms=ubEnd(row.deadline)-now;
  return left>=25&&ms>0&&ms<=3600000?`Resets soon · ${ubPct(left)} unused unless used now`:'';
+}
+// Review 1 (#2): every board row names the item it opens: quota pool, credit pool, Duet window or full reset.
+function ubFocusAttr(row){
+ if(row.type==='quota')return ` data-focus-pool="${escapeHTML(row.q.id)}"`;
+ if(row.type==='reset')return ` data-focus-reset="${escapeHTML(row.f.id)}"`;
+ if(row.duet)return ` data-focus-duet="${escapeHTML(row.key)}"`;
+ return row.c?` data-focus-credit="${escapeHTML(row.c.id)}"`:'';
 }
 function ubRowMarkup(row,now){
  const {s,state,deadline}=row,plan=planDisplayName(s);
@@ -1608,7 +1647,7 @@ function ubRowMarkup(row,now){
   kind=row.duet?row.c.name:'Credit · '+row.c.name;amount=ubCreditAmount(row.c,row.info);extra=ubCreditExtra(row);
  }
  const ms=deadline?ubEnd(deadline):'';
- return `<li class="ub-row" data-ub-type="${row.type}" data-ub-state="${state}" data-deadline-ms="${ms}"><button type="button" data-open-provider="${escapeHTML(s.id)}"${row.type==='quota'?` data-focus-pool="${escapeHTML(row.q.id)}"`:''}><strong>${escapeHTML(plan)}${account?` · ${escapeHTML(account)}`:''}</strong><span class="ub-amount">${escapeHTML(amount)}</span><small>${escapeHTML(kind)}</small>${ubStatusMarkup(row,now,extra)}</button></li>`;
+ return `<li class="ub-row" data-ub-type="${row.type}" data-ub-state="${state}" data-deadline-ms="${ms}"><button type="button" data-open-provider="${escapeHTML(s.id)}"${ubFocusAttr(row)}><strong>${escapeHTML(plan)}${account?` · ${escapeHTML(account)}`:''}</strong><span class="ub-amount">${escapeHTML(amount)}</span><small>${escapeHTML(kind)}</small>${ubStatusMarkup(row,now,extra)}</button></li>`;
 }
 // 3.5.0 (F2): the first thing on Home: quota pools that still have balance and a live deadline, soonest first.
 // Same rows as the board, so the two never disagree; stale, at-limit and ended pools are left out.
@@ -1622,7 +1661,9 @@ function useFirstMarkup(now=Date.now()){
   const q=r.q,w={weekly:'Weekly','5h':'5-hour',custom:'Custom'}[q.window]||q.window;
   const kind=[w,isDuplicateWindowLabel(q.model,q.window)?'':q.model].filter(Boolean).join(' · ');
   const soon=ubResetsSoonText(r,now),note=soon||(r.state!=='ok'?ubStateLabel(r)+(r.why?' · '+r.why:''):'');
-  return `<li class="use-first-row" data-ub-state="${r.state}"><button type="button" data-open-provider="${escapeHTML(r.s.id)}" data-focus-pool="${escapeHTML(q.id)}"><strong>${escapeHTML(planDisplayName(r.s))}</strong><span class="use-first-left">${escapeHTML(ubPct(100-r.used))} left</span><small>${escapeHTML(kind)} · ${escapeHTML(ubWhen(r.deadline,now))}</small>${note?`<small class="use-first-note ${soon?'soon':r.state}">${escapeHTML(note)}</small>`:''}</button></li>`;
+  // Review 1 (#3): the account, as on the board, so two plans with one name can be told apart.
+  const account=(r.s.emails||'').trim()&&r.s.emails.trim()!==r.s.plan.trim()?r.s.emails.trim():'';
+  return `<li class="use-first-row" data-ub-state="${r.state}"><button type="button" data-open-provider="${escapeHTML(r.s.id)}" data-focus-pool="${escapeHTML(q.id)}"><strong>${escapeHTML(planDisplayName(r.s))}${account?` · ${escapeHTML(account)}`:''}</strong><span class="use-first-left">${escapeHTML(ubPct(100-r.used))} left</span><small>${escapeHTML(kind)} · ${escapeHTML(ubWhen(r.deadline,now))}</small>${note?`<small class="use-first-note ${soon?'soon':r.state}">${escapeHTML(note)}</small>`:''}</button></li>`;
  }).join('')}</ol>${rows.length>3?`<p class="use-first-more">${rows.length-3} more on the Use-before board below.</p>`:''}`;
 }
 function useBeforeMarkup(now=Date.now()){
@@ -1702,9 +1743,12 @@ function visualHome(){
  <p id="homeResultCount" class="cockpit-subtle">${groups.length} matching / ${data.subs.length} total</p><p id="homePreferenceNotice" class="cockpit-subtle"></p></details>
  <p class="cockpit-subtle">Balances are manual. Past reset timestamp ≠ automatic refill. Tap an account for full pool details.</p></div>`;
 }
+function quotaTilesMarkup(){
+ return data.subs.map(s=>{const [cl,av]=providerStyle(s.provider),rows=data.quotas.filter(q=>q.subId===s.id),n=rows.length,worst=rankedQuotas(rows)[0];return `<button class="cockpit-icon-tile" data-open-provider="${escapeHTML(s.id)}"><span class="cockpit-avatar ${cl}">${av}</span>${worst?visualMeter(worst,quotaLastSaved(worst)):''}<strong>${escapeHTML(s.provider)}</strong><small class="quota-account">${escapeHTML(accountLabel(s))}</small><small>${n} pools · ${escapeHTML(maxHiddenUsed(rows))}</small>${worst?`<small class="ring-pool">Ring: ${escapeHTML(ringPoolLabel(worst))}</small>`:''}</button>`}).join('');
+}
 function visualQuotas(){
  if(cockpitQuotaMode==='list')return `<div class="cockpit"><button class="cockpit-panel-action" data-quota-list="grid">‹ Provider overview</button></div>${legacyQuotas()}`;
- return `<div class="cockpit" data-dashboard="quotas"><div class="page-head"><h1>Model quotas</h1><p>${data.quotas.length} separate pools · select a provider</p></div><div class="cockpit-title-line"><h2>Provider shortcuts</h2><button class="cockpit-tiny-button" data-new="quota">+ Add quota</button></div><div class="cockpit-icon-grid">${data.subs.map(s=>{const [cl,av]=providerStyle(s.provider),rows=data.quotas.filter(q=>q.subId===s.id),n=rows.length,worst=rankedQuotas(rows)[0];return `<button class="cockpit-icon-tile" data-open-provider="${escapeHTML(s.id)}"><span class="cockpit-avatar ${cl}">${av}</span>${worst?visualMeter(worst,quotaLastSaved(worst)):''}<strong>${escapeHTML(s.provider)}</strong><small class="quota-account">${escapeHTML(accountLabel(s))}</small><small>${n} pools · ${escapeHTML(maxHiddenUsed(rows))}</small>${worst?`<small class="ring-pool">Ring: ${escapeHTML(ringPoolLabel(worst))}</small>`:''}</button>`}).join('')}</div>${!data.subs.length?'<div class="notice warn">Start with a Plan: tap Add quota to create a Plan first.</div>':''}<div id="usagePanel">${usagePanelHTML()}</div><div class="cockpit-title-line"><h2>All models</h2></div><button class="cockpit-panel-action" data-quota-list="list">Open detailed list · ${data.quotas.length} models ›</button><p class="cockpit-subtle">Grok has no 5-hour quota. Blank usage is Unknown, not 0%.</p></div>`;
+ return `<div class="cockpit" data-dashboard="quotas"><div class="page-head"><h1>Model quotas</h1><p>${data.quotas.length} separate pools · select a provider</p></div><div class="cockpit-title-line"><h2>Provider shortcuts</h2><button class="cockpit-tiny-button" data-new="quota">+ Add quota</button></div><div class="cockpit-icon-grid">${quotaTilesLastMarkup=quotaTilesMarkup()}</div>${!data.subs.length?'<div class="notice warn">Start with a Plan: tap Add quota to create a Plan first.</div>':''}<div id="usagePanel">${usagePanelHTML()}</div><div class="cockpit-title-line"><h2>All models</h2></div><button class="cockpit-panel-action" data-quota-list="list">Open detailed list · ${data.quotas.length} models ›</button><p class="cockpit-subtle">Grok has no 5-hour quota. Blank usage is Unknown, not 0%.</p></div>`;
 }
 function cancelledAccessLabel(s){
  const end=s.endDateVerified===true&&parseBD(s.endDate);
@@ -1741,7 +1785,7 @@ function visualDates(){
 }
 function visualDialog(kind,id){
  const d=$('#cockpitDialog');if(!d)return;let title='',sub='',body='',cl='',av='Q';
- if(!d.open&&!dialogReturnFocus)dialogReturnFocus={el:document.activeElement,subId:kind==='provider'?id:null};
+ if(!d.open&&!dialogReturnFocus){const el=document.activeElement,sec=el&&el.closest?el.closest(LIVE_SECTIONS):null;dialogReturnFocus={el,subId:kind==='provider'?id:null,sel:focusSelector(el),section:sec?(sec.id?'#'+sec.id:'.cockpit-icon-grid'):null};}
  if(kind==='provider'){const s=data.subs.find(x=>x.id===id);if(!s)return;[cl,av]=providerStyle(s.provider);title=s.provider;const rows=data.quotas.filter(q=>q.subId===s.id);sub=accountLabel(s)+' · '+rows.length+' model quotas';
  body=rows.map(q=>{const wLabel=q.window==='5h'?'5-hour':q.window==='weekly'?'Weekly':'Custom';const dupWin=isDuplicateWindowLabel(q.model,q.window);const ls=quotaLastSaved(q);
   // A reset rolled forward from a passed one is an estimate; say so, as Home does (B5).
@@ -1914,7 +1958,7 @@ function refreshLive(){$('#localClock').textContent=new Intl.DateTimeFormat('en-
  if(nextWeekly){
   const nw=nextWeeklyMarkup();
   if(nw!==nextWeeklyLastMarkup){
-   nextWeekly.innerHTML=nw;
+   replaceKeepingFocus(nextWeekly,nw);
    nextWeeklyLastMarkup=nw;
   }
  }
@@ -1923,7 +1967,7 @@ function refreshLive(){$('#localClock').textContent=new Intl.DateTimeFormat('en-
   const groups=homeMatchingProviders(),list=showAllProviders?groups:groups.slice(0,6);
   const am=homeProviderMarkup(list);
   if(am!==homeAccountsLastMarkup){
-   accountsList.innerHTML=am;
+   replaceKeepingFocus(accountsList,am);
    homeAccountsLastMarkup=am;
   }
  }
@@ -1931,20 +1975,14 @@ function refreshLive(){$('#localClock').textContent=new Intl.DateTimeFormat('en-
  if(weekly){
   const markup=weeklyPriorityMarkup();
   if(markup!==weeklyPriorityLastMarkup){
-   weekly.innerHTML=markup;
+   replaceKeepingFocus(weekly,markup);
    weeklyPriorityLastMarkup=markup;
   }
  }
  const useFirst=$('#homeUseFirst');
  if(useFirst){
   const markup=useFirstMarkup();
-  // Rebuilt even under focus (focus comes back here when a sheet closes), so it never goes stale; focus stays on
-  // the same pool's row, or the card title when that pool has left the card.
-  if(markup!==useFirstLastMarkup){
-   const had=useFirst.contains(document.activeElement),pool=had?document.activeElement.getAttribute('data-focus-pool'):null;
-   useFirst.innerHTML=markup;useFirstLastMarkup=markup;
-   if(had)(Array.from(useFirst.querySelectorAll('[data-focus-pool]')).find(x=>x.getAttribute('data-focus-pool')===pool)||useFirst.querySelector('#useFirstTitle')).focus({preventScroll:true});
-  }
+  if(markup!==useFirstLastMarkup){replaceKeepingFocus(useFirst,markup);useFirstLastMarkup=markup;}
  }
  const kpi=$('#homeKpi');
  if(kpi){
@@ -1954,19 +1992,26 @@ function refreshLive(){$('#localClock').textContent=new Intl.DateTimeFormat('en-
  const board=$('#useBeforeBoard');
  if(board){
   const markup=useBeforeMarkup();
-  // Do not rebuild the board under keyboard focus; the next tick after focus leaves updates it.
-  if(markup!==ubLastMarkup&&!board.contains(document.activeElement)){board.innerHTML=markup;ubLastMarkup=markup;}
+  if(markup!==ubLastMarkup){replaceKeepingFocus(board,markup);ubLastMarkup=markup;}
  }
+ // #8: the Quotas grid rings follow the clock too (a passed reset turns the ring to "last saved").
+ const grid=$('.cockpit-icon-grid');
+ if(grid&&tab==='quotas'){const gm=quotaTilesMarkup();if(gm!==quotaTilesLastMarkup){replaceKeepingFocus(grid,gm);quotaTilesLastMarkup=gm;}}
  refreshOpenSheetStatus();
 }
 // An open provider or plan sheet re-evaluates its pool rows on the same tick as the board (S9), so Home and the
 // sheet never disagree. Only the status block is replaced: it holds no buttons, so focus and scroll stay put.
 // C1: the reset line of each pool in an open provider sheet follows the clock, so a passed reset is not frozen at 0h 0m.
 // 3.5.0 (F6): a board or Use-first row opens the provider sheet on that pool, not at the top of the sheet.
-function focusSheetPool(id){
+function focusSheetPool(b){
  const d=$('#cockpitDialog');if(!d||!d.open)return;
- const btn=Array.from(d.querySelectorAll('[data-quick]')).find(x=>x.getAttribute('data-quick')===id);if(!btn)return;
- const row=btn.closest('.cockpit-detail-row');
+ const same=(sel,attr,v)=>Array.from(d.querySelectorAll(sel)).find(x=>x.getAttribute(attr)===v);
+ let row=null,btn=null;
+ if(b.dataset.focusPool){btn=same('[data-quick]','data-quick',b.dataset.focusPool);row=btn&&btn.closest('.cockpit-detail-row');}
+ else if(b.dataset.focusCredit){row=same('[data-credit-id]','data-credit-id',b.dataset.focusCredit);btn=row&&row.querySelector('[data-edit="credit"]');}
+ else if(b.dataset.focusReset){row=same('[data-reset-id]','data-reset-id',b.dataset.focusReset);btn=row&&row.querySelector('[data-edit="reset"]');}
+ else if(b.dataset.focusDuet){row=same('[data-duet-window]','data-duet-window',b.dataset.focusDuet);btn=row&&row.closest('section')?.querySelector('[data-edit="duet"]');}
+ if(!btn)return;
  d.querySelectorAll('.pool-target').forEach(x=>x.classList.remove('pool-target'));
  if(row)row.classList.add('pool-target');
  btn.focus({preventScroll:true});(row||btn).scrollIntoView({block:'center'});
@@ -2492,7 +2537,7 @@ $('#appview').addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;
   if(b.dataset.usageAction){doUsageAction(b.dataset.usageAction);return;}
   if(b.dataset.ubToggle){ubShowAll=!ubShowAll;const el=$('#useBeforeBoard');if(el){ubLastMarkup=useBeforeMarkup();el.innerHTML=ubLastMarkup;}return;}
-  if(b.dataset.openProvider){visualDialog('provider',b.dataset.openProvider);if(b.dataset.focusPool)focusSheetPool(b.dataset.focusPool);}
+  if(b.dataset.openProvider){visualDialog('provider',b.dataset.openProvider);focusSheetPool(b);}
    else if(b.dataset.openPlan)visualDialog('plan',b.dataset.openPlan);
    else if(b.dataset.quotaList){cockpitQuotaMode=b.dataset.quotaList;render()}
    else if(b.dataset.dateMode){cockpitDateMode=b.dataset.dateMode;render()}

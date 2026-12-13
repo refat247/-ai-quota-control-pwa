@@ -14,6 +14,10 @@ From the 13 Dec 2026 goal-only UX audit (F2, F4, F6, F7) and the backlog (ring p
 - F7: an active plan with no quota shows "Next step: add a quota" on Home; its button opens the quota editor set to
   that plan.
 - Quotas tiles name the pool their ring shows ("Ring: model · window"); the ring's ranking is unchanged.
+- Independent review 1 (10 findings) fixed before release: Home sections, the Use-before board and the Quotas grid
+  refresh on the tick even while focused, and keep focus on the same item (or the section heading when it has gone);
+  credit, Duet and full-reset board rows open their own item; the card shows the account; a date-only reset never
+  says "Resets soon"; the ring label keeps the pool's saved name; long decimals and long plan names no longer overflow.
 
 ## [3.4.2] · Truthful balances (13 Dec 2026)
 
