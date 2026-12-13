@@ -2484,7 +2484,8 @@ function initVersionNotice(){
 $('#versionChip')?.addEventListener('click',openReleaseHistory);
 $('#versionNoticeOpen')?.addEventListener('click',()=>{$('#versionNotice').hidden=true;openReleaseHistory();});
 $('#versionNoticeClose')?.addEventListener('click',()=>{$('#versionNotice').hidden=true;$('#versionChip')?.focus();});
-render();initVersionNotice();setInterval(refreshLive,30000);
+render();setInterval(refreshLive,30000);
+initVersionNotice();
 })();
 
 </script>
