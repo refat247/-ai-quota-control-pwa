@@ -406,7 +406,8 @@ html[data-quota-vnext="yes"][data-quota-density="comfortable"] .cockpit[data-das
 .home-setup-next strong{overflow-wrap:anywhere}
 .home-setup-next button{max-width:100%;white-space:normal;overflow-wrap:anywhere;text-align:left;height:auto}
 .cockpit-icon-tile small{overflow-wrap:anywhere}
-.cockpit-detail-row.pool-target{outline:2px solid #0E6B78;outline-offset:2px;border-radius:10px;background:#F3FAFA}
+#cockpitDialog .pool-target{outline:2px solid #0E6B78;outline-offset:2px;border-radius:10px;background:#F3FAFA}
+#cockpitDialog{overflow-wrap:anywhere}
 .cockpit-icon-tile small.ring-pool{max-width:100%;overflow-wrap:anywhere;padding:0 4px;box-sizing:border-box;font-weight:650}
 .home-pool-meta{display:block;font-size:11px;line-height:1.3;color:#265C66;margin-top:2px;overflow-wrap:anywhere}
 .home-pool-meta.alert{color:#742A2A;font-weight:680}
@@ -1049,14 +1050,35 @@ function focusSelector(el){
  return parts.length?el.tagName.toLowerCase()+parts.join(''):null;
 }
 function focusSectionHeading(section){
- const h=section&&section.querySelector('h2,h3');if(!h)return false;
+ // N2: the heading may sit just before the section (Home list, Quotas grid), not inside it.
+ const H='h1,h2,h3',prev=section&&section.previousElementSibling;
+ const h=section&&(section.querySelector(H)||(prev&&(prev.matches(H)?prev:prev.querySelector(H))));if(!h)return false;
  if(!h.hasAttribute('tabindex'))h.setAttribute('tabindex','-1');
  h.focus({preventScroll:true});return true;
 }
+// N4 (review 2): new markup is applied in place (same nodes, changed text and attributes), so an unchanged focused
+// control is never replaced: no focus event fires and a screen reader does not re-read it every minute.
+function morphChildren(oldP,newP){
+ const o=Array.from(oldP.childNodes),n=Array.from(newP.childNodes);
+ n.forEach((b,i)=>{
+  const a=o[i];
+  if(!a){oldP.appendChild(b);return;}
+  if(a.nodeType!==b.nodeType||a.nodeName!==b.nodeName){oldP.replaceChild(b,a);return;}
+  if(a.nodeType!==1){if(a.nodeValue!==b.nodeValue)a.nodeValue=b.nodeValue;return;}
+  // tabindex is kept: focusSectionHeading may have added it to a heading that has focus.
+  for(const at of Array.from(a.attributes))if(at.name!=='tabindex'&&!b.hasAttribute(at.name))a.removeAttribute(at.name);
+  for(const at of Array.from(b.attributes))if(a.getAttribute(at.name)!==at.value)a.setAttribute(at.name,at.value);
+  morphChildren(a,b);
+ });
+ for(let i=o.length-1;i>=n.length;i--)if(o[i].parentNode===oldP)oldP.removeChild(o[i]);
+}
 function replaceKeepingFocus(section,markup){
  const active=document.activeElement,had=section.contains(active)&&active!==section,sel=had?focusSelector(active):null;
- section.innerHTML=markup;
+ const tpl=document.createElement('template');tpl.innerHTML=markup;
+ morphChildren(section,tpl.content);
  if(!had)return;
+ // Same node, same item: focus never moved.
+ if(document.activeElement===active&&section.contains(active)&&focusSelector(active)===sel)return;
  const again=sel&&section.querySelector(sel);
  if(again)again.focus({preventScroll:true});else focusSectionHeading(section);
 }
@@ -1064,7 +1086,8 @@ const LIVE_SECTIONS='#homeUseFirst,#useBeforeBoard,#homeProviderList,#homeNextWe
 function restoreDialogOpener(){
  const target=dialogReturnFocus;dialogReturnFocus=null;
  if(!target)return;
- if(target.el?.isConnected){target.el.focus();return;}
+ // The opener node may now show another item (rows reorder in place): use it only if it is still the same item.
+ if(target.el?.isConnected&&(!target.sel||focusSelector(target.el)===target.sel)){target.el.focus();return;}
  // The opener was rebuilt by the live tick: find the same pool again; if it left its section, that section's heading.
  const section=target.section&&document.querySelector(target.section);
  if(section&&target.sel){const again=section.querySelector(target.sel);if(again){again.focus();return;}if(focusSectionHeading(section))return;}
@@ -1177,7 +1200,14 @@ function parseBD(s){if(!s)return null;const x=String(s).trim().match(/^(\d{4})-(
 function fmtDate(s){const d=parseBD(s);return d?d.dateOnly?dayFmt.format(new Date(d.ms)):fullFmt.format(new Date(d.ms)):'Not set'}
 function difference(date){const p=parseBD(date);if(!p)return {text:'Not set',state:'unknown'};if(p.dateOnly){const a=Date.parse(today()+'T00:00:00Z'),b=Date.parse(p.ymd+'T00:00:00Z');const days=Math.round((b-a)/86400000);return {text:days<0?'Review date':days===0?'Today · time unknown':`${days}d left`,state:days<0?'expired':days<2?'soon':'future'}}const diff=p.ms-Date.now();if(diff<0)return {text:'Past · verify',state:'expired'};const t=Math.floor(diff/60000),d=Math.floor(t/1440),h=Math.floor((t%1440)/60),m=t%60;return {text:`${d?d+'d ':''}${h}h ${m}m`,state:diff<86400000?'soon':'future'}}
 function nextReset(q){const p=parseBD(q.nextReset);if(!p||p.dateOnly||!q.project||!q.cycleHours||q.behavior==='usage-triggered')return {date:q.nextReset||'',estimated:false};const cycle=Number(q.cycleHours)*3600000;if(cycle<=0||!Number.isFinite(cycle)||p.ms>Date.now())return {date:q.nextReset,estimated:false};const cycles=Math.floor((Date.now()-p.ms)/cycle)+1,dt=new Date(p.ms+cycles*cycle),parts=new Intl.DateTimeFormat('en-CA',{timeZone:BD,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(dt);const r={};parts.forEach(x=>r[x.type]=x.value);return {date:`${r.year}-${r.month}-${r.day} ${r.hour}:${r.minute}`,estimated:true}}
-function accountLabel(s){return [s.plan,s.emails===s.plan?'':s.emails].filter(Boolean).join(' · ')}
+// N6 (review 2): the account part of a plan's label. A saved account name if there is one; otherwise, when another
+// plan has the same name, "Account N" by saved order, so the same plan gets the same number on every screen.
+function planAccountText(s){
+ const e=(s.emails||'').trim();if(e&&e!==String(s.plan||'').trim())return e;
+ const k=planDisplayName(s).toLowerCase(),same=data.subs.filter(x=>planDisplayName(x).toLowerCase()===k);
+ return same.length>1?`Account ${same.indexOf(s)+1}`:'';
+}
+function accountLabel(s){return [s.plan,planAccountText(s)].filter(Boolean).join(' · ')}
 function subFor(q){return data.subs.find(s=>s.id===q.subId)||{plan:'Unlinked plan',provider:'Other',emails:''}}
 function providerStyle(p){return /claude/i.test(p)?['claude','C']:/chatgpt/i.test(p)?['chatgpt','G']:/grok/i.test(p)?['grok','X']:/google/i.test(p)?['google','G']:/notion/i.test(p)?['notion','N']:['','AI']}
 function badge(v){return `<span class="inline-tag ${escapeHTML(v)}">${escapeHTML(v)}</span>`}
@@ -1430,7 +1460,7 @@ function visualTile(s,dupIndex=0,now=Date.now()){
  const rows=data.quotas.filter(q=>q.subId===s.id);
  const planName=planDisplayName(s);
  const emailText=(s.emails||'').trim();
- const subLabel=emailText&&emailText!==s.plan.trim()?emailText:(dupIndex?`Account ${dupIndex}`:'');
+ const subLabel=planAccountText(s);
  const customRows=rows.filter(q=>q.window!=='5h'&&q.window!=='weekly');
  // G3: custom pools are shown at full size, like 5-hour and weekly, not in a small footer.
  const extraSummary=customRows.length?`<span class="home-window-col home-custom-col" data-window="custom"><span class="home-window-label">Custom</span>${customRows.slice(0,3).map(q=>homeWindowPoolMarkup(q,true,now,day)).join('')}${customRows.length>3?`<span class="home-pool-meta">+${customRows.length-3} more · tap for details</span>`:''}</span>`:'';
@@ -1438,7 +1468,7 @@ function visualTile(s,dupIndex=0,now=Date.now()){
  const ariaAccount=[planName,subLabel,ended?'access ended':''].filter(Boolean).join(' · ');
  // G5: the tile's accessible name carries each pool's state, so a screen reader can compare providers.
  const ariaPools=rows.slice(0,4).map(q=>{const u=quotaUsed(q.used),w=q.window==='5h'?'5-hour':q.window==='weekly'?'weekly':'custom';
-  return `${q.model} ${w}: ${Number.isFinite(u)?quotaPercent(100-u)+' left'+(quotaLastSaved(q,now,day)?', last saved':''):'usage unknown'}`;}).join('; ')+(rows.length>4?`; ${rows.length-4} more`:'');
+  return `${q.model} ${w}: ${Number.isFinite(u)?plainPercent(100-u)+' left'+(quotaLastSaved(q,now,day)?', last saved':''):'usage unknown'}`;}).join('; ')+(rows.length>4?`; ${rows.length-4} more`:'');
  return `<button class="cockpit-tile provider-row home-account-card" data-sub-id="${escapeHTML(s.id)}" data-open-provider="${escapeHTML(s.id)}" type="button" aria-label="Open ${escapeHTML(ariaAccount)}, ${rows.length} quota pools${ariaPools?'. '+escapeHTML(ariaPools):''}"><span class="home-account-head"><span class="home-account-title">${escapeHTML(planName)}${subLabel?` <span class="home-account-sub">· ${escapeHTML(subLabel)}</span>`:''}${isPinnedProvider(s.id)?'<span class="home-account-pin">★ Pinned</span>':''}${ended?'<span class="home-account-ended">Access ended</span>':''}</span><span class="home-account-chevron" aria-hidden="true">›</span></span><span class="home-windows">${homeWindowColumn(s,rows,'5h','5-hour',now,day)}${homeWindowColumn(s,rows,'weekly','Weekly',now,day)}</span>${extraSummary}</button>`;
 }
 function weeklyPriority(now){
@@ -1527,7 +1557,7 @@ function startCheckMarkup(now){
   const passed=reset&&(reset.dateOnly?reset.ymd<day:reset.ms<=now);
   let rank=0,reason='';
   if(passed){rank=2;reason='Reset passed · check provider';}
-  else if(Number.isFinite(used)&&used>=90){rank=3;reason=`${quotaPercent(100-used)} left · ${used===100?'At limit':'Near limit'}`;}
+  else if(Number.isFinite(used)&&used>=90){rank=3;reason=`${plainPercent(100-used)} left · ${used===100?'At limit':'Near limit'}`;}
   else if(!Number.isFinite(used)||!reading||age<0||age>=(q.window==='5h'?5:24)*3600000){
    rank=1;reason=!Number.isFinite(used)?'Usage unknown':usageReadingLabel(q,now);
   }
@@ -1634,7 +1664,7 @@ function ubFocusAttr(row){
 }
 function ubRowMarkup(row,now){
  const {s,state,deadline}=row,plan=planDisplayName(s);
- const account=(s.emails||'').trim()&&s.emails.trim()!==s.plan.trim()?s.emails.trim():'';
+ const account=planAccountText(s);
  let kind='',amount='',extra='';
  if(row.type==='quota'){
   const q=row.q,w={weekly:'Weekly','5h':'5-hour',custom:'Custom'}[q.window]||q.window;
@@ -1661,8 +1691,8 @@ function useFirstMarkup(now=Date.now()){
   const q=r.q,w={weekly:'Weekly','5h':'5-hour',custom:'Custom'}[q.window]||q.window;
   const kind=[w,isDuplicateWindowLabel(q.model,q.window)?'':q.model].filter(Boolean).join(' · ');
   const soon=ubResetsSoonText(r,now),note=soon||(r.state!=='ok'?ubStateLabel(r)+(r.why?' · '+r.why:''):'');
-  // Review 1 (#3): the account, as on the board, so two plans with one name can be told apart.
-  const account=(r.s.emails||'').trim()&&r.s.emails.trim()!==r.s.plan.trim()?r.s.emails.trim():'';
+  // Review 1 (#3), review 2 (N6): the account, the same label as the board and the Home list.
+  const account=planAccountText(r.s);
   return `<li class="use-first-row" data-ub-state="${r.state}"><button type="button" data-open-provider="${escapeHTML(r.s.id)}" data-focus-pool="${escapeHTML(q.id)}"><strong>${escapeHTML(planDisplayName(r.s))}${account?` · ${escapeHTML(account)}`:''}</strong><span class="use-first-left">${escapeHTML(ubPct(100-r.used))} left</span><small>${escapeHTML(kind)} · ${escapeHTML(ubWhen(r.deadline,now))}</small>${note?`<small class="use-first-note ${soon?'soon':r.state}">${escapeHTML(note)}</small>`:''}</button></li>`;
  }).join('')}</ol>${rows.length>3?`<p class="use-first-more">${rows.length-3} more on the Use-before board below.</p>`:''}`;
 }
@@ -2010,13 +2040,14 @@ function focusSheetPool(b){
  if(b.dataset.focusPool){btn=same('[data-quick]','data-quick',b.dataset.focusPool);row=btn&&btn.closest('.cockpit-detail-row');}
  else if(b.dataset.focusCredit){row=same('[data-credit-id]','data-credit-id',b.dataset.focusCredit);btn=row&&row.querySelector('[data-edit="credit"]');}
  else if(b.dataset.focusReset){row=same('[data-reset-id]','data-reset-id',b.dataset.focusReset);btn=row&&row.querySelector('[data-edit="reset"]');}
- else if(b.dataset.focusDuet){row=same('[data-duet-window]','data-duet-window',b.dataset.focusDuet);btn=row&&row.closest('section')?.querySelector('[data-edit="duet"]');}
+ // A Duet window has no button of its own (one Edit serves both windows): focus goes to that window's reading.
+ else if(b.dataset.focusDuet){row=same('[data-duet-window]','data-duet-window',b.dataset.focusDuet);btn=row;if(row&&!row.hasAttribute('tabindex'))row.setAttribute('tabindex','-1');}
  if(!btn)return;
  d.querySelectorAll('.pool-target').forEach(x=>x.classList.remove('pool-target'));
  if(row)row.classList.add('pool-target');
  btn.focus({preventScroll:true});(row||btn).scrollIntoView({block:'center'});
 }
-function sheetBalanceText(q,now=Date.now()){const u=quotaUsed(q.used);if(!Number.isFinite(u))return 'Unknown';return `${quotaLastSaved(q,now)?'Last saved: ':''}${quotaPercent(100-u)} Left · ${u}% used`;}
+function sheetBalanceText(q,now=Date.now()){const u=quotaUsed(q.used);if(!Number.isFinite(u))return 'Unknown';return `${quotaLastSaved(q,now)?'Last saved: ':''}${plainPercent(100-u)} Left · ${plainPercent(u)} used`;}
 function sheetResetText(q){const nr=nextReset(q);return (nr.estimated?'Estimated '+difference(nr.date).text+' · recorded reset passed':difference(nr.date).text)+' · verify provider UI';}
 function refreshOpenSheetStatus(now=Date.now()){
  const dlg=$('#cockpitDialog');
@@ -2536,7 +2567,7 @@ $('#navigation').addEventListener('click',e=>{const b=e.target.closest('button[d
 $('#appview').addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;
   if(b.dataset.usageAction){doUsageAction(b.dataset.usageAction);return;}
-  if(b.dataset.ubToggle){ubShowAll=!ubShowAll;const el=$('#useBeforeBoard');if(el){ubLastMarkup=useBeforeMarkup();el.innerHTML=ubLastMarkup;}return;}
+  if(b.dataset.ubToggle){ubShowAll=!ubShowAll;const el=$('#useBeforeBoard');if(el){ubLastMarkup=useBeforeMarkup();replaceKeepingFocus(el,ubLastMarkup);}return;}
   if(b.dataset.openProvider){visualDialog('provider',b.dataset.openProvider);focusSheetPool(b);}
    else if(b.dataset.openPlan)visualDialog('plan',b.dataset.openPlan);
    else if(b.dataset.quotaList){cockpitQuotaMode=b.dataset.quotaList;render()}

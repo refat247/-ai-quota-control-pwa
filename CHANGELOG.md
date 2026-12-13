@@ -18,6 +18,11 @@ From the 13 Dec 2026 goal-only UX audit (F2, F4, F6, F7) and the backlog (ring p
   refresh on the tick even while focused, and keep focus on the same item (or the section heading when it has gone);
   credit, Duet and full-reset board rows open their own item; the card shows the account; a date-only reset never
   says "Resets soon"; the ring label keeps the pool's saved name; long decimals and long plan names no longer overflow.
+- Independent review 2 (6 findings) and a builder self-audit against docs/QUALITY_RUBRIC.md v1.0 fixed: live sections
+  update in place, so a focused control keeps focus with no repeated focus event; a heading just before a section
+  takes focus when its item goes; the board's Show all keeps focus; every row kind is highlighted in the sheet (a Duet
+  window focuses its own reading); no raw "&lt;" in sheet text, Home reasons or accessible names; plans with one name
+  and no account name read "Account 1/2" on every screen; long names wrap inside sheets.
 
 ## [3.4.2] · Truthful balances (13 Dec 2026)
 

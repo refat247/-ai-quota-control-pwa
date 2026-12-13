@@ -1554,6 +1554,151 @@ def run_review1(browser, origin, width, height):
           'names fit; grid ring turns last-saved on the tick; date-only reset has no Resets soon')
 
 
+def rubric_edge_data():
+    """docs/QUALITY_RUBRIC.md section 4 edge-case fixture. Synthetic only; Duet needs a Claude provider."""
+    base=dict(renewDay='',cancelDate='',credit='',memo='',status='keep',endDate='')
+    q=dict(scope='synthetic',behavior='manual',cycleHours='',project=False,verified=False,note='')
+    fr=dict(source='manual',recordedAt=RECENT)
+    cr=dict(unit='usd',limit=None,used=None,balance=None,minBalance=None,resetAt='',firstUseAt='',windowHours=None,expires='',recordedAt=RECENT)
+    long='W'*190
+    subs=[dict(base,id='k1',provider='Claude',plan='Kite All Kinds',emails='Kinds account',
+               fullResets=[dict(id='fr1',kind='full',expires='2026-12-13 04:25',status='unused')],
+               creditPools=[dict(cr,id='cp1',name='Kite credit',limit=2000,used=500,resetAt='2026-12-12 18:00')],
+               duet=dict(weekly=dict(limit=50000,used=1200,reset='2026-12-16 07:00'),daily=dict(limit=7500,used=900,reset='2026-12-13 05:40'),expires='2027-01-20 12:00')),
+          dict(base,id='l1',provider='Longco',plan=long,emails=''),
+          dict(base,id='a1',provider='Atlas',plan='Atlas Plus',emails='Account A'),
+          dict(base,id='a2',provider='Atlas',plan='Atlas Plus',emails='Account B'),
+          dict(base,id='b1',provider='Birch',plan='Birch Team',emails=''),
+          dict(base,id='b2',provider='Birch',plan='Birch Team',emails=''),
+          dict(base,id='x1',provider='Xeno',plan='Xeno Ending',emails='Account X',endDate='2026-12-12 16:05',endDateVerified=True),
+          dict(base,id='x2',provider='Xeno',plan='Xeno Ended',emails='Account Y',endDate='2026-12-11 12:00',endDateVerified=True),
+          dict(base,id='c1',provider='Cedar',plan='Cedar Gone',emails='Account C',status='cancelled'),
+          dict(base,id='bn',provider='Banglo',plan='বাংলা প্ল্যান',emails='বাংলা অ্যাকাউন্ট'),
+          dict(base,id='y1',provider='Yew',plan='Yew Soon',emails='Account Y1',endDate='2026-12-12 16:04',endDateVerified=True)]
+    Q=lambda i,s,m,w,used,nr: dict(q,id=i,subId=s,model=m,window=w,used=used,nextReset=nr,usageReading=fr)
+    quotas=[Q('k5','k1','Kite fast','5h','25','2026-12-12 16:03'),
+            Q('l5','l1','L'*120,'weekly','99.999','2026-12-14 10:00'),
+            Q('a5','a1','Atlas Fast','5h','25','2026-12-12 17:30'),Q('a6','a2','Atlas Fast','5h','25','2026-12-12 17:30'),
+            Q('b5','b1','Birch Fast','5h','30','2026-12-12 18:00'),Q('b6','b2','Birch Fast','5h','30','2026-12-12 18:00'),
+            Q('x5','x1','Xeno weekly','weekly','10','2026-12-15 10:00'),Q('x6','x2','Xeno old','weekly','20','2026-12-15 10:00'),
+            Q('c5','c1','Cedar pool','weekly','5','2026-12-15 10:00'),
+            Q('n0','bn','দৈনিক সীমা','5h','0','2026-12-12'),Q('n1','bn','শূন্য','weekly','100','2026-12-14 09:00'),
+            Q('n2','bn','দশমিক','weekly','0.0000012345678901234567','2026-12-14 09:00'),Q('n3','bn','অজানা','weekly','',''),
+            Q('n4','bn','পুরনো','weekly','40','2026-12-12 15:00')]
+    return dict(meta=dict(snapshot='synthetic',version='3.4.2',updated='2026-12-12 15:00',revision=4),subs=subs,quotas=quotas,milestones=[])
+
+
+def run_rubric_edge(browser, origin, width, height):
+    """docs/QUALITY_RUBRIC.md v1.0: I1, I2, I3, I5, I6, I7, I8 on the section 4 edge fixture, at one width."""
+    R = []
+
+    def rec(inv, ok, what):
+        R.append((inv, ok, what))
+
+    def page_of(b, w, h, raw):
+        c = b.new_context(viewport={'width': w, 'height': h}, is_mobile=True, has_touch=True,
+                          timezone_id='Asia/Dhaka', service_workers='block')
+        c.add_init_script(f'if(!localStorage.getItem({json.dumps(STORE)}))'
+                          f'localStorage.setItem({json.dumps(STORE)},{json.dumps(raw)});')
+        p = c.new_page()
+        p.clock.install(time=NOW)
+        errs = []
+        p.on('pageerror', lambda e: errs.append(str(e)))
+        p.goto(origin)
+        return c, p, errs
+
+    def overflow(p):
+        return p.evaluate('document.documentElement.scrollWidth-innerWidth')
+
+    def entities(p):
+        return p.evaluate(r"(/&(lt|gt|amp|quot|#\d+);/.test(document.body.innerText))")
+
+    LIVE = ['#homeUseFirst', '#useBeforeBoard', '#homeProviderList', '#homeNextWeekly', '#weeklyPriority']
+    b, w, h, raw = browser, width, height, json.dumps(rubric_edge_data())
+    c,p,errs=page_of(b,w,h,raw); stored=storage(p)
+    # I8 each tab
+    for tab in ['overview','quotas','subscriptions','deadlines','backup']:
+        p.locator(f'[data-tab="{tab}"]').first.click(); p.wait_for_timeout(50)
+        rec('I8',overflow(p)<=0,f'{w}: tab {tab} no horizontal overflow ({overflow(p)}px)')
+        rec('I8',not entities(p),f'{w}: tab {tab} no raw HTML entity')
+    p.locator('[data-tab="overview"]').first.click()
+    # I8 duplicates
+    for sel in ['#homeUseFirst .use-first-row','#useBeforeBoard .ub-row']:
+        texts=p.locator(sel).all_inner_texts(); dup=[t for t in set(texts) if texts.count(t)>1]
+        rec('I8',not dup,f'{w}: {sel} rows distinguishable {"" if not dup else dup[0][:60]}')
+    # I8 every provider sheet
+    for sid in ['k1','l1','b1','bn']:
+        p.locator(f'[data-tab="quotas"]').first.click(); p.locator(f'.cockpit-icon-grid [data-open-provider="{sid}"]').click()
+        d=p.locator('#cockpitDialog'); 
+        rec('I8',d.evaluate('(d)=>d.scrollWidth<=d.clientWidth+1'),f'{w}: sheet {sid} no overflow')
+        rec('I8',not d.evaluate("(d)=>/&(lt|gt|amp);/.test(d.innerText)"),f'{w}: sheet {sid} no raw entity')
+        close_dialog(p)
+    p.locator('[data-tab="overview"]').first.click()
+    # I6/I7 every row kind from the board: visible highlight + focus inside it
+    if p.locator('#useBeforeBoard [data-ub-toggle]').count() and 'Show all' in p.locator('#useBeforeBoard [data-ub-toggle]').inner_text(): p.locator('#useBeforeBoard [data-ub-toggle]').click()
+    for attr in ['data-focus-pool="k5"','data-focus-credit="cp1"','data-focus-reset="fr1"','data-focus-duet']:
+        btn=p.locator(f'#useBeforeBoard [{attr}]').first
+        if btn.count()==0: rec('I6',False,f'{w}: board has a row for {attr}'); continue
+        btn.click(); d=p.locator('#cockpitDialog')
+        st=d.evaluate("(d)=>{const t=d.querySelectorAll('.pool-target');if(t.length!==1)return 'count '+t.length;const s=getComputedStyle(t[0]);return (s.outlineStyle!=='none'||s.backgroundColor!=='rgba(0, 0, 0, 0)')&&t[0].contains(document.activeElement)?'ok':'outline '+s.outlineStyle+' bg '+s.backgroundColor+' focusIn '+t[0].contains(document.activeElement)}")
+        rec('I6/I7',st=='ok',f'{w}: board row {attr} opens sheet with visible highlight and focus inside ({st})')
+        close_dialog(p)
+    # I5 item leaves its section: the next-step note for Yew Soon goes when its access ends (16:04); focus goes to
+    # the section heading (it sits just before the Home list), never to the page body.
+    nxt=p.locator('#homeProviderList .home-setup-next button')
+    rec('I5',nxt.count()==1 and 'Yew Soon' in nxt.inner_text(),f'{w}: next-step note names the plan with no quota')
+    nxt.focus(); p.clock.run_for(5*60000)
+    tag=p.evaluate('document.activeElement.tagName')
+    rec('I5',p.locator('#homeProviderList .home-setup-next').count()==0 and tag in ('H1','H2','H3'),f'{w}: note gone after access end, focus on heading ({tag})')
+    # I8 accessible names carry no raw HTML entities either.
+    rec('I8',not p.evaluate("[...document.querySelectorAll('[aria-label]')].some(e=>/&(lt|gt|amp);/.test(e.getAttribute('aria-label')))"),f'{w}: no raw entity in any aria-label')
+    # I5 ordinary tick: no focusin churn, focus kept, per live section
+    p.evaluate("window.__fi=0;document.addEventListener('focusin',()=>window.__fi++)")
+    for sec in LIVE:
+        el=p.locator(f'{sec} button').first
+        if el.count()==0: continue
+        el.focus(); p.evaluate('window.__fi=0'); sel_before=p.evaluate('document.activeElement.outerHTML.slice(0,120)')
+        p.clock.run_for(61000)
+        fi=p.evaluate('window.__fi'); tag=p.evaluate('document.activeElement.tagName')
+        rec('I5',fi==0 and tag!='BODY',f'{w}: {sec} ordinary minute: focusin {fi}, focus on {tag}')
+    # I1/I2 after 16:03 reset and 16:05 access end (now ~16:05+)
+    p.locator('[data-tab="overview"]').first.click()
+    p.clock.run_for(240000)
+    card=p.locator('#homeUseFirst').inner_text()
+    rec('I1',('Kite fast' not in card) and ('Xeno' not in card),f'{w}: card drops passed reset and ended access')
+    board_kite=p.locator('#useBeforeBoard .ub-row').filter(has=p.locator('[data-focus-pool="k5"]'))
+    rec('I1',board_kite.count()==0 or board_kite.locator('.ub-state').inner_text()!='OK',f'{w}: board marks passed reset not OK')
+    rec('I1','Xeno weekly' not in p.locator('#useBeforeBoard').inner_text(),f'{w}: board drops ended access')
+    hl=p.locator('#homeProviderList').inner_text()
+    rec('I1',('Xeno Ending' not in hl) or ('Access ended' in hl),f'{w}: Home list: Xeno Ending, if shown, says Access ended')
+    p.locator('[data-tab="quotas"]').first.click()
+    ring=p.locator('.cockpit-icon-grid [data-open-provider="k1"] .cockpit-ring')
+    rec('I1/I2','meter-last-saved' in (ring.get_attribute('class') or ''),f'{w}: grid ring Kite last-saved after reset')
+    p.locator('.cockpit-icon-grid [data-open-provider="k1"]').click()
+    bal=p.locator('#cockpitDialog [data-q-bal="k5"]').inner_text()
+    rec('I1/I2','Last saved' in bal,f'{w}: sheet Kite fast says Last saved ({bal[:40]})')
+    close_dialog(p)
+    # I5 dialog close from each entry after a change
+    p.locator('[data-tab="overview"]').first.click()
+    for sec in ['#homeUseFirst','#useBeforeBoard','#homeProviderList','#homeNextWeekly','#weeklyPriority']:
+        btn=p.locator(f'{sec} [data-open-provider]').first
+        if btn.count()==0: rec('I5',True,f'{w}: {sec} has no sheet opener (skip)'); continue
+        btn.click(); p.clock.run_for(61000); p.keyboard.press('Escape'); p.wait_for_timeout(100)
+        if p.locator('#cockpitDialog').is_visible(): close_dialog(p)
+        tag=p.evaluate('document.activeElement.tagName')
+        rec('I5',tag!='BODY',f'{w}: close sheet opened from {sec}: focus on {tag}')
+    # I5 toggle
+    t=p.locator('#useBeforeBoard [data-ub-toggle]')
+    if t.count():
+        t.focus(); p.keyboard.press('Enter'); rec('I5',p.evaluate('document.activeElement.tagName')!='BODY',f'{w}: board Show all keeps focus')
+    rec('I3',storage(p)==stored,f'{w}: stored JSON unchanged by read-only use')
+    rec('I0',not errs,f'{w}: no page errors {errs[:1]}')
+    c.close()
+    fails = [f'{inv}: {what}' for inv, ok, what in R if not ok]
+    assert not fails, 'rubric edge checks failed:\n' + '\n'.join(fails)
+    print(f'PASS rubric-edge {width}x{height}: {len(R)} checks (I1 I2 I3 I5 I6 I7 I8) on the section 4 edge fixture')
+
+
 def main():
     evidence = Path(sys.argv[1] if len(sys.argv) > 1 else 'use-before-evidence').resolve()
     assert ROOT not in evidence.parents and evidence != ROOT, 'keep screenshots outside the repository'
@@ -1578,6 +1723,7 @@ def main():
             run_truthful(browser, origin, width, height)
             run_use_first(browser, origin, width, height)
             run_review1(browser, origin, width, height)
+            run_rubric_edge(browser, origin, width, height)
         browser.close()
 
 
