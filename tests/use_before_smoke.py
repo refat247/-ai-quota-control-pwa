@@ -1,0 +1,1052 @@
+"""Use-before board, Full reset inventory and credit pools in Chromium. SYNTHETIC data only.
+
+Run after `npm run build:hosting`:  python tests/use_before_smoke.py <evidence-dir>
+The evidence directory receives screenshots of synthetic data; keep it outside the repository.
+"""
+
+import json
+import os
+import sys
+from copy import deepcopy
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+
+from playwright.sync_api import expect, sync_playwright
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from mobile_decision_smoke import serve  # noqa: E402
+
+STORE = 'ai-quota-control-center-v1'
+NOW = datetime(2026, 12, 12, 10, 0, tzinfo=timezone.utc)  # 16:00 Asia/Dhaka
+RECENT = (NOW - timedelta(hours=1)).isoformat(timespec='milliseconds').replace('+00:00', 'Z')
+OLD = (NOW - timedelta(hours=30)).isoformat(timespec='milliseconds').replace('+00:00', 'Z')
+WIDTHS = ((320, 568), (390, 844))
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def board_data():
+    providers = [('Claude', 'Claude Pro'), ('ChatGPT', 'ChatGPT Plus'), ('ChatGPT', 'ChatGPT Team'),
+                 ('Gemini', 'Gemini Pro'), ('Grok', 'SuperGrok'), ('Token Pass', 'Agent Pass')]
+    subs = [dict(id=f's{i}', provider=p, plan=plan, emails=f'Test Account {chr(65 + i)}', status='keep',
+                 renewDay='', cancelDate='', endDate='', credit='', memo='') for i, (p, plan) in enumerate(providers)]
+    subs.append(dict(subs[5], id='s9', plan='Old plan', status='cancelled'))
+    quotas = []
+    for i in range(22):
+        window = 'weekly' if i % 3 else '5h'
+        if i % 6 == 4 and window == '5h':
+            window = 'weekly'  # Grok-like s4 has no 5-hour pool
+        day = 13 + (i * 5) % 9
+        quotas.append(dict(id=f'q{i}', subId=f's{i % 6}', model=f'Pool {i}', scope='synthetic', window=window,
+                           used=str((i * 13) % 100), nextReset='' if i == 21 else f'2026-12-{day:02d} {i % 24:02d}:15',
+                           behavior='manual', cycleHours='', project=False, verified=False, note='',
+                           usageReading=dict(source='manual', recordedAt=OLD if i in (5, 11) else RECENT)))
+    quotas.append(dict(quotas[0], id='q-old', subId='s9', model='Cancelled pool', usageReading=None))
+    del quotas[-1]['usageReading']
+    subs[0]['fullResets'] = [dict(id=f'r{i}', kind='full', expires=f'2026-12-{13 + 3 * i} 04:25', status='unused')
+                             for i in range(3)]
+    subs[1]['fullResets'] = [dict(id='r3', kind='weekly', expires='2026-12-14', status='unused'),
+                             dict(id='r4', kind='5h', expires='2026-12-20 12:00', status='used'),
+                             dict(id='r5', kind='full', expires='2026-12-10 12:00', status='unused')]
+    base = dict(unit='usd', limit=None, used=None, balance=None, minBalance=None, resetAt='', firstUseAt='',
+                windowHours=None, expires='', recordedAt=RECENT)
+    subs[5]['creditPools'] = [
+        dict(base, id='k1', name='Weekly credit', limit=2000, used=320, resetAt='2026-12-18 20:00'),
+        dict(base, id='k2', name='Free requests', unit='count', limit=600, used=20, windowHours=24,
+             firstUseAt='2026-12-12 09:00'),
+        dict(base, id='k3', name='Paid balance', balance=820, minBalance=500, expires='2026-12-19'),
+    ]
+    subs[0]['duet'] = dict(weekly=dict(limit=50000, used=1200, reset='2026-12-16 07:00'),
+                           daily=dict(limit=7500, used=900, reset='2026-12-13 05:40'), expires='2027-01-20 12:00')
+    return dict(meta=dict(snapshot='synthetic', version='3.3.1', updated='2026-12-12 15:00', revision=3),
+                subs=subs, quotas=quotas, milestones=[])
+
+
+def revision27_shape():
+    """Older backup layout: no duet, usageReading, fullResets or creditPools. Values are synthetic."""
+    subs = [dict(id=f'p{i}', provider=p, plan=f'Plan {i}', emails=f'Test Account {i}', status='keep', renewDay='',
+                 cancelDate='', endDate='', credit='', memo='') for i, p in enumerate(['Claude', 'ChatGPT', 'Grok'])]
+    quotas = [dict(id=f'o{i}', subId=f'p{i % 3}', model=f'Old pool {i}', scope='synthetic',
+                   window='weekly' if i % 3 == 2 or i % 2 else '5h', used=str(10 * i), nextReset='2026-12-14 09:00',
+                   behavior='manual', cycleHours='', project=False, verified=False, note='') for i in range(6)]
+    milestones = [dict(id=f'm{i}', title=f'Synthetic date {i}', date='2026-12-20', kind='test', note='') for i in range(2)]
+    meta = dict(snapshot='synthetic', timezone='Asia/Dhaka', version='3.3.1', updated='2026-12-07 21:37',
+                source='synthetic', changedAtISO='2026-12-07T15:37:53.221Z', revision=27)
+    return dict(meta=meta, subs=subs, quotas=quotas, milestones=milestones)
+
+
+def storage(page):
+    return page.evaluate('(k) => localStorage.getItem(k)', STORE)
+
+
+def fits(page, selector=None):
+    assert page.evaluate('document.documentElement.scrollWidth <= innerWidth'), 'page overflows horizontally'
+    if selector:
+        assert page.locator(selector).first.evaluate('(e) => e.scrollWidth <= e.clientWidth + 1'), selector
+
+
+def open_provider(page, sub_id):
+    page.locator('[data-tab="quotas"]').first.click()
+    page.locator(f'.cockpit-icon-grid [data-open-provider="{sub_id}"]').click()
+    dialog = page.locator('#cockpitDialog')
+    expect(dialog).to_be_visible()
+    return dialog
+
+
+def close_dialog(page):
+    page.locator('#cockpitDialog [data-close-cockpit]').click()
+    expect(page.locator('#cockpitDialog')).to_be_hidden()
+
+
+def paste_import(page, dataset):
+    page.locator('[data-tab="backup"]').first.click()
+    page.locator('#pasteJSON').fill(json.dumps(dataset))
+    page.locator('[data-action="pasteImport"]').click()
+
+
+def subs_by_id(raw):
+    return {s['id']: s for s in json.loads(raw)['subs']}
+
+
+def run(browser, origin, width, height, evidence):
+    seed = board_data()
+    context = browser.new_context(viewport={'width': width, 'height': height}, is_mobile=True, has_touch=True,
+                                  timezone_id='Asia/Dhaka', service_workers='block', accept_downloads=True)
+    raw0 = json.dumps(seed)
+    context.add_init_script(f'if (!localStorage.getItem({json.dumps(STORE)})) '
+                            f'localStorage.setItem({json.dumps(STORE)}, {json.dumps(raw0)});')
+    page = context.new_page()
+    page.clock.install(time=NOW)
+    errors, dialogs, foreign = [], [], []
+    page.on('pageerror', lambda e: errors.append(str(e)))
+    page.on('dialog', lambda d: (dialogs.append(d.message), d.accept()))
+    page.on('request', lambda r: None if r.url.startswith(origin) else foreign.append(r.url))
+    page.goto(origin)
+
+    # R1 board: deadline order, states, collapsed to 8, then all rows; viewing never writes storage (AC4).
+    board = page.locator('#useBeforeBoard')
+    expect(board).to_contain_text('Use-before board')
+    assert board.locator('li.ub-row').count() == 8
+    board.locator('[data-ub-toggle]').click()
+    rows = board.locator('li.ub-row')
+    total = rows.count()
+    assert total >= 28, total  # 22 pools + 4 live resets + 3 credit pools + 2 Duet windows (minus cancelled)
+    ms = [v for v in rows.evaluate_all('(els) => els.map(e => e.dataset.deadlineMs)')]
+    dated = [int(v) for v in ms if v]
+    first_undated = ms.index('') if '' in ms else len(ms)
+    assert all(v for v in ms[:first_undated]) and not any(ms[first_undated:]), ms
+    assert dated == sorted(dated), dated
+    states = set(rows.evaluate_all('(els) => els.map(e => e.dataset.ubState)'))
+    assert {'under', 'over', 'ok', 'stale'} <= states, states
+    types = rows.evaluate_all('(els) => els.map(e => e.dataset.ubType)')
+    assert types.count('reset') == 4 and types.count('credit') == 5, types
+    assert 'Cancelled pool' not in board.inner_text()
+    expect(board).to_contain_text('condition met')
+    expect(board).to_contain_text('Estimate:')
+    assert storage(page) == raw0, 'viewing the board changed stored data'
+    fits(page, '#useBeforeBoard')
+    board.locator('#ubTitle').scroll_into_view_if_needed()
+    page.screenshot(path=evidence / f'{width}-board.png')
+
+    # R3 inventory: value check, add/validate, mark used, edit, delete.
+    dialog = open_provider(page, 's0')
+    inventory = dialog.get_by_role('region', name='Full reset inventory')
+    expect(inventory).to_contain_text('Full resets · 3 unused of 3')
+    expect(inventory.locator('[data-reset-value]')).to_contain_text('Blocked (≥90% used)')
+    fits(page, '#cockpitDialog')
+    inventory.scroll_into_view_if_needed()
+    page.screenshot(path=evidence / f'{width}-inventory.png')
+    inventory.get_by_role('button', name='+ Add reset').click()
+    expect(page.locator('#sheetTitle')).to_have_text('Add full reset')
+    page.locator('[name="resetExpires"]').fill('tomorrow')
+    page.locator('#sheetSave').click()
+    expect(page.locator('#sheetError')).to_contain_text('valid expiry')
+    assert storage(page) == raw0
+    page.locator('[name="resetKind"]').select_option('weekly')
+    page.locator('[name="resetExpires"]').fill('2026-12-26 11:20')
+    fits(page, '.sheet')
+    page.locator('#sheetSave').click()
+    expect(page.locator('#sheetback')).to_be_hidden()
+    expect(page.locator('#cockpitDialog')).to_be_visible()
+    s0 = subs_by_id(storage(page))['s0']
+    assert len(s0['fullResets']) == 4 and s0['fullResets'][-1]['kind'] == 'weekly'
+    assert s0['fullResets'][-1]['expires'] == '2026-12-26 11:20' and s0['fullResets'][-1]['status'] == 'unused'
+    after = json.loads(storage(page))
+    assert after['quotas'] == seed['quotas'] and after['subs'][1:] == seed['subs'][1:], 'unrelated records changed'
+    page.locator('#cockpitDialog [data-reset-toggle="s0"][data-item="r0"]').click()
+    expect(page.locator('#cockpitDialog [data-reset-id="r0"]')).to_contain_text('Used')
+    assert subs_by_id(storage(page))['s0']['fullResets'][0]['status'] == 'used'
+    page.locator('#cockpitDialog [data-edit="reset"][data-item="r1"]').click()
+    expect(page.locator('#sheetTitle')).to_have_text('Edit full reset')
+    page.locator('[name="resetExpires"]').fill('2026-12-16 08:30')
+    page.locator('#sheetSave').click()
+    expect(page.locator('#sheetback')).to_be_hidden()
+    assert subs_by_id(storage(page))['s0']['fullResets'][1]['expires'] == '2026-12-16 08:30'
+    page.locator('#cockpitDialog [data-delete-nested="reset"][data-item="r2"]').click()
+    expect(page.locator('#cockpitDialog [data-reset-id="r2"]')).to_have_count(0)
+    assert [r['id'] for r in subs_by_id(storage(page))['s0']['fullResets']][:2] == ['r0', 'r1']
+    assert len(subs_by_id(storage(page))['s0']['fullResets']) == 3
+    close_dialog(page)
+
+    # R4 credit pool: validation, save with balance condition and reading time.
+    dialog = open_provider(page, 's3')
+    dialog.get_by_role('button', name='+ Add credit pool').click()
+    expect(page.locator('#sheetTitle')).to_have_text('Add credit pool')
+    before = storage(page)
+    for name, value in (('creditName', 'Free model'), ('creditLimit', '600'), ('creditUsed', '601'),
+                        ('creditBalance', '8.20'), ('creditMinBalance', '5'), ('creditExpires', '2026-12-19')):
+        page.locator(f'[name="{name}"]').fill(value)
+    page.locator('[name="creditUnit"]').select_option('count')
+    page.locator('#sheetSave').click()
+    expect(page.locator('#sheetError')).to_contain_text('more than the limit')
+    assert storage(page) == before
+    page.locator('[name="creditUsed"]').fill('20')
+    fits(page, '.sheet')
+    page.locator('#sheetSave').click()
+    expect(page.locator('#sheetback')).to_be_hidden()
+    pool = subs_by_id(storage(page))['s3']['creditPools'][0]
+    assert {k: pool[k] for k in ('name', 'unit', 'limit', 'used', 'balance', 'minBalance', 'expires')} == dict(
+        name='Free model', unit='count', limit=600, used=20, balance=820, minBalance=500, expires='2026-12-19'), pool
+    assert pool['recordedAt'].endswith('Z')
+    credits = page.locator('#cockpitDialog').get_by_role('region', name='Credit and free-allowance pools')
+    expect(credits).to_contain_text('Balance $8.20 ≥ $5.00 · condition met')  # same wording as the Home board row
+    fits(page, '#cockpitDialog')
+    credits.scroll_into_view_if_needed()
+    page.screenshot(path=evidence / f'{width}-credit.png')
+    close_dialog(page)
+
+    # R3 paste route: "Usage limit resets" list goes to the account inventory, duplicates skipped.
+    page.locator('[data-tab="quotas"]').first.click()
+    text = ('Codex\nUsage limit resets\nAvailable 2\nFull reset (Weekly + 5 hr)\nExpires Dec 13, 4:25 AM GMT+6\n'
+            'Full reset (Weekly + 5 hr)\nExpires Dec 26, 11:20 AM GMT+6\n')
+    for expected in ('2 resets added to inventory (0 already listed)', '0 resets added to inventory (2 already listed)'):
+        page.locator('#usagePanel summary').click()
+        page.locator('#usagePaste').fill(text)
+        page.locator('[data-usage-action="preview"]').click()
+        expect(page.locator('[data-usage-inventory]')).to_be_checked()
+        page.locator('#usageResetPool').select_option('q1')
+        page.locator('[data-usage-action="confirm"]').click()
+        expect(page.locator('#usagePanel')).to_contain_text(expected)
+        expect(page.locator('#usagePanel')).to_contain_text('read-back verified')
+    pasted = subs_by_id(storage(page))['s1']['fullResets']
+    assert len(pasted) == 5 and [r['expires'] for r in pasted[3:]] == ['2026-12-13 04:25', '2026-12-26 11:20'], pasted
+
+    # Backup round trip keeps the optional fields.
+    page.locator('[data-tab="backup"]').first.click()
+    with page.expect_download() as download:
+        page.locator('[data-action="exportJSON"]').click()
+    exported = json.loads(Path(download.value.path()).read_text('utf-8'))
+    assert exported == json.loads(storage(page))
+
+    # Invalid inventory in an import is rejected; stored data stays byte-identical.
+    before = storage(page)
+    bad = deepcopy(exported)
+    bad['subs'][0]['fullResets'][0]['kind'] = 'monthly'
+    count = len(dialogs)
+    paste_import(page, bad)
+    assert storage(page) == before
+    assert dialogs[count:] == ['Import stopped. Check the Full reset inventory and credit pool entries.'], dialogs[count:]
+
+    # R7 compatibility: revision-27-shape backup imports intact and the board works without the new fields.
+    old = revision27_shape()
+    paste_import(page, old)
+    imported = json.loads(storage(page))
+    assert imported['subs'] == old['subs'] and imported['quotas'] == old['quotas']
+    assert imported['milestones'] == old['milestones'] and imported['meta']['revision'] == 28
+    page.locator('[data-tab="overview"]').first.click()
+    expect(page.locator('#useBeforeBoard')).to_contain_text('Use-before board · 6')
+    settled = storage(page)
+    page.reload()
+    expect(page.locator('#useBeforeBoard')).to_contain_text('STALE')
+    assert storage(page) == settled, 'reload without new fields changed data'
+
+    # Removing the new fields from stored data: app still renders, nothing rewritten.
+    stripped = deepcopy(exported)
+    for sub in stripped['subs']:
+        sub.pop('fullResets', None)
+        sub.pop('creditPools', None)
+    raw = json.dumps(stripped)
+    page.evaluate('([k, v]) => localStorage.setItem(k, v)', [STORE, raw])
+    page.reload()
+    expect(page.locator('#useBeforeBoard')).to_contain_text('Use-before board')
+    assert page.locator('#useBeforeBoard li[data-ub-type="reset"]').count() == 0
+    assert storage(page) == raw
+    fits(page, '#useBeforeBoard')
+
+    assert not errors, errors
+    assert not foreign, foreign
+    context.close()
+    print(f'PASS use-before {width}x{height}: board order/states, reset CRUD, credit pool, paste->inventory, '
+          'backup round trip, invalid import rejected, old backup import, fields removed, no overflow, no network')
+
+
+def regression_data():
+    """Synthetic fixture for the independent-review regressions (D1, D4, D7, D9, D12, D13, D14, N2, N4, N9)."""
+    subs = [dict(id='z0', provider='Claude', plan='Ending plan', emails='Test Account Z', status='keep', renewDay='',
+                 cancelDate='', endDate='2026-12-13 16:00', endDateVerified=True, credit='', memo=''),
+            dict(id='z1', provider='ChatGPT', plan='Full list plan', emails='Test Account Y', status='keep', renewDay='',
+                 cancelDate='', endDate='', credit='', memo='',
+                 fullResets=[dict(id=f'u{i}', kind='5h', expires='', status='used') for i in range(60)]),
+            dict(id='z2', provider='ChatGPT', plan='No pool plan', emails='Test Account X', status='keep', renewDay='',
+                 cancelDate='', endDate='', credit='', memo=''),
+            dict(id='zc', provider='ChatGPT', plan='Cancelled plan', emails='Test Account W', status='cancelled',
+                 renewDay='', cancelDate='', endDate='', credit='', memo='')]
+    reading = dict(source='manual', recordedAt=RECENT)
+    quotas = [dict(id='zq0', subId='z0', model='All models', scope='synthetic', window='weekly', used='20',
+                   nextReset='2026-12-18 16:00', behavior='manual', cycleHours='', project=False, verified=False,
+                   note='', usageReading=reading),
+              dict(id='zq1', subId='z1', model='Codex', scope='synthetic', window='weekly', used='99.995',
+                   nextReset='2026-12-17 16:00', behavior='manual', cycleHours='', project=False, verified=False,
+                   note='', usageReading=reading),
+              dict(id='zqc', subId='zc', model='Codex', scope='synthetic', window='weekly', used='40',
+                   nextReset='2026-12-18 10:00', behavior='manual', cycleHours='', project=False, verified=False,
+                   note='', usageReading=reading)]
+    return dict(meta=dict(snapshot='synthetic', version='3.3.1', updated='2026-12-12 15:00', revision=5),
+                subs=subs, quotas=quotas, milestones=[])
+
+
+def run_regressions(browser, origin, width, height):
+    seed = regression_data()
+    raw0 = json.dumps(seed)
+    context = browser.new_context(viewport={'width': width, 'height': height}, is_mobile=True, has_touch=True,
+                                  timezone_id='Asia/Dhaka', service_workers='block')
+    context.add_init_script(f'if (!localStorage.getItem({json.dumps(STORE)})) '
+                            f'localStorage.setItem({json.dumps(STORE)}, {json.dumps(raw0)});')
+    page = context.new_page()
+    page.clock.install(time=NOW)
+    errors, dialogs = [], []
+    page.on('pageerror', lambda e: errors.append(str(e)))
+    page.on('dialog', lambda d: (dialogs.append(d.message), d.accept()))
+    page.goto(origin)
+    board = page.locator('#useBeforeBoard')
+
+    # D1: access end before the reset -> deadline and estimate use the access end, state UNDER-USE.
+    ending = board.locator('li[data-ub-type="quota"]').filter(has_text='Ending plan')
+    expect(ending).to_contain_text('Access ends')
+    expect(ending).to_contain_text('used by access end')
+    assert ending.get_attribute('data-ub-state') == 'under', ending.inner_text()
+    # D7: "<0.01%" is shown once-escaped, never as "&lt;".
+    tiny = board.locator('li[data-ub-type="quota"]').filter(has_text='Full list plan')
+    expect(tiny).to_contain_text('<0.01% left')
+    assert '&lt;' not in board.inner_text()
+
+    # D12: the live refresh does not rebuild the board under keyboard focus.
+    button = ending.locator('button')
+    button.focus()
+    page.clock.run_for(65000)
+    assert page.evaluate('document.activeElement && document.activeElement.closest("#useBeforeBoard li") !== null'), \
+        'board refresh dropped keyboard focus'
+    button.blur()
+    page.clock.run_for(31000)
+    expect(ending).not_to_contain_text('1d 0h left')
+
+    # D13: the 61st reset gets an inline limit message; storage unchanged.
+    dialog = open_provider(page, 'z1')
+    dialog.get_by_role('button', name='+ Add reset').click()
+    page.locator('[name="resetExpires"]').fill('2026-12-26 11:20')
+    page.locator('#sheetSave').click()
+    expect(page.locator('#sheetError')).to_contain_text('60 Full reset entries')
+    assert storage(page) == raw0
+    page.keyboard.press('Escape')
+    expect(page.locator('#sheetback')).to_be_hidden()
+
+    # D14: a date-only first use is refused with guidance.
+    dialog = open_provider(page, 'z1')
+    dialog.get_by_role('button', name='+ Add credit pool').click()
+    for name, value in (('creditName', 'Daily cap'), ('creditLimit', '75'), ('creditUsed', '9'),
+                        ('creditWindowHours', '24'), ('creditFirstUseAt', '2026-12-12')):
+        page.locator(f'[name="{name}"]').fill(value)
+    page.locator('#sheetSave').click()
+    expect(page.locator('#sheetError')).to_contain_text('First use needs a time')
+    assert storage(page) == raw0
+    page.keyboard.press('Escape')
+    expect(page.locator('#sheetback')).to_be_hidden()
+
+    # D9: the inventory account is chosen apart from the note pool, so an account without quota pools can
+    # receive pasted resets; with "Do not save a note line" no note changes. Unticked -> inventory not saved.
+    page.locator('[data-tab="quotas"]').first.click()
+    page.locator('#usagePanel summary').click()
+    page.locator('#usagePaste').fill('Codex\nUsage limit resets\nAvailable 1\nFull reset (Weekly + 5 hr)\n'
+                                     'Expires Dec 20, 4:00 AM GMT+6\n')
+    page.locator('[data-usage-action="preview"]').click()
+    # N2: a cancelled account's pool or inventory is never offered or chosen for pasted resets.
+    assert page.locator('#usageResetPool option[value="zqc"]').count() == 0
+    assert page.locator('#usageInvSub option[value="zc"]').count() == 0
+    assert page.locator('#usageInvSub').input_value() != 'zc'
+    # N9: an explicit blank account choice stays blank and blocks saving; the checkbox row is a 44px target.
+    page.locator('#usageInvSub').select_option('z2')
+    page.locator('#usageInvSub').select_option('')
+    expect(page.locator('#usageInvSub')).to_have_value('')
+    expect(page.locator('[data-usage-action="confirm"]')).to_be_disabled()
+    assert page.locator('#usagePanel label.inline-check').first.bounding_box()['height'] >= 44
+    page.locator('#usageResetPool').select_option('skip')
+    page.locator('[data-usage-inventory]').uncheck()
+    expect(page.locator('#usagePanel')).to_contain_text('Inventory: not saved')
+    expect(page.locator('[data-usage-action="confirm"]')).to_be_disabled()
+    page.locator('[data-usage-inventory]').check()
+    expect(page.locator('#usagePanel')).to_contain_text('Choose an account for the Full reset inventory')
+    expect(page.locator('[data-usage-action="confirm"]')).to_be_disabled()
+    page.locator('#usageInvSub').select_option('z2')
+    before_notes = [q['note'] for q in json.loads(storage(page))['quotas']]
+    page.locator('[data-usage-action="confirm"]').click()
+    expect(page.locator('#usagePanel')).to_contain_text('1 reset added to inventory (0 already listed)')
+    after = json.loads(storage(page))
+    z2 = {s['id']: s for s in after['subs']}['z2']
+    assert [(r['kind'], r['expires'], r['status']) for r in z2['fullResets']] == [('full', '2026-12-20 04:00', 'unused')]
+    assert [q['note'] for q in after['quotas']] == before_notes, 'no note line when Do not save a note line is chosen'
+
+    # D4: another tab saved after this tab loaded -> Mark used / Delete refuse to overwrite it.
+    other = context.new_page()
+    other.goto(origin)
+    tab2 = json.loads(storage(other))
+    tab2['subs'][0]['creditPools'] = [dict(id='t2', name='Tab two pool', unit='usd', limit=1000, used=0, balance=None,
+                                           minBalance=None, resetAt='', firstUseAt='', windowHours=None, expires='')]
+    tab2_raw = json.dumps(tab2)
+    other.evaluate('([k, v]) => localStorage.setItem(k, v)', [STORE, tab2_raw])
+    other.close()
+    dialog = open_provider(page, 'z1')
+    count = len(dialogs)
+    dialog.locator('[data-reset-toggle="z1"][data-item="u0"]').click()
+    dialog.locator('[data-delete-nested="reset"][data-item="u1"]').click()
+    assert dialogs[count:] == ['Saved data changed in another tab. Reopen the app before updating.'] * 2, dialogs[count:]
+    assert storage(page) == tab2_raw, 'another tab\'s save was overwritten'
+    # N4: the full plan editor refuses too, with the same message, and storage keeps the other tab's save.
+    dialog.locator('[data-edit="sub"]').first.click()
+    page.locator('#sheetSave').click()
+    expect(page.locator('#sheetError')).to_have_text('Saved data changed in another tab. Reopen the app before updating.')
+    assert storage(page) == tab2_raw, 'full editor overwrote another tab\'s save'
+    page.keyboard.press('Escape')
+    expect(page.locator('#sheetback')).to_be_hidden()
+
+    assert not errors, errors
+    context.close()
+    print(f'PASS review regressions {width}x{height}: access-end cap, <0.01%, focus kept on refresh, 60-reset limit, '
+          'date-only first use, paste->inventory for an account without pools, cancelled account never chosen, '
+          'blank account stays blank, 44px checkbox, two-tab overwrite refused (incl. full plan editor)')
+
+
+STALE = 'Saved data changed in another tab. Reopen the app before updating.'
+
+
+def review3_data():
+    """Synthetic fixture for the third independent review (M1-M3, M5, M7, M9, M10)."""
+    reading = dict(source='manual', recordedAt=RECENT)
+    credit = dict(unit='usd', balance=None, minBalance=None, firstUseAt='', recordedAt=RECENT)
+    s0 = dict(id='s0', provider='Claude', plan='Claude Pro', emails='Test Account A', status='keep', renewDay='',
+              cancelDate='', endDate='2026-12-13 16:00', endDateVerified=True, credit='', memo='seed',
+              creditPools=[dict(credit, id='k1', name='Weekly credit', limit=10000, used=2000,
+                                resetAt='2026-12-18 16:00', windowHours=168, expires=''),
+                           dict(credit, id='k2', name='Expired pool', limit=10000, used=2000,
+                                resetAt='2026-12-18 16:00', windowHours=168, expires='2026-12-11 16:00')],
+              fullResets=[dict(id='r0', kind='full', expires='2026-12-15 04:25', status='unused'),
+                          dict(id='r1', kind='full', expires='2026-12-16 04:25', status='unused')])
+    s1 = dict(id='s1', provider='Claude', plan='Claude Max', emails='Test Account B', status='keep', renewDay='',
+              cancelDate='', endDate='', credit='', memo='',
+              duet=dict(weekly=dict(limit=10000, used=2000, reset='2026-12-18 16:00', recordedAt=OLD), daily=None,
+                        expires='2027-01-20 12:00', recordedAt=OLD))
+    sc = dict(id='sc', provider='ChatGPT', plan='Old ChatGPT', emails='Test Account C', status='cancelled', renewDay='',
+              cancelDate='', endDate='', credit='', memo='')
+    quotas = [dict(id='qc', subId='sc', model='Codex', scope='synthetic', window='weekly', used='40',
+                   nextReset='2026-12-18 10:00', behavior='manual', cycleHours='', project=False, verified=False,
+                   note='', usageReading=reading)]
+    return dict(meta=dict(snapshot='synthetic', version='3.4.0', updated='2026-12-12 15:00', revision=5),
+                subs=[s0, s1, sc], quotas=quotas, milestones=[])
+
+
+def run_review3(browser, origin, width, height):
+    seed = review3_data()
+    raw0 = json.dumps(seed)
+    newer = dict(seed, meta=dict(seed['meta'], revision=9), subs=[dict(seed['subs'][0], memo='newer write')] + seed['subs'][1:])
+    newer_raw = json.dumps(newer)
+
+    def fresh():
+        context = browser.new_context(viewport={'width': width, 'height': height}, is_mobile=True, has_touch=True,
+                                      timezone_id='Asia/Dhaka', service_workers='block')
+        context.add_init_script(f'if (!localStorage.getItem({json.dumps(STORE)})) '
+                                f'localStorage.setItem({json.dumps(STORE)}, {json.dumps(raw0)});')
+        page = context.new_page()
+        page.clock.install(time=NOW)
+        errors, dialogs = [], []
+        page.on('pageerror', lambda e: errors.append(str(e)))
+        page.on('dialog', lambda d: (dialogs.append(d.message), d.accept()))
+        page.goto(origin)
+        return context, page, errors, dialogs
+
+    def click_js(page, selector):
+        assert page.evaluate('(s) => { const el = document.querySelector(s); if (el) el.click(); return !!el; }', selector), selector
+
+    context, page, errors, dialogs = fresh()
+    # M5 + M7: one evaluation for the board and the provider sheet; paced credit shows the %/day estimate.
+    k1 = page.locator('#useBeforeBoard li[data-ub-type="credit"]').filter(has_text='Weekly credit').first
+    assert k1.get_attribute('data-ub-state') == 'under'
+    assert '/day uses it all' in k1.text_content()
+    # M3: a pool whose own expiry has passed is not on the board; the sheet keeps it as history.
+    assert page.locator('#useBeforeBoard li').filter(has_text='Expired pool').count() == 0
+    click_js(page, '[data-open-provider="s0"]')
+    expect(page.locator('#cockpitDialog [data-credit-id="k1"]')).to_contain_text('UNDER-USE RISK')
+    expect(page.locator('#cockpitDialog [data-credit-id="k2"]')).to_contain_text('Ended · expiry passed')
+    # M2: another tab saves while the Delete confirm is open -> the commit-time guard refuses.
+    page.evaluate('([k, v]) => { window.confirm = (m) => { if (/Delete/.test(String(m))) localStorage.setItem(k, v); return true; }; }',
+                  [STORE, newer_raw])
+    page.locator('#cockpitDialog [data-delete-nested="reset"][data-item="r0"]').click()
+    expect(page.locator('#cockpitDialog')).to_be_hidden()
+    page.wait_for_timeout(200)
+    assert storage(page) == newer_raw, 'nested Delete overwrote a newer save'
+    assert dialogs[-1] == STALE, dialogs
+    context.close()
+
+    context, page, errors, dialogs = fresh()
+    # M2: another tab saves between the Mark used guard and the overlay's popstate callback.
+    page.evaluate('([k, v]) => { const back = history.back.bind(history); history.back = () => { localStorage.setItem(k, v); back(); }; }',
+                  [STORE, newer_raw])
+    click_js(page, '[data-open-provider="s0"]')
+    page.locator('#cockpitDialog [data-reset-toggle="s0"][data-item="r0"]').click()
+    page.wait_for_timeout(300)
+    assert storage(page) == newer_raw, 'Mark used overwrote a newer save'
+    context.close()
+
+    context, page, errors, dialogs = fresh()
+    # M1: import from a stale tab, and over a stored copy that became malformed after load, is refused.
+    page.evaluate('([k, v]) => localStorage.setItem(k, v)', [STORE, newer_raw])
+    paste_import(page, dict(seed, subs=[dict(seed['subs'][0], memo='imported')] + seed['subs'][1:]))
+    assert storage(page) == newer_raw, 'stale-tab import replaced a newer save'
+    page.reload()
+    page.evaluate('(k) => localStorage.setItem(k, "{")', STORE)
+    paste_import(page, seed)
+    assert storage(page) == '{', 'import overwrote a malformed stored copy (F1)'
+    context.close()
+
+    context, page, errors, dialogs = fresh()
+    # M9: a date-only Duet edit keeps the old reading time; "checked just now" refreshes that window.
+    click_js(page, '[data-open-provider="s1"]')
+    click_js(page, '#cockpitDialog [data-edit="duet"][data-id="s1"]')
+    page.locator('#editForm [name="duetExpires"]').fill('2027-01-25 12:00')
+    page.locator('#sheetSave').click()
+    expect(page.locator('#sheetback')).to_be_hidden()
+    duet = json.loads(storage(page))['subs'][1]['duet']
+    assert duet['expires'] == '2027-01-25 12:00' and duet['weekly']['recordedAt'] == OLD, duet
+    expect(page.locator('#useBeforeBoard li[data-ub-type="credit"]').filter(has_text='Weekly promo').first).to_contain_text('Old reading')
+    click_js(page, '[data-open-provider="s1"]')
+    click_js(page, '#cockpitDialog [data-edit="duet"][data-id="s1"]')
+    page.locator('#editForm [name="readingChecked"]').check()
+    page.locator('#sheetSave').click()
+    expect(page.locator('#sheetback')).to_be_hidden()
+    assert json.loads(storage(page))['subs'][1]['duet']['weekly']['recordedAt'] not in (OLD, None)
+    # M10: with only a cancelled matching account, its quota is not offered for the reset note line.
+    page.locator('[data-tab="quotas"]').first.click()
+    page.locator('#usagePanel summary').click()
+    page.locator('#usagePaste').fill('Codex\nUsage limit resets\nAvailable 1\nFull reset (Weekly + 5 hr)\n'
+                                     'Expires Dec 20, 4:00 AM GMT+6\n')
+    page.locator('[data-usage-action="preview"]').click()
+    assert page.locator('#usageResetPool option[value="qc"]').count() == 0
+    assert not errors, errors
+    context.close()
+    print(f'PASS review-3 regressions {width}x{height}: one evaluation for board and sheet, expired pool off the board, '
+          '%/day estimate, commit-time two-tab guard (Delete, Mark used, import, malformed copy kept), Duet reading time '
+          'kept on date-only edit and refreshed when checked, cancelled quota not offered')
+
+
+
+def status_text(el):
+    """State, deadline and estimate of one pool row, as rendered by the shared status renderer (board or sheet)."""
+    est = el.locator('.ub-est')
+    text = est.text_content() if est.count() else ''
+    text = text[text.find('Estimate:'):] if 'Estimate:' in text else ''
+    return '|'.join([el.get_attribute('data-ub-state') or '', el.locator('.ub-when').text_content(),
+                     text, el.locator('.ub-state').text_content()])
+
+
+def review4_data():
+    """Synthetic fixture for the fourth independent review (P2-P7, M7): sheet rows come from the board's rows."""
+    reading = dict(source='manual', recordedAt=RECENT)
+    credit = dict(unit='usd', balance=None, minBalance=None, firstUseAt='', recordedAt=RECENT)
+    base = dict(renewDay='', cancelDate='', credit='', memo='', status='keep')
+    s0 = dict(base, id='s0', provider='Claude', plan='Claude Pro', emails='Test Account A', endDate='',
+              creditPools=[dict(credit, id='k1', name='Expiry capped', limit=10000, used=8000, resetAt='2026-12-18 16:00',
+                                windowHours=168, expires='2026-12-13 04:00', extra='kept by edits'),
+                           dict(credit, id='k2', name='Expired pool', limit=10000, used=2000, resetAt='2026-12-18 16:00',
+                                windowHours=168, expires='2026-12-11 16:00')],
+              fullResets=[dict(id='r5', kind='5h', expires='2026-12-20 04:00', status='unused')],
+              duet=dict(weekly=dict(limit=10000, used=2000, reset='2026-12-18 16:00', recordedAt=OLD),
+                        daily=dict(limit=1000, used=100, reset='2026-12-13 10:00', recordedAt=RECENT), expires=''))
+    s1 = dict(base, id='s1', provider='ChatGPT', plan='Ended plan', emails='Test Account B', endDate='2026-12-12 15:50',
+              endDateVerified=True, creditPools=[dict(credit, id='k3', name='After access', limit=10000, used=8000,
+                                                     resetAt='2026-12-18 16:00', windowHours=168, expires='')])
+    quotas = [dict(id='qw', subId='s0', model='Claude', scope='synthetic', window='weekly', used='95',
+                   nextReset='2026-12-15 16:00', behavior='manual', cycleHours='', project=False, verified=False,
+                   note='', usageReading=reading),
+              dict(id='qd', subId='s0', model='Opus', scope='synthetic', window='weekly', used='5',
+                   nextReset='2026-12-12', behavior='manual', cycleHours='', project=False, verified=False,
+                   note='', usageReading=reading)]
+    return dict(meta=dict(snapshot='synthetic', version='3.4.0', updated='2026-12-12 15:00', revision=5),
+                subs=[s0, s1], quotas=quotas, milestones=[])
+
+
+def run_review4(browser, origin, width, height):
+    raw0 = json.dumps(review4_data())
+    context = browser.new_context(viewport={'width': width, 'height': height}, is_mobile=True, has_touch=True,
+                                  timezone_id='Asia/Dhaka', service_workers='block')
+    context.add_init_script(f'if (!localStorage.getItem({json.dumps(STORE)})) '
+                            f'localStorage.setItem({json.dumps(STORE)}, {json.dumps(raw0)});')
+    page = context.new_page()
+    page.clock.install(time=NOW)
+    errors = []
+    page.on('pageerror', lambda e: errors.append(str(e)))
+    page.on('dialog', lambda d: d.accept())
+    page.goto(origin)
+
+    def click_js(selector):
+        assert page.evaluate('(s) => { const el = document.querySelector(s); if (el) el.click(); return !!el; }', selector), selector
+
+    # P2: 95% left with the reset later today (date only) is UNDER-USE on the board, not OK.
+    qd = page.locator('#useBeforeBoard li[data-ub-type="quota"]').filter(has_text='Opus').first
+    assert qd.get_attribute('data-ub-state') == 'under', qd.text_content()
+    # One renderer: each sheet row repeats the board row's evaluated text exactly.
+    board = {status_text(li) for li in page.locator('#useBeforeBoard li[data-ub-type="credit"]').all()}
+    click_js('[data-open-provider="s0"]')
+    dialog = page.locator('#cockpitDialog')
+    expect(dialog).to_be_visible()
+    sheet = {status_text(el) for el in dialog.locator('[data-credit-id] , [data-duet-window]').all()
+             if el.get_attribute('data-ub-state') and 'Ended' not in el.text_content()}
+    assert len(board) == 3 and sheet == board, (sheet, board)
+    # P4a: the expiry cap is named as the expiry. P4b: an ended pool shows its past end, no future reset.
+    k1 = dialog.locator('[data-credit-id="k1"]')
+    expect(k1).to_contain_text('used by expiry at this pace')
+    expect(k1).to_contain_text('may run out before it ends')
+    k2 = dialog.locator('[data-credit-id="k2"]')
+    expect(k2).to_contain_text('Ended 11 Dec 2026')
+    assert 'Resets' not in k2.text_content(), k2.text_content()
+    # P3: the Duet weekly window shows the same Old reading state as the board; the daily one its estimate.
+    expect(dialog.locator('[data-duet-window="weekly"]')).to_contain_text('STALE · Old reading')
+    expect(dialog.locator('[data-duet-window="daily"]')).to_contain_text('/day uses it all')
+    # P5: only a 5-hour reset is unused, so the weekly 95% block does not count.
+    value = dialog.locator('[data-reset-value]')
+    expect(value).to_contain_text('Blocked (≥90% used): No')
+    expect(value).to_contain_text('Only 5-hour resets are unused: only a 5-hour block counts.')
+    # P7: an ordinary credit edit keeps a field this version does not know.
+    dialog.locator('[data-edit="credit"][data-item="k1"]').click()
+    page.locator('#sheetSave').click()
+    expect(page.locator('#sheetback')).to_be_hidden()
+    k1_saved = [c for c in subs_by_id(storage(page))['s0']['creditPools'] if c['id'] == 'k1'][0]
+    assert k1_saved['extra'] == 'kept by edits' and k1_saved['used'] == 8000, k1_saved
+    # P4c: a plan whose verified access ended shows its pool as history, not OVER-USE.
+    click_js('[data-open-provider="s1"]')
+    k3 = page.locator('#cockpitDialog [data-credit-id="k3"]')
+    expect(k3).to_contain_text('STALE · Access ended')
+    assert 'OVER-USE' not in k3.text_content(), k3.text_content()
+    page.keyboard.press('Escape')
+    expect(page.locator('#cockpitDialog')).to_be_hidden()
+    # P6: more than 20 reset rows -> the preview says how many were not read.
+    page.locator('[data-tab="quotas"]').first.click()
+    page.locator('#usagePanel summary').click()
+    page.locator('#usagePaste').fill('Codex\nUsage limit resets\n' + '\n'.join(
+        ['Full reset (Weekly) · Expires Dec 15, 10:00 AM (GMT+6)'] * 21))
+    page.locator('[data-usage-action="preview"]').click()
+    expect(page.locator('#usagePanel')).to_contain_text('1 more full reset was not read')
+    assert not errors, errors
+    context.close()
+    print(f'PASS review-4 regressions {width}x{height}: sheet rows = board rows (credit + Duet), ended pools as '
+          'history, expiry vs access-end wording, near-reset UNDER without pace, reset kind matches the block, '
+          'unknown field kept on edit, 21st pasted reset reported')
+
+
+def review5_data():
+    """Synthetic fixture for the fifth independent review (Q1, Q2, Q4-Q7)."""
+    reading = dict(source='manual', recordedAt=RECENT)
+    credit = dict(unit='usd', balance=None, minBalance=None, firstUseAt='', recordedAt=RECENT, expires='')
+    base = dict(renewDay='', cancelDate='', credit='', memo='', status='keep', endDate='')
+    quota = dict(scope='synthetic', window='weekly', behavior='manual', cycleHours='', project=False, verified=False,
+                 note='', usageReading=reading)
+    s0 = dict(base, id='s0', provider='Claude', plan='Claude Pro', emails='Test Account A', endDate='2026-12-20 16:00',
+              endDateVerified=True,
+              creditPools=[dict(credit, id='k1', name='Passed reset', limit=10000, used=2000, resetAt='2026-12-12 10:00',
+                                windowHours=168),
+                           dict(credit, id='k2', name='Fresh day', limit=10000, used=0, resetAt='2026-12-13 16:00',
+                                windowHours=24)],
+              duet=dict(weekly=dict(limit=10000, used=2000, reset='2026-12-18 16:00', recordedAt=RECENT), daily=None,
+                        expires=''))
+    s1 = dict(base, id='s1', provider='Claude', plan='Old Claude', emails='Test Account B', status='cancelled',
+              creditPools=[dict(credit, id='k3', name='Cancelled pool', limit=10000, used=8000,
+                                resetAt='2026-12-18 16:00', windowHours=168)],
+              fullResets=[dict(id='r1', kind='full', expires='2026-12-20 04:00', status='unused')])
+    s2 = dict(base, id='s2', provider='ChatGPT', plan='Short access', emails='Test Account C', endDate='2026-12-12 19:00',
+              endDateVerified=True, fullResets=[dict(id='r2', kind='full', expires='2026-12-20 04:00', status='unused')])
+    quotas = [dict(quota, id='qc', subId='s1', model='Opus', used='95', nextReset='2026-12-17 16:00'),
+              dict(quota, id='qs', subId='s2', model='Codex', used='95', nextReset='2026-12-17 16:00')]
+    quotas += [dict(quota, id=f'q{i}', subId='s0', model=f'Model {i}', used='30', nextReset=f'2026-12-1{5 + i % 3} 1{i}:00')
+               for i in range(8)]
+    return dict(meta=dict(snapshot='synthetic', version='3.4.0', updated='2026-12-12 15:00', revision=5),
+                subs=[s0, s1, s2], quotas=quotas, milestones=[])
+
+
+def run_review5(browser, origin, width, height):
+    raw0 = json.dumps(review5_data())
+    context = browser.new_context(viewport={'width': width, 'height': height}, is_mobile=True, has_touch=True,
+                                  timezone_id='Asia/Dhaka', service_workers='block')
+    context.add_init_script(f'if (!localStorage.getItem({json.dumps(STORE)})) '
+                            f'localStorage.setItem({json.dumps(STORE)}, {json.dumps(raw0)});')
+    page = context.new_page()
+    page.clock.install(time=NOW)
+    errors = []
+    page.on('pageerror', lambda e: errors.append(str(e)))
+    page.goto(origin)
+    def open_sheet(sub_id):
+        page.locator('[data-tab="quotas"]').first.click()
+        found = page.evaluate('(id) => { const el = document.querySelector(`[data-open-provider="${id}"]`); if (el) el.click(); return !!el; }', sub_id)
+        assert found, 'no provider button for ' + sub_id
+        expect(page.locator('#cockpitDialog')).to_be_visible()
+
+    board = page.locator('#useBeforeBoard')
+    # Q1 smoke only: the page clock moves on, so the exact elapsed-0 case is proven in verify.cjs, not here.
+    assert board.locator('li[data-ub-type="credit"]').filter(has_text='Fresh day').first.get_attribute('data-ub-state') == 'ok'
+    # Q7: the board toggle (more than 8 rows) keeps a 44px touch target.
+    toggle = board.locator('[data-ub-toggle]')
+    assert toggle.bounding_box()['height'] >= 44, toggle.bounding_box()
+    toggle.click()
+    # Q2: a passed credit reset shows its own past date on the board and sorts with passed rows (after dated ones).
+    k1 = board.locator('li[data-ub-type="credit"]').filter(has_text='Passed reset').first
+    expect(k1.locator('.ub-when')).to_contain_text('Reset passed 12 Dec 2026')
+    assert board.locator('li').last.text_content() == k1.text_content(), 'passed credit row sorts after dated rows'
+    open_sheet('s0')
+    dialog = page.locator('#cockpitDialog')
+    expect(dialog.locator('[data-credit-id="k1"] .ub-when')).to_have_text('Reset passed 12 Dec 2026, 10:00 am Dhaka')
+    # Q5: status lines in the Duet card are separate block lines, not run together.
+    duet = dialog.locator('[data-duet-window="weekly"]')
+    assert duet.locator('.ub-when').evaluate('e => getComputedStyle(e).display') == 'block'
+    assert duet.locator('.ub-est').evaluate('e => getComputedStyle(e).display') == 'block'
+    page.keyboard.press('Escape')
+    expect(dialog).to_be_hidden()
+    # Q4: a cancelled plan's sheet shows its pool as history and gives no pressing-now advice.
+    open_sheet('s1')
+    expect(dialog.locator('[data-credit-id="k3"]')).to_contain_text('STALE · Plan cancelled')
+    assert 'OVER-USE' not in dialog.text_content() and 'Both conditions met' not in dialog.text_content()
+    expect(dialog.locator('[data-reset-value]')).to_contain_text('Plan cancelled')
+    page.keyboard.press('Escape')
+    expect(dialog).to_be_hidden()
+    # Q6: less than 24h of verified access: line 2 says No because access ends, with that time.
+    open_sheet('s2')
+    expect(dialog.locator('[data-reset-value]')).to_contain_text('(≥24h): No · access ends 12 Dec 2026')
+    assert not errors, errors
+    context.close()
+    print(f'PASS review-5 regressions {width}x{height}: passed credit reset date and order, '
+          'cancelled plan as history, Duet status lines, short-access reason, 44px board toggle')
+
+
+def review6_data():
+    """Synthetic fixture for the sixth independent review (S3, S4, S6, S8, S9)."""
+    aging = (NOW - timedelta(hours=24) + timedelta(minutes=1)).isoformat(timespec='milliseconds').replace('+00:00', 'Z')
+    credit = dict(unit='usd', balance=None, minBalance=None, firstUseAt='', recordedAt=RECENT, expires='',
+                  resetAt='2026-12-18 16:00', windowHours=168, limit=10000)
+    base = dict(renewDay='', cancelDate='', credit='', memo='', status='keep', endDate='')
+    s0 = dict(base, id='s0', provider='Claude', plan='Claude Pro', emails='Test Account A',
+              creditPools=[dict(credit, id='k1', name='Aging pool', used=1000, recordedAt=aging),
+                           dict(credit, id='k2', name='Short pool', used=2500, expires='2026-12-12 16:15'),
+                           dict(credit, id='k3', name='Minimum pool', used=1000, minBalance=300),
+                           dict(credit, id='k4', name='Own key pool', used=1000, constructor='synthetic extension')],
+              fullResets=[dict(id='r1', kind='full', expires='2026-12-20 04:00', status='unused',
+                               constructor='synthetic extension')],
+              duet=dict(weekly=dict(limit=10000, used=2000, reset='2026-12-18 16:00', recordedAt=RECENT,
+                                    constructor='synthetic window'),
+                        daily=None, expires='', constructor='synthetic extension'))
+    return dict(meta=dict(snapshot='synthetic', version='3.4.0', updated='2026-12-12 15:00', revision=5),
+                subs=[s0], quotas=[], milestones=[])
+
+
+def run_review6(browser, origin, width, height):
+    raw0 = json.dumps(review6_data())
+    context = browser.new_context(viewport={'width': width, 'height': height}, is_mobile=True, has_touch=True,
+                                  timezone_id='Asia/Dhaka', service_workers='block')
+    context.add_init_script(f'if (!localStorage.getItem({json.dumps(STORE)})) '
+                            f'localStorage.setItem({json.dumps(STORE)}, {json.dumps(raw0)});')
+    page = context.new_page()
+    page.clock.install(time=NOW)
+    errors, dialogs = [], []
+    page.on('pageerror', lambda e: errors.append(str(e)))
+    page.on('dialog', lambda d: (dialogs.append(d.message), d.accept()))
+    page.goto(origin)
+    board, dialog = page.locator('#useBeforeBoard'), page.locator('#cockpitDialog')
+    # S3: 15 minutes left is written in minutes. S8: a minimum with no balance is shown as unknown.
+    expect(board.locator('li[data-ub-type="credit"]').filter(has_text='Short pool').first).to_contain_text('left for 15m')
+    open_provider(page, 's0')
+    expect(dialog.locator('[data-credit-id="k3"]')).to_contain_text('Balance unknown · minimum $3.00 · condition unknown')
+    # S9: the sheet stays open while the reading turns 24h old; it turns STALE on the same tick as Home.
+    k1 = dialog.locator('[data-credit-id="k1"]')
+    assert k1.get_attribute('data-ub-state') != 'stale', k1.text_content()
+    page.clock.run_for(125000)
+    expect(k1).to_have_attribute('data-ub-state', 'stale')
+    expect(k1.locator('.ub-state')).to_have_text('STALE · Old reading')
+    close_dialog(page)
+    page.locator('[data-tab="overview"]').first.click()
+    expect(board.locator('li[data-ub-type="credit"]').filter(has_text='Aging pool').first).to_have_attribute('data-ub-state', 'stale')
+    # S4: a key named like a JavaScript built-in survives credit, reset and Duet edits.
+    for selector in ('[data-edit="credit"][data-item="k4"]', '[data-edit="reset"][data-item="r1"]', '[data-edit="duet"]'):
+        open_provider(page, 's0')
+        dialog.locator(selector).first.click()
+        page.locator('#sheetSave').click()
+        expect(page.locator('#sheetback')).to_be_hidden()
+        if dialog.is_visible():
+            close_dialog(page)
+    s0 = subs_by_id(storage(page))['s0']
+    k4 = [c for c in s0['creditPools'] if c['id'] == 'k4'][0]
+    assert k4.get('constructor') == 'synthetic extension', k4
+    assert s0['fullResets'][0].get('constructor') == 'synthetic extension', s0['fullResets']
+    assert s0['duet'].get('constructor') == 'synthetic extension', s0['duet']
+    assert s0['duet']['weekly'].get('constructor') == 'synthetic window', s0['duet']
+    assert not errors, errors
+    context.close()
+    # S6: a revisionless copy open in tab A; tab B removes the stored key; A's save is refused and nothing returns.
+    legacy = review6_data()
+    del legacy['meta']['revision']
+    context = browser.new_context(viewport={'width': width, 'height': height}, timezone_id='Asia/Dhaka',
+                                  service_workers='block')
+    context.add_init_script(f'if (!localStorage.getItem({json.dumps(STORE)}) && !sessionStorage.getItem("seeded")) '
+                            f'{{ localStorage.setItem({json.dumps(STORE)}, {json.dumps(json.dumps(legacy))}); sessionStorage.setItem("seeded", "1"); }}')
+    a = context.new_page()
+    messages = []
+    a.on('dialog', lambda d: (messages.append(d.message), d.accept()))
+    a.goto(origin)
+    b = context.new_page()
+    b.goto(origin)
+    b.evaluate(f'localStorage.removeItem({json.dumps(STORE)})')
+    open_provider(a, 's0')
+    a.locator('#cockpitDialog [data-edit="sub"]').click()
+    a.locator('#sheetSave').click()
+    expect(a.locator('#sheetError')).to_have_text('Saved data changed in another tab. Reopen the app before updating.')
+    assert a.evaluate(f'localStorage.getItem({json.dumps(STORE)})') is None, 'a cleared copy came back'
+    context.close()
+    print(f'PASS review-6 regressions {width}x{height}: minutes under 1h, unknown balance condition, open sheet turns '
+          'STALE with Home, built-in-named keys kept by credit/reset/Duet edits, cleared copy not restored by a stale tab')
+
+
+def review7_data():
+    """Synthetic fixture for the seventh independent reviews (T1/T2/T4 and own `__proto__` fields)."""
+    aging = (NOW - timedelta(hours=24) + timedelta(minutes=1)).isoformat(timespec='milliseconds').replace('+00:00', 'Z')
+    base = dict(renewDay='', cancelDate='', credit='', memo='', status='keep', endDate='')
+    quota = dict(scope='synthetic', window='weekly', behavior='manual', cycleHours='', project=False, verified=False,
+                 note='')
+    credit = dict(unit='usd', balance=None, minBalance=None, firstUseAt='', recordedAt=RECENT, expires='',
+                  resetAt='2026-12-18 16:00', windowHours=168, limit=10000)
+    proto = {'__proto__': 'synthetic proto'}
+    s7 = dict(base, id='s7', provider='Claude', plan='Claude Pro', emails='Test Account A',
+              fullResets=[dict(id='r1', kind='weekly', expires='2026-12-20 04:00', status='unused', **proto),
+                          dict(id='r2', kind='full', expires='2026-12-12 16:01', status='unused')],
+              creditPools=[dict(credit, id='k1', name='Proto pool', used=1000, **proto)],
+              duet=dict(weekly=dict(limit=10000, used=2000, reset='2026-12-18 16:00', recordedAt=RECENT, **proto),
+                        daily=None, expires='', **proto))
+    s8 = dict(base, id='s8', provider='ChatGPT', plan='Ending', emails='Test Account B', endDate='2026-12-12 16:01',
+              endDateVerified=True, fullResets=[dict(id='r3', kind='weekly', expires='2026-12-20 04:00', status='unused')])
+    s9 = dict(base, id='s9', provider='Gemini', plan='Long access', emails='Test Account C', endDate='2026-12-15 04:00',
+              endDateVerified=True)
+    quotas = [dict(quota, id='qa', subId='s7', model='Aging weekly', used='96', nextReset='2026-12-18 16:00',
+                   usageReading=dict(source='manual', recordedAt=aging)),
+              dict(quota, id='qe', subId='s8', model='Ending weekly', used='96', nextReset='2026-12-18 16:00',
+                   usageReading=dict(source='manual', recordedAt=RECENT)),
+              dict(quota, id='qg', subId='s9', model='Fresh week', used='0', nextReset='2026-12-19 15:00',
+                   usageReading=dict(source='manual', recordedAt=RECENT))]
+    return dict(meta=dict(snapshot='synthetic', version='3.4.0', updated='2026-12-12 15:00', revision=5),
+                subs=[s7, s8, s9], quotas=quotas, milestones=[])
+
+
+def run_review7(browser, origin, width, height):
+    raw0 = json.dumps(review7_data())
+    context = browser.new_context(viewport={'width': width, 'height': height}, is_mobile=True, has_touch=True,
+                                  timezone_id='Asia/Dhaka', service_workers='block')
+    context.add_init_script(f'if (!localStorage.getItem({json.dumps(STORE)})) '
+                            f'localStorage.setItem({json.dumps(STORE)}, {json.dumps(raw0)});')
+    page = context.new_page()
+    page.clock.install(time=NOW)
+    errors = []
+    page.on('pageerror', lambda e: errors.append(str(e)))
+    page.on('dialog', lambda d: d.accept())
+    page.goto(origin)
+    board, dialog = page.locator('#useBeforeBoard'), page.locator('#cockpitDialog')
+    # T1: a fresh week with nothing used and access ending in 60h (more than 48h) is OK, not UNDER-USE.
+    expect(board.locator('li[data-ub-type="quota"]').filter(has_text='Fresh week').first).to_have_attribute('data-ub-state', 'ok')
+    # T2/T4: the open sheet ages its Full reset inventory on the same tick as Home.
+    open_provider(page, 's7')
+    inv = dialog.locator('[data-reset-inv="s7"]')
+    expect(inv.locator('[data-reset-live]')).to_contain_text('Both conditions met.')
+    expect(inv.locator('[data-reset-head]')).to_have_text('Full resets · 2 unused of 2')
+    keep = inv.locator('[data-reset-id="r1"] [data-reset-toggle]')
+    keep.focus()
+    page.clock.run_for(125000)
+    expect(inv.locator('[data-reset-live]')).to_contain_text('Conditions not both met.')
+    expect(inv.locator('[data-reset-id="r2"] [data-reset-tag]')).to_have_text('Expired')
+    expect(inv.locator('[data-reset-head]')).to_have_text('Full resets · 1 unused of 2')
+    assert page.evaluate('document.activeElement && document.activeElement.dataset.item') == 'r1', 'focus kept'
+    close_dialog(page)
+    open_provider(page, 's8')
+    expect(dialog.locator('[data-reset-inv="s8"] [data-reset-live]')).to_contain_text('access has ended')
+    close_dialog(page)
+    # Own `__proto__` fields survive credit, reset and Duet edits (D3).
+    for selector in ('[data-edit="credit"][data-item="k1"]', '[data-edit="reset"][data-item="r1"]', '[data-edit="duet"]'):
+        open_provider(page, 's7')
+        dialog.locator(selector).first.click()
+        page.locator('#sheetSave').click()
+        expect(page.locator('#sheetback')).to_be_hidden()
+        if dialog.is_visible():
+            close_dialog(page)
+    s7 = subs_by_id(storage(page))['s7']
+    assert s7['creditPools'][0].get('__proto__') == 'synthetic proto', s7['creditPools']
+    assert s7['fullResets'][0].get('__proto__') == 'synthetic proto', s7['fullResets']
+    assert s7['duet'].get('__proto__') == 'synthetic proto', s7['duet']
+    assert s7['duet']['weekly'].get('__proto__') == 'synthetic proto', s7['duet']
+    fits(page)
+    assert not errors, errors
+    context.close()
+    print(f'PASS review-7 regressions {width}x{height}: fresh week with 60h access OK, open sheet ages reset status, '
+          'count and pressing-now check with focus kept, own __proto__ kept by credit/reset/Duet edits')
+
+
+def review8_data():
+    """Synthetic fixture for the eighth independent review (V1 date-only reset with an earlier access end)."""
+    base = dict(renewDay='', cancelDate='', credit='', memo='', status='keep')
+    quota = dict(scope='synthetic', window='weekly', behavior='manual', cycleHours='', project=False, verified=False,
+                 note='', usageReading=dict(source='manual', recordedAt=RECENT))
+    s1 = dict(base, id='s1', provider='Claude', plan='Claude Pro', emails='Test Account A', endDate='2026-12-14 16:00',
+              endDateVerified=True)
+    quotas = [dict(quota, id='qd', subId='s1', model='Date-only week', used='60', nextReset='2026-12-17'),
+              dict(quota, id='qc', subId='s1', model='Custom pool', window='custom', cycleHours='24', used='10',
+                   nextReset='2026-12-13 10:00')]
+    return dict(meta=dict(snapshot='synthetic', version='3.4.0', updated='2026-12-12 15:00', revision=5),
+                subs=[s1], quotas=quotas, milestones=[])
+
+
+def run_review8(browser, origin, width, height):
+    raw0 = json.dumps(review8_data())
+    context = browser.new_context(viewport={'width': width, 'height': height}, timezone_id='Asia/Dhaka',
+                                  service_workers='block')
+    context.add_init_script(f'if (!localStorage.getItem({json.dumps(STORE)})) '
+                            f'localStorage.setItem({json.dumps(STORE)}, {json.dumps(raw0)});')
+    page = context.new_page()
+    page.clock.install(time=NOW)
+    errors, dialogs = [], []
+    page.on('pageerror', lambda e: errors.append(str(e)))
+    page.on('dialog', lambda d: (dialogs.append(d.message), d.accept()))
+    page.goto(origin)
+    board = page.locator('#useBeforeBoard')
+    # V1: reset on a date only, access ends first; every possible reset minute of that day projects over 100%.
+    expect(board.locator('li[data-ub-type="quota"]').filter(has_text='Date-only week').first).to_have_attribute('data-ub-state', 'over')
+    # V2 / V4: an invalid reset kind or a non-finite projection interval stops the import; storage is unchanged.
+    before = storage(page)
+    bad_kind = review8_data()
+    bad_kind['subs'][0]['fullResets'] = [dict(id='r1', kind=['weekly'], expires='2026-12-20 04:00', status='unused')]
+    paste_import(page, bad_kind)
+    expect(page.locator('#pasteJSON')).to_be_visible()
+    assert dialogs[-1] == 'Import stopped. Check the Full reset inventory and credit pool entries.', dialogs
+    assert storage(page) == before, 'invalid reset kind changed storage'
+    for value in ('Infinity', '-5', '0', 'abc', ' '):
+        bad_cycle = review8_data()
+        bad_cycle['quotas'][1]['cycleHours'] = value
+        paste_import(page, bad_cycle)
+        assert dialogs[-1].startswith('Import stopped. Projection interval (hours) of "Custom pool"'), dialogs
+        assert storage(page) == before, f'cycleHours {value} changed storage'
+    # Blank and positive finite intervals still import (AC4).
+    for value in ('', '24', 24):
+        good = review8_data()
+        good['quotas'][1]['cycleHours'] = value
+        good['meta']['revision'] = json.loads(storage(page))['meta'].get('revision', 0) + 1
+        paste_import(page, good)
+        assert dialogs[-1].startswith('Import saved'), (value, dialogs)
+        assert json.loads(storage(page))['quotas'][1]['cycleHours'] == value, value
+    fits(page)
+    assert not errors, errors
+    context.close()
+    print(f'PASS review-8 regressions {width}x{height}: date-only reset with earlier access end judged over the whole day, '
+          'invalid reset kind and non-finite/zero/negative/text projection interval refused with storage unchanged, '
+          'blank/positive intervals still import')
+
+
+def android_ux_data():
+    """Synthetic fixture for the owner's Android check (B4 sheet delete, B5 estimated reset label)."""
+    base = dict(renewDay='', cancelDate='', credit='', memo='', status='keep', endDate='')
+    quota = dict(scope='synthetic', behavior='manual', cycleHours='', project=False, verified=False, note='')
+    s1 = dict(base, id='s1', provider='Claude', plan='Claude Pro', emails='Test Account A')
+    quotas = [
+        # Fresh reading, but the recorded reset passed and only the projected cycle rolls it forward.
+        dict(quota, id='qw', subId='s1', model='Synthetic General', window='weekly', used='76', nextReset='2026-11-17 09:00',
+             project=True, cycleHours='168', usageReading=dict(source='manual', recordedAt=RECENT)),
+        dict(quota, id='q5', subId='s1', model='Synthetic General', window='5h', used='73', nextReset='2026-12-12 18:00',
+             usageReading=dict(source='manual', recordedAt=RECENT)),
+        # Superseded pool: higher percent, no reading time, no reset.
+        dict(quota, id='qold', subId='s1', model='Old label', window='weekly', used='83', nextReset=''),
+    ]
+    return dict(meta=dict(snapshot='synthetic', version='3.4.0', updated='2026-12-12 15:00', revision=4),
+                subs=[s1], quotas=quotas, milestones=[])
+
+
+def run_android_ux(browser, origin, width, height):
+    raw0 = json.dumps(android_ux_data())
+    context = browser.new_context(viewport={'width': width, 'height': height}, is_mobile=True, has_touch=True,
+                                  timezone_id='Asia/Dhaka', service_workers='block')
+    context.add_init_script(f'if (!localStorage.getItem({json.dumps(STORE)})) '
+                            f'localStorage.setItem({json.dumps(STORE)}, {json.dumps(raw0)});')
+    page = context.new_page()
+    page.clock.install(time=NOW)
+    errors, dialogs, accept = [], [], [True]
+    page.on('pageerror', lambda e: errors.append(str(e)))
+    page.on('dialog', lambda d: (dialogs.append(d.message), d.accept() if accept[0] else d.dismiss()))
+    page.goto(origin)
+    page.locator('[data-tab="quotas"]').first.click()
+    tile = page.locator('.cockpit-icon-grid [data-open-provider="s1"]')
+    # The provider ring is unchanged from the reviewed 3.4.0 candidate (B3 withdrawn after review 10).
+    expect(tile).to_contain_text('Max 83% used')
+    tile.focus()
+    page.keyboard.press('Enter')
+    dialog = page.locator('#cockpitDialog')
+    expect(dialog).to_be_visible()
+    rows = dialog.locator('.cockpit-detail-row')
+    # B5: a reset rolled forward from a passed one is labelled as an estimate.
+    expect(rows.filter(has=page.locator('[data-quick="qw"]'))).to_contain_text('Estimated ')
+    expect(rows.filter(has=page.locator('[data-quick="qw"]'))).to_contain_text('recorded reset passed')
+    expect(rows.filter(has=page.locator('[data-quick="q5"]'))).not_to_contain_text('Estimated')
+    # B4: each quota in the sheet has a Delete button (44 px), using the guarded delete with a confirm.
+    for qid in ('qw', 'q5', 'qold'):
+        for sel in (f'[data-quick="{qid}"]', f'[data-delete="quota"][data-id="{qid}"]'):
+            box = dialog.locator(sel).bounding_box()
+            assert box and box['height'] >= 44 and box['width'] >= 44, (sel, box)
+    fits(page)
+    before = storage(page)
+    # A dismissed confirm deletes nothing.
+    accept[0] = False
+    dialog.locator('[data-delete="quota"][data-id="qold"]').click()
+    assert dialogs[-1] == 'Delete this local record?', dialogs
+    assert storage(page) == before, 'dismissed delete changed storage'
+    accept[0] = True
+    # X5: a keyboard Delete returns focus to the provider tile once the sheet closes.
+    dialog.locator('[data-delete="quota"][data-id="qold"]').focus()
+    page.keyboard.press('Enter')
+    expect(dialog).to_be_hidden()
+    expect(page.locator('.cockpit-icon-grid [data-open-provider="s1"]')).to_be_focused()
+    assert dialogs[-1] == 'Delete this local record?', dialogs
+    stored = json.loads(storage(page))
+    assert [q['id'] for q in stored['quotas']] == ['qw', 'q5'], stored['quotas']
+    assert stored['quotas'] == android_ux_data()['quotas'][:2], 'other quotas unchanged'
+    context.close()
+    assert not errors, errors
+    print(f'PASS android-ux {width}x{height}: estimated reset labelled after a passed reset, Delete in the provider '
+          'sheet (44px, confirm, only that quota, focus back on the provider tile)')
+
+
+def main():
+    evidence = Path(sys.argv[1] if len(sys.argv) > 1 else 'use-before-evidence').resolve()
+    assert ROOT not in evidence.parents and evidence != ROOT, 'keep screenshots outside the repository'
+    evidence.mkdir(parents=True, exist_ok=True)
+    dist = ROOT / 'dist'
+    assert (dist / 'index.html').read_bytes() == (ROOT / 'index.html').read_bytes(), 'run npm run build:hosting first'
+    with serve(dist) as origin, sync_playwright() as playwright:
+        browser = playwright.chromium.launch(headless=True, executable_path=os.environ.get('CHROME_PATH') or None)
+        for width, height in WIDTHS:
+            run(browser, origin, width, height, evidence)
+            run_regressions(browser, origin, width, height)
+            run_review3(browser, origin, width, height)
+            run_review4(browser, origin, width, height)
+            run_review5(browser, origin, width, height)
+            run_review6(browser, origin, width, height)
+            run_review7(browser, origin, width, height)
+            run_review8(browser, origin, width, height)
+            run_android_ux(browser, origin, width, height)
+        browser.close()
+
+
+if __name__ == '__main__':
+    main()

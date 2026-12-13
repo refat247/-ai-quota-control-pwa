@@ -49,18 +49,18 @@ def sample_data():
         ("Gemini", "Gemini Pro", "Test Account E"),
     ]):
         sub.update(provider=provider, plan=plan, emails=account, status="keep")
-    data["subs"][2].update(cancelDate="2026-12-10")
-    data["subs"][3].update(endDate="2026-12-08 22:00", endDateVerified=True)
+    data["subs"][2].update(cancelDate="2026-12-11")
+    data["subs"][3].update(endDate="2026-12-08 23:30", endDateVerified=True)
     data["quotas"] = [
         dict(data["quotas"][i], id=key, subId=f"s{sub}", model=model, used=used,
              window=window, nextReset=reset)
         for i, (key, sub, model, used, window, reset) in enumerate([
-            ("earliest", 0, "Business pool", 34, "weekly", "2026-12-09 21:04"),
-            ("unused", 1, "General", 0, "weekly", "2026-12-09 21:32"),
-            ("shorter", 2, "General", 92, "5h", "2026-12-08 15:24"),
-            ("ends-first", 3, "General", 45, "weekly", "2026-12-10 19:00"),
+            ("earliest", 0, "Business pool", 41, "weekly", "2026-12-09 20:40"),
+            ("unused", 1, "General", 0, "weekly", "2026-12-09 22:15"),
+            ("shorter", 2, "General", 94, "5h", "2026-12-08 15:40"),
+            ("ends-first", 3, "General", 52, "weekly", "2026-12-10 18:30"),
             ("unknown-time", 4, "Weekly", 0, "weekly", "2026-12-08"),
-            ("waste-too-far", 4, "Long window", 0, "weekly", "2026-12-11 19:00"),
+            ("waste-too-far", 4, "Long window", 0, "weekly", "2026-12-11 20:30"),
         ])
     ]
     return data
@@ -154,15 +154,15 @@ def main():
             next_weekly = page.locator("#homeNextWeekly .weekly-next")
             next_weekly.wait_for(state="visible", timeout=5000)
             assert all(text in next_weekly.inner_text() for text in (
-                "Next weekly reset", "ChatGPT Business", "Test Account A", "66% Left",
-                "09 Dec", "09:04 pm", "Dhaka",
+                "Next weekly reset", "ChatGPT Business", "Test Account A", "59% Left",
+                "09 Dec", "08:40 pm", "Dhaka",
             )), next_weekly.inner_text()
             check_first_screen(page, next_weekly)
             accounts = page.locator("#homeProviderList .home-account-card")
             assert accounts.count() >= 2
             first_text = accounts.nth(0).inner_text()
             second_text = accounts.nth(1).inner_text()
-            assert all(text in first_text for text in ("ChatGPT Business", "Test Account A", "5-hour", "Not tracked", "Weekly", "66% Left")), first_text
+            assert all(text in first_text for text in ("ChatGPT Business", "Test Account A", "5-hour", "Not tracked", "Weekly", "59% Left")), first_text
             assert all(text in second_text for text in ("SuperGrok", "Test Account B", "5-hour", "Not tracked", "Weekly", "100% Left")), second_text
             check_first_screen(page, accounts.nth(0))
             check_first_screen(page, accounts.nth(1))
@@ -175,7 +175,7 @@ def main():
             )), urgent.inner_text()
             start_check = page.locator(".quota-start-check")
             assert all(label in start_check.inner_text() for label in (
-                "Check before starting", "Test Account C", "5-hour", "8% left", "Near limit",
+                "Check before starting", "Test Account C", "5-hour", "6% left", "Near limit",
             ))
             elapsed = monotonic() - start
             assert elapsed < 5, elapsed
@@ -195,7 +195,7 @@ def main():
             assert "Used" in page.locator(".cockpit-icon-tile .meter-text").first.inner_text()
             page.locator('[data-quota-list="list"]').click()
             low = page.locator('[data-quota-id="shorter"]')
-            assert all(text in low.inner_text() for text in ("92%", "Used", "8% left", "Near limit"))
+            assert all(text in low.inner_text() for text in ("94%", "Used", "6% left", "Near limit"))
             assert "Reading time unknown" in low.inner_text()
             assert "Test Account C" in low.locator("..").locator("h2").inner_text()
             contrasts += [check_contrast(page, selector) for selector in (
