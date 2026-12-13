@@ -384,6 +384,7 @@ html[data-quota-vnext="yes"][data-quota-density="comfortable"] .cockpit[data-das
 .home-balance.good{color:#0E6B78}
 .home-balance.warn{color:#742A2A}
 .home-balance.unknown,.home-balance.untracked{color:#486169;font-size:13px;font-weight:650}
+.home-balance.last-saved{color:#486169;font-size:14px;font-weight:650}.home-last-saved{display:block;font-size:11px;font-weight:700;color:#78490A}
 .home-pool-meta{display:block;font-size:11px;line-height:1.3;color:#265C66;margin-top:2px;overflow-wrap:anywhere}
 .home-pool-meta.alert{color:#742A2A;font-weight:680}
 .home-pool-meta.stale{color:#78490A;font-weight:640}
@@ -1295,6 +1296,9 @@ function homeWindowPoolMarkup(q,showName,now,day){
  const storedReset=parseBD(q.nextReset);
  const passed=Boolean(storedReset&&(storedReset.dateOnly?storedReset.ymd<day:storedReset.ms<=now));
  const tone=!known?'unknown':used>=90?'warn':left===100?'good':'';
+ // G2: a reading whose reset passed, whose time is unknown or that is too old is the last saved value, not a balance.
+ const cue0=known?compactReadingCue(q,now):null;
+ const lastSaved=known&&(passed||cue0.stale||cue0.text==='Reading time unknown');
  const balanceText=!known?'Unknown':`${quotaPercent(left)} Left`;
  let meta='',metaClass='';
  if(passed){
@@ -1312,7 +1316,7 @@ function homeWindowPoolMarkup(q,showName,now,day){
   metaClass=cue.stale?'stale':'';
  }
  const readingSuffix=(passed||metaClass==='alert')&&known?(()=>{const c=compactReadingCue(q,now);return c.stale?' · Old reading':'';})():'';
- return `<span class="home-pool-entry" data-pool-id="${escapeHTML(q.id)}">${showName?`<span class="home-pool-name">${escapeHTML(q.model)}</span>`:''}<strong class="home-balance ${tone}">${balanceText}</strong>${meta?`<span class="home-pool-meta ${metaClass}">${escapeHTML(meta+readingSuffix)}</span>`:''}</span>`;
+ return `<span class="home-pool-entry" data-pool-id="${escapeHTML(q.id)}">${showName?`<span class="home-pool-name">${escapeHTML(q.model)}</span>`:''}<strong class="home-balance ${tone}${lastSaved?' last-saved':''}">${lastSaved?'<span class="home-last-saved">Last saved</span>':''}${balanceText}</strong>${meta?`<span class="home-pool-meta ${metaClass}">${escapeHTML(meta+readingSuffix)}</span>`:''}</span>`;
 }
 function isDuplicateWindowLabel(model,windowKey){
  const n=String(model||'').trim().toLowerCase().replace(/[\s_-]+/g,' ');
@@ -1465,12 +1469,14 @@ function weeklyPriorityMarkup(now=Date.now()){
   return `<li>${rowButton(row,row.uncertain?when+' · reset also on this date':when)}</li>`;
  }).join('');
  const warnings=cancelSoon.slice(0,3).map(row=>`<li>${rowButton(row,`Planned cancel ${fmtDate(row.s.cancelDate)} · verify access end`)}</li>`).join('');
- return `${startCheckMarkup(now)}<h2 id="weeklyPriorityTitle">Use first · before reset or access ends</h2>${items?`<ol>${items}</ol>`:unchecked||warnings?'':'<p>No unused quota with an upcoming recorded deadline.</p>'}
+ return `${startCheckMarkup(now)}<h2 id="weeklyPriorityTitle">Weekly quotas · use first before reset or access ends</h2>${items?`<ol>${items}</ol>`:unchecked||warnings?'':'<p>No unused quota with an upcoming recorded deadline.</p>'}
  ${unchecked?`<p>${unchecked} to check · Usage unknown or reset time missing or passed.</p>`:''}
  ${rows.length>3?`<p>Showing the 3 earliest of ${rows.length} eligible quotas.</p>`:''}
  ${warnings?`<div data-cancel-soon><h3>Cancel soon</h3><ol>${warnings}</ol>${cancelSoon.length>3?`<p>Showing 3 of ${cancelSoon.length} quota pools.</p>`:''}</div>`:''}`;
 }
 const UB_LABELS={under:'UNDER-USE RISK',over:'OVER-USE RISK',ok:'OK',stale:'STALE'};
+// G2: a pool whose usage was never entered is unknown, not stale.
+function ubStateLabel(row){return row.state==='stale'&&(row.why==='Usage unknown'||row.why==='Reading unknown')?'UNKNOWN':UB_LABELS[row.state];}
 function ubDuration(ms){
  if(ms<=0)return 'now';
  const t=Math.floor(ms/60000),d=Math.floor(t/1440),h=Math.floor(t%1440/60),m=t%60;
@@ -1486,7 +1492,9 @@ function ubPaceText(used,pace){
  if(!pace)return '';
  const remaining=100-used,span=pace.leftMs<3600000?Math.max(1,Math.round(pace.leftMs/60000))+'m':Math.round(pace.leftMs/3600000)+'h';
  const by=pace.capped?(pace.capWhat==='expiry'?'expiry':'access end'):'reset';
- const proj=pace.projected===null?'too early to project':pace.projected>200?'>200% at this pace':`≈${Math.round(pace.projected)}% used by ${by} at this pace`;
+ if(remaining<=0)return 'At limit · nothing left until '+by;
+ const out=` · may run out before ${by}`;
+ const proj=pace.projected===null?'too early to project':pace.projected>200?'>200% at this pace'+out:`≈${Math.round(pace.projected)}% used by ${by} at this pace${pace.projected>100?out:''}`;
  // R2: the exact-use rate is always shown as %/day; under a day left, the hours are added (M7).
  const spend=`${ubPct(pace.perDay)}/day uses it all`+(pace.leftMs<86400000?` · ${ubPct(remaining)} left for ${span}`:'');
  return `Estimate: ${proj} · ${spend}`;
@@ -1512,7 +1520,7 @@ function ubCreditExtra(row,withAmounts=true){
 // The evaluated part of a row: deadline, estimate, balance condition and state. The Home board and the provider
 // sheet both render rows with this one function, so the same pool never reads differently (review 4, P3/P4).
 function ubStatusMarkup(row,now,extra){
- return `<small class="ub-when">${escapeHTML(ubWhen(row.deadline,now))}</small>${extra?`<small class="ub-est">${escapeHTML(extra)}</small>`:''}${row.type==='credit'?ubBalanceLine(row.c,row.info):''}<span class="ub-state ${row.state}">${UB_LABELS[row.state]}${row.why?' · '+escapeHTML(row.why):''}</span>`;
+ return `<small class="ub-when">${escapeHTML(ubWhen(row.deadline,now))}</small>${extra?`<small class="ub-est">${escapeHTML(extra)}</small>`:''}${row.type==='credit'?ubBalanceLine(row.c,row.info):''}<span class="ub-state ${row.state}">${ubStateLabel(row)}${row.why?' · '+escapeHTML(row.why):''}</span>`;
 }
 function ubRowMarkup(row,now){
  const {s,state,deadline}=row,plan=planDisplayName(s);
@@ -1534,9 +1542,9 @@ function ubRowMarkup(row,now){
 function useBeforeMarkup(now=Date.now()){
  const rows=ubBoardRows(data,now);
  if(!rows.length)return '<h2 id="ubTitle">Use-before board</h2><p>No quota, reset or credit pool tracked yet.</p>';
- const count=k=>rows.filter(r=>r.state===k).length;
+ const count=k=>rows.filter(r=>k==='unknown'?ubStateLabel(r)==='UNKNOWN':r.state===k&&ubStateLabel(r)!=='UNKNOWN').length;
  const shown=ubShowAll?rows:rows.slice(0,8);
- const summary=['under','over','stale'].map(k=>count(k)?`${count(k)} ${UB_LABELS[k].replace(' RISK','').toLowerCase()}`:'').filter(Boolean).join(' · ')||'All OK';
+ const summary=['under','over','stale','unknown'].map(k=>count(k)?`${count(k)} ${(UB_LABELS[k]||'UNKNOWN').replace(' RISK','').toLowerCase()}`:'').filter(Boolean).join(' · ')||'All OK';
  return `<h2 id="ubTitle">Use-before board · ${rows.length}</h2><p>Soonest deadline first · ${escapeHTML(summary)}. Estimates use your saved readings; the provider screen is the truth.</p>
  <ol>${shown.map(r=>ubRowMarkup(r,now)).join('')}</ol>
  ${rows.length>8?`<button type="button" class="btn sm ub-toggle" data-ub-toggle="true">${ubShowAll?'Show first 8':`Show all ${rows.length}`}</button>`:''}`;
