@@ -974,6 +974,57 @@ def android_ux_data():
                 subs=[s1], quotas=quotas, milestones=[])
 
 
+def glance_data():
+    """Synthetic fixture for the glance audit fixes (G1 weekly title, G2 last saved and UNKNOWN, G4 at-limit estimate)."""
+    base = dict(renewDay='', cancelDate='', credit='', memo='', status='keep', endDate='')
+    quota = dict(scope='synthetic', behavior='manual', cycleHours='', project=False, verified=False, note='')
+    fresh = dict(source='manual', recordedAt=RECENT)
+    subs = [dict(base, id='g1', provider='Claude', plan='Glance Claude', emails='Test Account A'),
+            dict(base, id='g2', provider='Gemini', plan='Glance Gemini', emails='Test Account B'),
+            dict(base, id='g3', provider='ChatGPT', plan='Glance ChatGPT', emails='Test Account C')]
+    quotas = [
+        dict(quota, id='gfresh', subId='g1', model='General', window='5h', used='20', nextReset='2026-12-12 18:00', usageReading=fresh),
+        dict(quota, id='gold', subId='g1', model='Old label', window='weekly', used='83', nextReset=''),
+        dict(quota, id='gpassed', subId='g3', model='Plus', window='5h', used='40', nextReset='2026-12-12 14:00', usageReading=fresh),
+        dict(quota, id='gblank', subId='g2', model='Pro', window='weekly', used='', nextReset='2026-12-18 16:00'),
+        dict(quota, id='glimit', subId='g3', model='Plus', window='weekly', used='100', nextReset='2026-12-14 16:00', usageReading=fresh),
+    ]
+    return dict(meta=dict(snapshot='synthetic', version='3.4.0', updated='2026-12-12 15:00', revision=4),
+                subs=subs, quotas=quotas, milestones=[])
+
+
+def run_glance(browser, origin, width, height):
+    raw0 = json.dumps(glance_data())
+    context = browser.new_context(viewport={'width': width, 'height': height}, is_mobile=True, has_touch=True,
+                                  timezone_id='Asia/Dhaka', service_workers='block')
+    context.add_init_script(f'if (!localStorage.getItem({json.dumps(STORE)})) '
+                            f'localStorage.setItem({json.dumps(STORE)}, {json.dumps(raw0)});')
+    page = context.new_page()
+    page.clock.install(time=NOW)
+    errors = []
+    page.on('pageerror', lambda e: errors.append(str(e)))
+    page.goto(origin)
+    # G1: the "use first" list says it covers weekly quotas only.
+    expect(page.locator('#weeklyPriorityTitle')).to_have_text('Weekly quotas · use first before reset or access ends')
+    # G2: an untrusted percentage is labelled as the last saved value; a fresh one is not.
+    for pid in ('gold', 'gpassed'):
+        expect(page.locator(f'#homeProviderList [data-pool-id="{pid}"] .home-balance')).to_contain_text('Last saved')
+    expect(page.locator('#homeProviderList [data-pool-id="gfresh"] .home-balance')).not_to_contain_text('Last saved')
+    board = page.locator('#useBeforeBoard')
+    gem = board.locator('.ub-row').filter(has_text='Glance Gemini')
+    expect(gem.locator('.ub-state')).to_have_text('UNKNOWN · Usage unknown')
+    expect(board.locator('.ub-row').filter(has_text='Glance ChatGPT').filter(has_text='Reset passed').first.locator('.ub-state')).to_contain_text('STALE')
+    expect(board).to_contain_text('unknown')
+    # G4: a pool at its limit is not given a spend rate.
+    limit = board.locator('.ub-row').filter(has_text='Glance ChatGPT').filter(has_text='Weekly')
+    expect(limit).not_to_contain_text('uses it all')
+    fits(page)
+    assert not errors, errors
+    context.close()
+    print(f'PASS glance {width}x{height}: weekly-only title, last saved label on untrusted percentages, UNKNOWN for '
+          'blank usage, no spend rate at the limit')
+
+
 def run_android_ux(browser, origin, width, height):
     raw0 = json.dumps(android_ux_data())
     context = browser.new_context(viewport={'width': width, 'height': height}, is_mobile=True, has_touch=True,
@@ -1045,6 +1096,7 @@ def main():
             run_review7(browser, origin, width, height)
             run_review8(browser, origin, width, height)
             run_android_ux(browser, origin, width, height)
+            run_glance(browser, origin, width, height)
         browser.close()
 
 
