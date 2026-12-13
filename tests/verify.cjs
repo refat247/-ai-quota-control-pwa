@@ -489,9 +489,11 @@ for(const phrase of ['function rankedQuotas(', 'function compactQuotaCard(', 'da
  as.ok(html.includes('raw===null?!storeKeySeen&&!data.meta.revision')&&html.includes('lastSaved=true;storeKeySeen=true;'),'S6 vanished stored copy is not a first run');
  as.ok(html.includes("left for ${span}")&&html.includes('Balance unknown · minimum $'),'S3 minutes, S8 unknown balance');
  as.ok(html.includes('.duet-card dd small{display:block')&&html.includes('.btn.ub-toggle{min-height:44px'),'Q5/Q7 sheet lines and toggle target');
- as.equal((html.match(/if\(prev\)for\(const k of Object\.keys\(prev\)\)if\(!Object\.prototype\.hasOwnProperty\.call\(entry,k\)\)entry\[k\]=prev\[k\];/g)||[]).length,1,'P7/S4 edit keeps unknown own fields');
+ as.equal((html.match(/if\(prev\)for\(const k of Object\.keys\(prev\)\)if\(!Object\.prototype\.hasOwnProperty\.call\(entry,k\)\)ubSetOwn\(entry,k,prev\[k\]\);/g)||[]).length,1,'P7/S4 edit keeps unknown own fields');
+ as.ok(html.includes("dlg.querySelectorAll('[data-reset-inv]')")&&html.includes('const p=resetLiveParts(s,now);'),'T2/T4 reset inventory refreshes from the same parts as its first render');
  as.ok(!/\(k in (entry|promo|w)\)/.test(html),'S4 no prototype-sensitive key check in the editor merges');
  as.ok(!html.includes('promo.recordedAt=new Date().toISOString();'),'M9 Duet save no longer re-stamps unconditionally');
  as.ok(!/fetch\(|XMLHttpRequest|sendBeacon|WebSocket|localStorage|document\./.test(b5[1]),'use-before block stays pure');
  console.log('PASS: use-before board order (22 pools, 6 resets, 3 credit pools + Duet), pace math, states, reset/credit validation, paste merge — synthetic only');
 }
+require('./use_before_oracle.cjs');

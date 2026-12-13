@@ -2,6 +2,7 @@
 
 import json
 import os
+import re
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from threading import Thread
@@ -11,6 +12,13 @@ from playwright.sync_api import expect, sync_playwright
 
 SITE = Path(__file__).resolve().parents[1] / "dist-ocr"
 STORE = "ai-quota-control-center-v1"
+
+
+def release_labels():
+    """Labels of the in-app release history, newest first, as written in the built index.html."""
+    source = (SITE / "index.html").read_text(encoding="utf-8")
+    block = source.split("const releaseHistory=[", 1)[1].split("\n ];", 1)[0]
+    return re.findall(r'^\s*\["([^"]+)",', block, re.M)
 
 
 class QuietHandler(SimpleHTTPRequestHandler):
@@ -189,11 +197,11 @@ def exercise(browser, origin):
     assert page.evaluate("(key) => localStorage.getItem(key)", STORE) == saved
     page.get_by_text("What’s new · release history", exact=True).click()
     entries = page.locator('[aria-labelledby="buildVersionTitle"] dt')
-    expect(entries.first).to_have_text("PWA polish · Option 1")
-    expect(entries.nth(1)).to_have_text("PR #34")
-    expect(entries.nth(2)).to_have_text("PR #31")
-    expect(entries.nth(3)).to_have_text("PR #33")
-    expect(entries).to_have_count(31)
+    # The expected list is read from the built source, so a new release entry cannot leave this check stale (review 7).
+    labels = release_labels()
+    assert len(labels) >= 32 and labels[1:5] == ["PWA polish · Option 1", "PR #34", "PR #31", "PR #33"], labels[:5]
+    expect(entries).to_have_count(len(labels))
+    expect(entries).to_have_text(labels)
     expect(page.get_by_text("PR #30", exact=True)).to_be_visible()
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
     expect(page.get_by_text("1 · Original offline HTML", exact=True)).to_be_visible()

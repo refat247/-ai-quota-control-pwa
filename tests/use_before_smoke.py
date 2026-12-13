@@ -817,6 +817,86 @@ def run_review6(browser, origin, width, height):
           'STALE with Home, built-in-named keys kept by credit/reset/Duet edits, cleared copy not restored by a stale tab')
 
 
+def review7_data():
+    """Synthetic fixture for the seventh independent reviews (T1/T2/T4 and own `__proto__` fields)."""
+    aging = (NOW - timedelta(hours=24) + timedelta(minutes=1)).isoformat(timespec='milliseconds').replace('+00:00', 'Z')
+    base = dict(renewDay='', cancelDate='', credit='', memo='', status='keep', endDate='')
+    quota = dict(scope='synthetic', window='weekly', behavior='manual', cycleHours='', project=False, verified=False,
+                 note='')
+    credit = dict(unit='usd', balance=None, minBalance=None, firstUseAt='', recordedAt=RECENT, expires='',
+                  resetAt='2026-12-18 16:00', windowHours=168, limit=10000)
+    proto = {'__proto__': 'synthetic proto'}
+    s7 = dict(base, id='s7', provider='Claude', plan='Claude Pro', emails='Test Account A',
+              fullResets=[dict(id='r1', kind='weekly', expires='2026-12-20 04:00', status='unused', **proto),
+                          dict(id='r2', kind='full', expires='2026-12-12 16:01', status='unused')],
+              creditPools=[dict(credit, id='k1', name='Proto pool', used=1000, **proto)],
+              duet=dict(weekly=dict(limit=10000, used=2000, reset='2026-12-18 16:00', recordedAt=RECENT, **proto),
+                        daily=None, expires='', **proto))
+    s8 = dict(base, id='s8', provider='ChatGPT', plan='Ending', emails='Test Account B', endDate='2026-12-12 16:01',
+              endDateVerified=True, fullResets=[dict(id='r3', kind='weekly', expires='2026-12-20 04:00', status='unused')])
+    s9 = dict(base, id='s9', provider='Gemini', plan='Long access', emails='Test Account C', endDate='2026-12-15 04:00',
+              endDateVerified=True)
+    quotas = [dict(quota, id='qa', subId='s7', model='Aging weekly', used='96', nextReset='2026-12-18 16:00',
+                   usageReading=dict(source='manual', recordedAt=aging)),
+              dict(quota, id='qe', subId='s8', model='Ending weekly', used='96', nextReset='2026-12-18 16:00',
+                   usageReading=dict(source='manual', recordedAt=RECENT)),
+              dict(quota, id='qg', subId='s9', model='Fresh week', used='0', nextReset='2026-12-19 15:00',
+                   usageReading=dict(source='manual', recordedAt=RECENT))]
+    return dict(meta=dict(snapshot='synthetic', version='3.4.0', updated='2026-12-12 15:00', revision=5),
+                subs=[s7, s8, s9], quotas=quotas, milestones=[])
+
+
+def run_review7(browser, origin, width, height):
+    raw0 = json.dumps(review7_data())
+    context = browser.new_context(viewport={'width': width, 'height': height}, is_mobile=True, has_touch=True,
+                                  timezone_id='Asia/Dhaka', service_workers='block')
+    context.add_init_script(f'if (!localStorage.getItem({json.dumps(STORE)})) '
+                            f'localStorage.setItem({json.dumps(STORE)}, {json.dumps(raw0)});')
+    page = context.new_page()
+    page.clock.install(time=NOW)
+    errors = []
+    page.on('pageerror', lambda e: errors.append(str(e)))
+    page.on('dialog', lambda d: d.accept())
+    page.goto(origin)
+    board, dialog = page.locator('#useBeforeBoard'), page.locator('#cockpitDialog')
+    # T1: a fresh week with nothing used and access ending in 60h (more than 48h) is OK, not UNDER-USE.
+    expect(board.locator('li[data-ub-type="quota"]').filter(has_text='Fresh week').first).to_have_attribute('data-ub-state', 'ok')
+    # T2/T4: the open sheet ages its Full reset inventory on the same tick as Home.
+    open_provider(page, 's7')
+    inv = dialog.locator('[data-reset-inv="s7"]')
+    expect(inv.locator('[data-reset-live]')).to_contain_text('Both conditions met.')
+    expect(inv.locator('[data-reset-head]')).to_have_text('Full resets · 2 unused of 2')
+    keep = inv.locator('[data-reset-id="r1"] [data-reset-toggle]')
+    keep.focus()
+    page.clock.run_for(125000)
+    expect(inv.locator('[data-reset-live]')).to_contain_text('Conditions not both met.')
+    expect(inv.locator('[data-reset-id="r2"] [data-reset-tag]')).to_have_text('Expired')
+    expect(inv.locator('[data-reset-head]')).to_have_text('Full resets · 1 unused of 2')
+    assert page.evaluate('document.activeElement && document.activeElement.dataset.item') == 'r1', 'focus kept'
+    close_dialog(page)
+    open_provider(page, 's8')
+    expect(dialog.locator('[data-reset-inv="s8"] [data-reset-live]')).to_contain_text('access has ended')
+    close_dialog(page)
+    # Own `__proto__` fields survive credit, reset and Duet edits (D3).
+    for selector in ('[data-edit="credit"][data-item="k1"]', '[data-edit="reset"][data-item="r1"]', '[data-edit="duet"]'):
+        open_provider(page, 's7')
+        dialog.locator(selector).first.click()
+        page.locator('#sheetSave').click()
+        expect(page.locator('#sheetback')).to_be_hidden()
+        if dialog.is_visible():
+            close_dialog(page)
+    s7 = subs_by_id(storage(page))['s7']
+    assert s7['creditPools'][0].get('__proto__') == 'synthetic proto', s7['creditPools']
+    assert s7['fullResets'][0].get('__proto__') == 'synthetic proto', s7['fullResets']
+    assert s7['duet'].get('__proto__') == 'synthetic proto', s7['duet']
+    assert s7['duet']['weekly'].get('__proto__') == 'synthetic proto', s7['duet']
+    fits(page)
+    assert not errors, errors
+    context.close()
+    print(f'PASS review-7 regressions {width}x{height}: fresh week with 60h access OK, open sheet ages reset status, '
+          'count and pressing-now check with focus kept, own __proto__ kept by credit/reset/Duet edits')
+
+
 def main():
     evidence = Path(sys.argv[1] if len(sys.argv) > 1 else 'use-before-evidence').resolve()
     assert ROOT not in evidence.parents and evidence != ROOT, 'keep screenshots outside the repository'
@@ -832,6 +912,7 @@ def main():
             run_review4(browser, origin, width, height)
             run_review5(browser, origin, width, height)
             run_review6(browser, origin, width, height)
+            run_review7(browser, origin, width, height)
         browser.close()
 
 
