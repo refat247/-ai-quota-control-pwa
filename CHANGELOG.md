@@ -2,6 +2,17 @@
 
 Quota Control history from the original offline HTML through PR #34 and Option 1 PWA Polish. Pull request numbers distinguish updates that shared the same app version. Merged work and offline milestones are listed without inferring separate Firebase deployments.
 
+## [3.4.2] · Truthful balances (13 Dec 2026)
+
+Fixes from the 13 Dec 2026 goal-only UX audit of live 3.4.1 (F1, F3, F5):
+- F1: a plan whose verified access end has passed is marked "Access ended" on its Home tile, sorted after active
+  plans, and its pools read "Last saved" with "Access ended · history only". Dates no longer lists a quota reset that
+  falls after a plan's verified access end. The Home summary leaves ended plans out.
+- F3: the Home summary (next reset, expected renewal, past resets) is refreshed on the live tick, so it agrees with the
+  Use-before board when a reset passes while Home is open.
+- F5: the provider sheet and the quota list label a reading whose reset passed (or that is old, undated or from an
+  ended plan) as "Last saved", with a grey ring, using the same rule as Home; an open sheet updates on the tick.
+
 ## [3.4.1] · Clearer Home and visible version (13 Dec 2026)
 
 - The app version is shown at the top of every page (tap it for Build version and release history); after an update,

@@ -1,4 +1,4 @@
-AI Quota Control PWA — v3.4.1 (Use-before board live; উপরে version দেখা যায়)
+AI Quota Control PWA — v3.4.2 (access শেষ হওয়া plan আর reset-পেরোনো reading এখন "Access ended" / "Last saved" দেখায়)
 
 এটি mobile-first, manual AI quota tracking app। এটি provider-এর live quota API বা automatic account sync নয়।
 

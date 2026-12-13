@@ -2,7 +2,7 @@
 const fs=require('node:fs'),assert=require('node:assert/strict'),cp=require('node:child_process'),path=require('node:path');
 const root=path.resolve(__dirname,'..'),read=f=>fs.readFileSync(path.join(root,f),'utf8');
 const version=require('../package.json').version,html=read('index.html'),sw=read('sw.js'),m=JSON.parse(read('manifest.webmanifest'));
-assert.equal(version,'3.4.1');
+assert.equal(version,'3.4.2');
 // Release rule (3.4.1): every place a user or an installed app reads the version names the same one, and the
 // first What's new entry is for it, so a release can no longer ship under the previous number.
 {

@@ -5,7 +5,7 @@
 <meta charset="utf-8"/><meta content="width=device-width,initial-scale=1,viewport-fit=cover" name="viewport"/>
 <meta content="#E3FDFD" name="theme-color"/>
 <meta content="Privacy-safe AI quota PWA shell. Personal data saved locally in browser after one-time import." name="description"/>
-<title>AI Quota Control · Mobile PWA v3.4.1</title>
+<title>AI Quota Control · Mobile PWA v3.4.2</title>
 <style>:root{color-scheme:light;--canvas:#E3FDFD;--paper:#FFFFFF;--paper2:#F7FBFB;--ink:#0B3B45;--muted:#265C66;--soft:#486169;--line:#A6E3E9;--accent:#085463;--accent-soft:#CBF1F5;--mint:#0E6B78;--mint-soft:#F3FAFA;--amber:#78490A;--amber-soft:#FDF5E6;--red:#742A2A;--red-soft:#FDF2F2;--radius:14px;--shadow:0 1px 3px rgba(16,42,67,.06),0 8px 24px rgba(16,42,67,.04)}
 *{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;min-width:280px;background:var(--canvas);color:#144B56;font:14px/1.55 system-ui,-apple-system,'Segoe UI','Noto Sans Bengali',sans-serif;-webkit-font-smoothing:antialiased}button,input,select,textarea{font:inherit}button{cursor:pointer}button:disabled{opacity:.48;cursor:not-allowed}button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid #064552;outline-offset:2px}button,input,select,textarea{font-size:16px}a{color:var(--accent)}.hide{display:none!important}.sr-only{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap}
 .layout{max-width:1470px;margin:auto;min-height:100dvh}.main-content{min-width:0;padding:20px 15px calc(105px + env(safe-area-inset-bottom,0px));max-width:1170px;margin:0 auto}.side-nav{position:fixed;z-index:20;left:12px;right:12px;bottom:calc(8px + env(safe-area-inset-bottom,0px));display:grid;grid-template-columns:repeat(5,minmax(0,1fr));background:rgba(247,251,251,.96);backdrop-filter:blur(16px);box-shadow:0 4px 22px rgba(11,59,69,.14);border:1px solid #A6E3E9;border-radius:18px;padding:6px 4px;max-width:640px;margin:auto}.nav-brand{display:none}.navitem{color:var(--muted);min-height:52px;border:0;background:none;border-radius:12px;padding:6px 3px;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:3px;font-size:10px;line-height:1.1;letter-spacing:-.01em;font-weight:660}.navitem svg{width:20px;height:20px;stroke:currentColor;stroke-width:1.85;fill:none;stroke-linejoin:round;stroke-linecap:round}.navitem.active{color:#085463;background:#CBF1F5}.nav-footer{display:none}
@@ -374,6 +374,7 @@ html[data-quota-vnext="yes"][data-quota-density="comfortable"] .cockpit[data-das
 .home-account-title{font-size:14px;font-weight:760;line-height:1.28;color:var(--quota-ink);overflow-wrap:anywhere;min-width:0}
 .home-account-sub{font-size:12px;font-weight:450;color:var(--quota-muted)}
 .home-account-pin{font-size:10px;font-weight:720;color:#085463;background:#CBF1F5;padding:1px 6px;border-radius:5px;margin-left:4px;white-space:nowrap}
+.home-account-ended{font-size:10px;font-weight:720;color:#78490A;background:#FCEBD3;padding:1px 6px;border-radius:5px;margin-left:4px;white-space:nowrap}
 .home-account-chevron{font-size:15px;color:#4C7C80;flex-shrink:0;line-height:1}
 .home-windows{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;min-width:0}
 .home-window-col{min-width:0}
@@ -387,6 +388,8 @@ html[data-quota-vnext="yes"][data-quota-density="comfortable"] .cockpit[data-das
 .home-balance.warn{color:#742A2A}
 .home-balance.unknown,.home-balance.untracked{color:#486169;font-size:13px;font-weight:650}
 .home-balance.last-saved{color:#486169;font-size:14px;font-weight:650}.home-last-saved{display:block;font-size:11px;font-weight:700;color:#78490A}
+.quota-last-saved{color:#78490A;font-weight:700}
+.cockpit-ring.meter-last-saved{filter:grayscale(1);opacity:.75}
 .home-pool-meta{display:block;font-size:11px;line-height:1.3;color:#265C66;margin-top:2px;overflow-wrap:anywhere}
 .home-pool-meta.alert{color:#742A2A;font-weight:680}
 .home-pool-meta.stale{color:#78490A;font-weight:640}
@@ -478,12 +481,12 @@ html[data-quota-vnext="yes"] .cockpit-icon-tile .meter-text small{font-size:9px}
 <body>
 <div class="layout"><nav aria-label="Main sections" class="side-nav" id="navigation"></nav>
 <main class="main-content" id="main">
-<header class="topbar"><div class="brand-line"><span aria-hidden="true" class="brand-icon">Q</span><div><div class="brand-title">Quota Control</div><div class="eyebrow">AI usage workspace</div></div></div><div class="top-date"><strong aria-label="Dhaka local time" id="localClock">Asia/Dhaka</strong><span id="lastEdit">Offline snapshot</span><button class="version-chip" id="versionChip" type="button" aria-label="App version 3.4.1, open build and release history">v3.4.1</button></div></header>
+<header class="topbar"><div class="brand-line"><span aria-hidden="true" class="brand-icon">Q</span><div><div class="brand-title">Quota Control</div><div class="eyebrow">AI usage workspace</div></div></div><div class="top-date"><strong aria-label="Dhaka local time" id="localClock">Asia/Dhaka</strong><span id="lastEdit">Offline snapshot</span><button class="version-chip" id="versionChip" type="button" aria-label="App version 3.4.2, open build and release history">v3.4.2</button></div></header>
 <section aria-live="polite" class="save-strip" id="saveStatus" role="status"></section>
-<div class="pwa-update-banner version-notice" id="versionNotice" role="status" hidden><button class="pwa-update-btn" id="versionNoticeOpen" type="button">Updated to v3.4.1 · See what's new</button><button class="version-notice-close" id="versionNoticeClose" type="button" aria-label="Dismiss update notice">×</button></div>
+<div class="pwa-update-banner version-notice" id="versionNotice" role="status" hidden><button class="pwa-update-btn" id="versionNoticeOpen" type="button">Updated to v3.4.2 · See what's new</button><button class="version-notice-close" id="versionNoticeClose" type="button" aria-label="Dismiss update notice">×</button></div>
 <div class="pwa-update-banner" id="pwaUpdateBanner" role="status" aria-live="polite" hidden><button class="pwa-update-btn" id="pwaUpdateRefresh" type="button">New version ready · Tap to refresh</button></div>
 <section aria-live="off" id="appview"></section>
-<footer class="footnote">Browser-saved personal dashboard · Manual data only · No provider API or automatic cancellations <div class="footer-status" id="footerVersion">v3.4.1 · Browser storage</div></footer>
+<footer class="footnote">Browser-saved personal dashboard · Manual data only · No provider API or automatic cancellations <div class="footer-status" id="footerVersion">v3.4.2 · Browser storage</div></footer>
 </main></div>
 <dialog id="cockpitDialog" class="cockpit-dialog" aria-label="Provider details"></dialog>
 <div aria-hidden="true" aria-labelledby="sheetTitle" aria-modal="true" class="sheetback" id="sheetback" role="dialog"><div class="sheet"><div aria-hidden="true" class="grab"></div><div class="sheethead"><h2 id="sheetTitle">Edit quota</h2><button aria-label="Close editor" class="sheet-close" id="sheetClose" type="button">×</button></div><p class="form-hint" id="sheetHint"></p><form id="editForm" novalidate><p class="sheet-error" id="sheetError" role="alert" hidden></p><div class="form-grid" id="sheetFields"></div><div class="form-actions"><button class="btn" id="sheetCancel" type="button">Cancel</button><button class="btn primary" id="sheetSave" type="submit">Save changes</button></div></form></div></div>
@@ -494,7 +497,7 @@ html[data-quota-vnext="yes"] .cockpit-icon-tile .meter-text small{font-size:9px}
   "meta": {
     "snapshot": "Awaiting one-time private data import",
     "timezone": "Asia/Dhaka",
-    "version": "3.4.1",
+    "version": "3.4.2",
     "updated": "",
     "source": "Private local browser; not uploaded to hosting"
   },
@@ -505,9 +508,10 @@ html[data-quota-vnext="yes"] .cockpit-icon-tile .meter-text small{font-size:9px}
 </script>
 <script>
 (()=>{'use strict';
-const STORE='ai-quota-control-center-v1', VERSION='3.4.1';
+const STORE='ai-quota-control-center-v1', VERSION='3.4.2';
 const BUILD_REVISION='source';
 const releaseHistory=[
+ ["3.4.2 · Truthful balances", "Truthful balances: a plan whose access has ended is marked Access ended on Home, its pools read as history and its later resets leave Dates; the Home summary (next reset, past resets) updates live like the board; the provider sheet and the quota list label a reading whose reset passed as Last saved, with a grey ring, as Home already did."],
  ["3.4.1 · Clearer Home", "Clearer Home and visible version: the app version shows at the top of every page and a one-time notice after an update; Delete a quota from the provider sheet; estimated resets labelled; \"Last saved\" on old or passed percentages; UNKNOWN for missing usage; the weekly use-first list says it is weekly only; custom pools shown at full size; usage of only spaces is unknown; open sheets keep their reset time current; larger section headings; Public reset announcements collapsed by default."],
  ["3.4.0 · Use-before board", "Home Use-before board with pace estimates, a Full reset inventory per account (also from Paste usage text) and credit and free-allowance pools, stored as optional fields in the same backup."],
  ["PWA polish · Option 1", "Added one-tap update banner and Backup update check, adopted Dr. Ajoy Majumder's calm aqua/teal palette and typography, deduplicated window/pool labels, and surfaced direct quota updates first in the Home account sheet."],
@@ -873,6 +877,10 @@ function ubCreditInfo(c,now,checkAge=true,end=null){
 }
 // Verified access end of a plan, or null.
 function ubAccessEnd(s){return s&&s.endDateVerified===true?parseBD(s.endDate):null;}
+// 3.4.2 (F1): a plan whose verified access end has passed is history; its balances cannot be used now.
+function planAccessEnded(s,now=Date.now(),day=today()){const end=ubAccessEnd(s);return Boolean(end&&(end.dateOnly?end.ymd<day:end.ms<=now));}
+// 3.4.2 (F5): one rule, on Home, the provider sheet and the quota list, for "this % is the last saved value, not the balance now".
+function quotaLastSaved(q,now=Date.now(),day=today()){return homePoolLastSaved(q,now,day)||Number.isFinite(quotaUsed(q.used))&&planAccessEnded(subFor(q),now,day);}
 // Owner's two conditions for pressing a Full reset now: blocked, and time left to spend before the natural reset.
 function ubResetValue(quotas,now,endMs=null,kinds=null){
  const day=new Date(now+21600000).toISOString().slice(0,10);
@@ -1094,6 +1102,7 @@ function homeMatchingProviders(){
   }).sort((a,b)=>
     Number(isPinnedProvider(b.s.id))-Number(isPinnedProvider(a.s.id)) ||
     Number(a.s.status==='cancelled')-Number(b.s.status==='cancelled') ||
+    Number(planAccessEnded(a.s))-Number(planAccessEnded(b.s)) ||
     a.i-b.i
   );
 }
@@ -1192,7 +1201,7 @@ function stat(label,num,detail,isWarn=false){return `<div class="card stat"><div
 function quotaCard(q){const s=subFor(q),pr=providerStyle(s.provider),u=Number.isFinite(quotaUsed(q.used))?quotaUsed(q.used):null,reset=nextReset(q),rel=difference(reset.date),kind=q.window==='5h'?'5-hour':q.window==='weekly'?'Weekly':'Other';return `<article class="card quota-card" data-quota-id="${escapeHTML(q.id)}"><div class="quota-head"><div class="provider-dot ${pr[0]}" aria-hidden="true">${pr[1]}</div><div class="quota-main"><div class="quota-title">${escapeHTML(q.model)}</div><div class="quota-caption">${escapeHTML(s.plan)} · ${escapeHTML(q.scope)}</div></div><span class="inline-tag ${q.window==='5h'?'h5':q.window}">${kind}</span></div><div class="quota-usage"><div class="used">${u===null?'—':u+'%'} <span>used</span></div><div class="remaining ${u===null?'unknown':''}">${u===null?'Remaining unknown':(100-u)+'% remaining'}</div></div><div class="progress" role="meter" aria-label="Used allowance" aria-valuemin="0" aria-valuemax="100" ${u===null?'':'aria-valuenow="'+u+'"'}><div class="fill ${u!==null&&u>=90?'critical':u!==null&&u>=75?'high':''}" style="width:${u===null?0:u}%"></div></div><div class="quota-foot"><div class="reset-wrap"><div class="label">${reset.estimated?'Estimated reset':'Tracked reset'}</div><div class="time ${rel.state==='expired'?'muted':''}" data-countdown-date="${escapeHTML(reset.date)}">${escapeHTML(rel.text)}</div><div class="date">${escapeHTML(fmtDate(reset.date))}</div></div><button class="tiny-btn" data-quick="${escapeHTML(q.id)}" aria-label="Quick update ${escapeHTML(q.model)}">Update</button></div><details class="mini-details"><summary>Details & more actions</summary><div class="detail-content"><div class="details-row"><b>Behavior:</b> ${escapeHTML(q.behavior||'manual')} · ${q.verified?'Marked verified':'Owner-reported / unchecked'}</div><div class="details-row">${escapeHTML(q.note||'No additional notes')}</div><div class="detail-actions"><button class="btn sm" data-edit="quota" data-id="${escapeHTML(q.id)}">Full edit</button><button class="btn sm soft" data-copy="${escapeHTML(q.id)}">Duplicate</button><button class="btn sm danger" data-delete="quota" data-id="${escapeHTML(q.id)}">Delete</button></div></div></details></article>`}
 function upcomingItems(){const rows=[];data.milestones.forEach(m=>{if(parseBD(m.date))rows.push({group:'milestone',id:m.id,title:m.title,date:m.date,kind:m.kind,note:m.note})});data.subs.forEach(s=>{if(parseBD(s.cancelDate))rows.push({group:'sub',id:s.id,title:accountLabel(s),date:s.cancelDate,kind:'Planned cancel',note:s.memo});if(parseBD(s.endDate))rows.push({group:'sub',id:s.id,title:accountLabel(s),date:s.endDate,kind:(s.status==='trial'?'Trial ends':'Access ends')+(s.endDateVerified===true?'':' · verify date'),note:s.memo})});return rows.sort((a,b)=>parseBD(a.date).ms-parseBD(b.date).ms)}
 function monthly(day){let n=Number(day);if(!Number.isInteger(n)||n<1||n>31)return '';let [y,m]=today().split('-').map(Number);for(let i=0;i<15;i++){const yy=y+Math.floor((m-1+i)/12),mm=(m-1+i)%12+1,last=new Date(Date.UTC(yy,mm,0)).getUTCDate(),d=`${yy}-${String(mm).padStart(2,'0')}-${String(Math.min(n,last)).padStart(2,'0')}`;if(d>=today())return d}return ''}
-function allEvents(){const rows=upcomingItems();data.quotas.forEach(q=>{const reset=nextReset(q);if(parseBD(reset.date))rows.push({group:'quota',id:q.id,title:`${subFor(q).plan} · ${q.model} (${q.window})`,date:reset.date,kind:reset.estimated?'Estimated quota reset':'Tracked quota reset',note:q.note})});data.subs.forEach(s=>{const dt=monthly(s.renewDay);if(dt&&s.status!=='cancelled')rows.push({group:'sub',id:s.id,title:`${s.plan} · expected renewal day`,date:dt,kind:'Renewal · exact time unknown',note:'Derived monthly day; charge/date unverified'})});return rows.sort((a,b)=>parseBD(a.date).ms-parseBD(b.date).ms)}
+function allEvents(){const rows=upcomingItems();data.quotas.forEach(q=>{const reset=nextReset(q),rp=parseBD(reset.date),end=ubAccessEnd(subFor(q));if(end&&rp&&((end.dateOnly||rp.dateOnly)?rp.ymd>end.ymd:rp.ms>end.ms))return;if(rp)rows.push({group:'quota',id:q.id,title:`${subFor(q).plan} · ${q.model} (${q.window})`,date:reset.date,kind:reset.estimated?'Estimated quota reset':'Tracked quota reset',note:q.note})});data.subs.forEach(s=>{const dt=monthly(s.renewDay);if(dt&&s.status!=='cancelled')rows.push({group:'sub',id:s.id,title:`${s.plan} · expected renewal day`,date:dt,kind:'Renewal · exact time unknown',note:'Derived monthly day; charge/date unverified'})});return rows.sort((a,b)=>parseBD(a.date).ms-parseBD(b.date).ms)}
 function dateTile(s){const p=parseBD(s);if(!p)return {day:'?',month:'—'};const date=new Date(p.ms);return {day:new Intl.DateTimeFormat('en-GB',{timeZone:BD,day:'2-digit'}).format(date),month:new Intl.DateTimeFormat('en-GB',{timeZone:BD,month:'short'}).format(date)}}
 function eventRow(e){const t=dateTile(e.date),r=difference(e.date);return `<div class="eventrow"><div class="eventdate"><div class="month">${escapeHTML(t.month)}</div><div class="day">${escapeHTML(t.day)}</div></div><div class="eventbody"><strong>${escapeHTML(e.title)}</strong><div class="meta">${escapeHTML(e.kind)} · ${escapeHTML(fmtDate(e.date))}${parseBD(e.date)?.dateOnly?' · time unknown':''}</div></div><div class="eventend ${r.state==='expired'?'expired':r.state==='unknown'?'unknown':''}" data-countdown-date="${escapeHTML(e.date)}">${escapeHTML(r.text)}</div></div>`}
 function windowCell(sub,quotaRows,window,label){
@@ -1273,7 +1282,7 @@ function legacyOverview(){
   <p class="home-footnote">Quota percentages are not combined across models or accounts. “Checked” indicates an owner-marked verification, not a live API update. Renewal day is an estimate; billing time and payment remain unconfirmed.</p>
   <details class="home-extras"><summary>Upcoming decisions · tap for details</summary><section class="section-block">${section('Upcoming decisions','First two tracked events')}<div class="quicklist">${upcoming.map(eventRow).join('')||'<div class="card empty">No upcoming dated events.</div>'}</div><div style="margin-top:8px"><button class="btn sm soft" data-tab="deadlines">All dates</button></div></section></details>`;
 }
-let cockpitQuotaMode='grid',cockpitDateMode='soon',weeklyPriorityLastMarkup='',nextWeeklyLastMarkup='',homeAccountsLastMarkup='',ubShowAll=false,ubLastMarkup='';
+let cockpitQuotaMode='grid',cockpitDateMode='soon',weeklyPriorityLastMarkup='',nextWeeklyLastMarkup='',homeAccountsLastMarkup='',homeKpiLastMarkup='',ubShowAll=false,ubLastMarkup='';
 function rankedQuotas(rows){return rows.map((q,i)=>({q,i})).sort((a,b)=>{const ak=Number.isFinite(quotaUsed(a.q.used)),bk=Number.isFinite(quotaUsed(b.q.used));return Number(bk)-Number(ak)||(bk?Number(b.q.used)-Number(a.q.used):0)||a.i-b.i}).map(x=>x.q)}
 function maxHiddenUsed(rows){
  const q=rankedQuotas(rows).find(q=>Number.isFinite(quotaUsed(q.used)));
@@ -1288,12 +1297,13 @@ function quotaWarning(used,weeklyReset,now){
   return '<span class="quota-warning">High unused quota · reset within 48h</span>';
  return '';
 }
-function visualMeter(q){
+// lastSaved (3.4.2, F5): the ring keeps its saved % and tone, shown in grey and named as the last saved value.
+function visualMeter(q,lastSaved=false){
  const known=Number.isFinite(quotaUsed(q.used)),p=known?Number(q.used):0;
  const tone=!known?'unknown':p>=90?'critical':p>=75?'high':'low';
  const color={low:'#0E6B78',high:'#c8892f',critical:'#C53030',unknown:'#6f8b92'}[tone];
  const dash=(p*1.13097).toFixed(2);
- return `<span class="cockpit-ring tone-${tone}" role="img" aria-label="${escapeHTML(q.model+' '+q.window+': '+(known?p+' percent used':'Usage unknown'))}" style="--meter:${color}"><svg aria-hidden="true" viewBox="0 0 43 43"><circle class="meter-track" cx="21.5" cy="21.5" r="18"/><circle class="meter-used" cx="21.5" cy="21.5" r="18" stroke-dasharray="${dash} 113.1"/></svg><span class="meter-text"><span>${known?quotaPercent(p)+'<small>Used</small>':'—<small>Unknown</small>'}</span></span></span>`;
+ return `<span class="cockpit-ring tone-${tone}${known&&lastSaved?' meter-last-saved':''}" role="img" aria-label="${escapeHTML(q.model+' '+q.window+': '+(known?p+' percent used'+(lastSaved?', last saved, may be out of date':''):'Usage unknown'))}" style="--meter:${color}"><svg aria-hidden="true" viewBox="0 0 43 43"><circle class="meter-track" cx="21.5" cy="21.5" r="18"/><circle class="meter-used" cx="21.5" cy="21.5" r="18" stroke-dasharray="${dash} 113.1"/></svg><span class="meter-text"><span>${known?quotaPercent(p)+'<small>Used</small>':'—<small>Unknown</small>'}</span></span></span>`;
 }
 function compactReadingCue(q,now){
  const reading=readingInfo(q);
@@ -1316,10 +1326,14 @@ function homeWindowPoolMarkup(q,showName,now,day){
  const passed=Boolean(storedReset&&(storedReset.dateOnly?storedReset.ymd<day:storedReset.ms<=now));
  const tone=!known?'unknown':used>=90?'warn':left===100?'good':'';
  // G2: a reading whose reset passed, whose time is unknown or that is too old is the last saved value, not a balance.
- const lastSaved=homePoolLastSaved(q,now,day);
+ const ended=planAccessEnded(subFor(q),now,day);
+ const lastSaved=quotaLastSaved(q,now,day);
  const balanceText=!known?'Unknown':`${quotaPercent(left)} Left`;
  let meta='',metaClass='';
- if(passed){
+ if(ended){
+  meta='Access ended · history only';
+  metaClass='stale';
+ }else if(passed){
   meta='Reset passed · check provider';
   metaClass='stale';
  }else if(known&&used===100){
@@ -1363,11 +1377,12 @@ function visualTile(s,dupIndex=0,now=Date.now()){
  const customRows=rows.filter(q=>q.window!=='5h'&&q.window!=='weekly');
  // G3: custom pools are shown at full size, like 5-hour and weekly, not in a small footer.
  const extraSummary=customRows.length?`<span class="home-window-col home-custom-col" data-window="custom"><span class="home-window-label">Custom</span>${customRows.slice(0,3).map(q=>homeWindowPoolMarkup(q,true,now,day)).join('')}${customRows.length>3?`<span class="home-pool-meta">+${customRows.length-3} more · tap for details</span>`:''}</span>`:'';
- const ariaAccount=[planName,subLabel].filter(Boolean).join(' · ');
+ const ended=planAccessEnded(s,now,day);
+ const ariaAccount=[planName,subLabel,ended?'access ended':''].filter(Boolean).join(' · ');
  // G5: the tile's accessible name carries each pool's state, so a screen reader can compare providers.
  const ariaPools=rows.slice(0,4).map(q=>{const u=quotaUsed(q.used),w=q.window==='5h'?'5-hour':q.window==='weekly'?'weekly':'custom';
-  return `${q.model} ${w}: ${Number.isFinite(u)?quotaPercent(100-u)+' left'+(homePoolLastSaved(q,now,day)?', last saved':''):'usage unknown'}`;}).join('; ')+(rows.length>4?`; ${rows.length-4} more`:'');
- return `<button class="cockpit-tile provider-row home-account-card" data-sub-id="${escapeHTML(s.id)}" data-open-provider="${escapeHTML(s.id)}" type="button" aria-label="Open ${escapeHTML(ariaAccount)}, ${rows.length} quota pools${ariaPools?'. '+escapeHTML(ariaPools):''}"><span class="home-account-head"><span class="home-account-title">${escapeHTML(planName)}${subLabel?` <span class="home-account-sub">· ${escapeHTML(subLabel)}</span>`:''}${isPinnedProvider(s.id)?'<span class="home-account-pin">★ Pinned</span>':''}</span><span class="home-account-chevron" aria-hidden="true">›</span></span><span class="home-windows">${homeWindowColumn(s,rows,'5h','5-hour',now,day)}${homeWindowColumn(s,rows,'weekly','Weekly',now,day)}</span>${extraSummary}</button>`;
+  return `${q.model} ${w}: ${Number.isFinite(u)?quotaPercent(100-u)+' left'+(quotaLastSaved(q,now,day)?', last saved':''):'usage unknown'}`;}).join('; ')+(rows.length>4?`; ${rows.length-4} more`:'');
+ return `<button class="cockpit-tile provider-row home-account-card" data-sub-id="${escapeHTML(s.id)}" data-open-provider="${escapeHTML(s.id)}" type="button" aria-label="Open ${escapeHTML(ariaAccount)}, ${rows.length} quota pools${ariaPools?'. '+escapeHTML(ariaPools):''}"><span class="home-account-head"><span class="home-account-title">${escapeHTML(planName)}${subLabel?` <span class="home-account-sub">· ${escapeHTML(subLabel)}</span>`:''}${isPinnedProvider(s.id)?'<span class="home-account-pin">★ Pinned</span>':''}${ended?'<span class="home-account-ended">Access ended</span>':''}</span><span class="home-account-chevron" aria-hidden="true">›</span></span><span class="home-windows">${homeWindowColumn(s,rows,'5h','5-hour',now,day)}${homeWindowColumn(s,rows,'weekly','Weekly',now,day)}</span>${extraSummary}</button>`;
 }
 function weeklyPriority(now){
  const plans=new Map(data.subs.map(s=>[s.id,s]));
@@ -1604,16 +1619,25 @@ function creditPoolsCard(s,now=Date.now()){
  }).join('');
  return `<section class="duet-card" aria-label="Credit and free-allowance pools"><h3>Credit &amp; free pools · ${list.length}</h3>${list.length?`<ul class="inv-list">${items}</ul>`:'<p>Track a $ credit, request allowance or minimum-balance condition.</p>'}<button class="btn sm" data-edit="credit" data-id="${escapeHTML(s.id)}">+ Add credit pool</button></section>`;
 }
+// 3.4.2 (F3): the Home KPI strip is its own markup so the live tick can refresh it, like the board beside it.
+// Plans whose verified access has ended are left out: their resets are history, not the next reset to plan for.
+function homeKpiMarkup(now=Date.now()){
+ const day=today(),live=q=>!planAccessEnded(subFor(q),now,day);
+ const reset=data.quotas.filter(live).map(q=>({q,r:nextReset(q)})).filter(o=>{const p=parseBD(o.r.date);return p&&!p.dateOnly&&p.ms>now}).sort((a,b)=>parseBD(a.r.date).ms-parseBD(b.r.date).ms)[0];
+ const pay=data.subs.filter(s=>s.status!=='cancelled'&&!planAccessEnded(s,now,day)).map(s=>({s,date:monthly(s.renewDay)})).filter(x=>x.date).sort((a,b)=>a.date.localeCompare(b.date))[0];
+ const passed=data.quotas.filter(live).filter(q=>{const p=parseBD(nextReset(q).date);return p&&!p.dateOnly&&p.ms<=now}).length;
+ return ` <div class="cockpit-metric home-kpi"><span class="cockpit-metric-circle">${reset?`<span data-countdown-date="${escapeHTML(reset.r.date)}">${escapeHTML(difference(reset.r.date).text)}</span>`:'—'}</span><b>${reset?.q.window==='5h'?'Next 5-hour reset':reset?.q.window==='weekly'?'Next weekly reset':'Next reset'}</b><small>${reset?escapeHTML(reset.q.model+(reset.r.estimated?' · estimate':'')):'Not tracked'}</small></div>
+ <div class="cockpit-metric home-kpi"><span class="cockpit-metric-circle warn">${pay?escapeHTML(difference(pay.date).text):'—'}</span><b>Expected renewal</b><small>${pay?escapeHTML(pay.s.provider):'Unknown'}</small></div>
+ <div class="cockpit-metric home-kpi"><span class="cockpit-metric-circle ${passed?'alert':''}">${passed}</span><b>Past resets</b><small>Check provider UI</small></div>`;
+}
 function visualHome(){
  const now=Date.now();
- const reset=data.quotas.map(q=>({q,r:nextReset(q)})).filter(o=>{const p=parseBD(o.r.date);return p&&!p.dateOnly&&p.ms>now}).sort((a,b)=>parseBD(a.r.date).ms-parseBD(b.r.date).ms)[0];
- const pay=data.subs.filter(s=>s.status!=='cancelled').map(s=>({s,date:monthly(s.renewDay)})).filter(x=>x.date).sort((a,b)=>a.date.localeCompare(b.date))[0];
- const passed=data.quotas.filter(q=>{const p=parseBD(nextReset(q).date);return p&&!p.dateOnly&&p.ms<now}).length;
  const groups=homeMatchingProviders(),list=showAllProviders?groups:groups.slice(0,6);
  nextWeeklyLastMarkup=nextWeeklyMarkup(now);
  homeAccountsLastMarkup=homeProviderMarkup(list);
  weeklyPriorityLastMarkup=weeklyPriorityMarkup(now);
  ubLastMarkup=useBeforeMarkup(now);
+ homeKpiLastMarkup=homeKpiMarkup(now);
  return `<div class="cockpit" data-dashboard="home">
  <section id="homeNextWeekly" aria-label="Next weekly reset">${nextWeeklyLastMarkup}</section>
  <div class="home-accounts-head"><h1>Quota by account · ${data.subs.length}</h1><button type="button" class="cockpit-tiny-button" data-tab="quotas">All models ›</button></div>
@@ -1621,10 +1645,7 @@ function visualHome(){
  <button class="cockpit-panel-action" data-expand-providers="true" id="homeExpand" ${groups.length>6?'':'hidden'}>${showAllProviders?'Show fewer':'See all accounts'}</button>
  <section class="weekly-priority" id="weeklyPriority" aria-labelledby="weeklyPriorityTitle">${weeklyPriorityLastMarkup}</section>
  <section class="ub-board" id="useBeforeBoard" aria-labelledby="ubTitle">${ubLastMarkup}</section>
- <div class="cockpit-glance">
- <div class="cockpit-metric home-kpi"><span class="cockpit-metric-circle">${reset?`<span data-countdown-date="${escapeHTML(reset.r.date)}">${escapeHTML(difference(reset.r.date).text)}</span>`:'—'}</span><b>${reset?.q.window==='5h'?'Next 5-hour reset':reset?.q.window==='weekly'?'Next weekly reset':'Next reset'}</b><small>${reset?escapeHTML(reset.q.model+(reset.r.estimated?' · estimate':'')):'Not tracked'}</small></div>
- <div class="cockpit-metric home-kpi"><span class="cockpit-metric-circle warn">${pay?escapeHTML(difference(pay.date).text):'—'}</span><b>Expected renewal</b><small>${pay?escapeHTML(pay.s.provider):'Unknown'}</small></div>
- <div class="cockpit-metric home-kpi"><span class="cockpit-metric-circle ${passed?'alert':''}">${passed}</span><b>Past resets</b><small>Check provider UI</small></div></div>
+ <div class="cockpit-glance" id="homeKpi">${homeKpiLastMarkup}</div>
  <div class="home-usage-legend cockpit-legend" aria-label="Balance status legend"><strong>Status</strong><span class="legend-item"><i class="dot good"></i>100% Left</span><span class="legend-item"><i class="dot warn"></i>Reset passed / Old</span><span class="legend-item"><i class="dot danger"></i>≤10% Left / At limit</span><span class="legend-item"><i class="dot unknown"></i>Unknown / Not tracked</span></div>
  <details class="cockpit-disclosure" id="cockpitFilters"><summary>Search & filter accounts</summary><div class="home-search-controls"><input id="homeSearch" class="search" type="search" placeholder="Provider, plan, model" aria-label="Search provider, plan or model" value="${escapeHTML(homeQuery)}"><button class="btn sm" data-clear-home="true">Clear</button></div>
  <div class="home-filter-chips">${[['all','All'],['pinned','Pinned'],['soon','Reset ≤24h'],['overdue','Overdue'],['weekly','Weekly'],['5h','5-hour']].map(([k,v])=>`<button class="chip ${homeFilter===k?'selected':''}" data-home-filter="${k}" aria-pressed="${homeFilter===k}">${v}</button>`).join('')}</div>
@@ -1673,9 +1694,9 @@ function visualDialog(kind,id){
  const d=$('#cockpitDialog');if(!d)return;let title='',sub='',body='',cl='',av='Q';
  if(!d.open&&!dialogReturnFocus)dialogReturnFocus={el:document.activeElement,subId:kind==='provider'?id:null};
  if(kind==='provider'){const s=data.subs.find(x=>x.id===id);if(!s)return;[cl,av]=providerStyle(s.provider);title=s.provider;const rows=data.quotas.filter(q=>q.subId===s.id);sub=accountLabel(s)+' · '+rows.length+' model quotas';
- body=rows.map(q=>{const wLabel=q.window==='5h'?'5-hour':q.window==='weekly'?'Weekly':'Custom';const dupWin=isDuplicateWindowLabel(q.model,q.window);const known=Number.isFinite(quotaUsed(q.used));const bal=known?`${quotaPercent(100-Number(q.used))} Left · ${q.used}% used`:'Unknown';
+ body=rows.map(q=>{const wLabel=q.window==='5h'?'5-hour':q.window==='weekly'?'Weekly':'Custom';const dupWin=isDuplicateWindowLabel(q.model,q.window);const ls=quotaLastSaved(q);
   // A reset rolled forward from a passed one is an estimate; say so, as Home does (B5).
-  return `<div class="cockpit-detail-row">${visualMeter(q)}<div class="cockpit-detail-text"><strong>${escapeHTML(q.model)}</strong><small>${dupWin?'':escapeHTML(wLabel)+' · '}${escapeHTML(bal)}</small><small data-q-reset="${escapeHTML(q.id)}">${escapeHTML(sheetResetText(q))}</small><small class="quota-reading">${escapeHTML(usageReadingLabel(q))}</small></div><div class="cockpit-row-actions"><button class="tiny-btn" data-quick="${escapeHTML(q.id)}" aria-label="Update ${escapeHTML(q.model)}">Update</button><button class="tiny-btn danger-soft" data-delete="quota" data-id="${escapeHTML(q.id)}" aria-label="Delete ${escapeHTML(q.model)}">Delete</button></div></div>`;}).join('');
+  return `<div class="cockpit-detail-row">${visualMeter(q,ls)}<div class="cockpit-detail-text"><strong>${escapeHTML(q.model)}</strong><small data-q-bal="${escapeHTML(q.id)}" class="${ls?'quota-last-saved':''}">${escapeHTML((dupWin?'':wLabel+' · ')+sheetBalanceText(q))}</small><small data-q-reset="${escapeHTML(q.id)}">${escapeHTML(sheetResetText(q))}</small><small class="quota-reading">${escapeHTML(usageReadingLabel(q))}</small></div><div class="cockpit-row-actions"><button class="tiny-btn" data-quick="${escapeHTML(q.id)}" aria-label="Update ${escapeHTML(q.model)}">Update</button><button class="tiny-btn danger-soft" data-delete="quota" data-id="${escapeHTML(q.id)}" aria-label="Delete ${escapeHTML(q.model)}">Delete</button></div></div>`;}).join('');
  if(isGrokProvider(s.provider))body+='<p class="cockpit-subtle">5-hour pool: N/A for Grok.</p>';
  if(supportsDuet(s))body+=duetCard(s);
  body+=resetInventoryCard(s)+creditPoolsCard(s);
@@ -1726,11 +1747,12 @@ function backup(){return `${pageHead('Backup & settings','Import private data on
 function compactQuotaCard(q,grouped=false){
  const s=subFor(q),reset=nextReset(q),now=Date.now(),tracked=parseBD(q.nextReset);
  const used=quotaUsed(q.used);
- const usage=Number.isFinite(used)?quotaPercent(100-used)+' left':'Left unknown';
+ const lastSaved=quotaLastSaved(q,now);
+ const usage=Number.isFinite(used)?(lastSaved?'Last saved: ':'')+quotaPercent(100-used)+' left':'Left unknown';
  const countdown=difference(reset.date);
  const deadline=reset.date?fmtDate(reset.date)+(parseBD(reset.date)?.dateOnly?' · time unknown':' Dhaka'):'Not set';
  const warning=countdown.state==='expired'||reset.estimated?'':quotaWarning(used,q.window==='weekly'&&!tracked?.dateOnly?tracked:null,now);
- return `<article class="compact-quota quota-card" data-quota-id="${escapeHTML(q.id)}"><div class="compact-quota-main">${visualMeter(q)}<div class="compact-quota-name"><strong>${escapeHTML(q.model)}</strong>${grouped?'':`<small>${escapeHTML([q.model===s.plan?s.provider:planDisplayName(s),s.emails===s.plan?'':s.emails].filter(Boolean).join(' · '))}</small>`}<small>${escapeHTML(q.window==='5h'?'5-hour':q.window==='weekly'?'Weekly':q.window)} · <span class="quota-balance">${usage}</span></small><small>${countdown.state==='expired'?'Reset passed · check provider':(reset.estimated?'Estimated reset: ':'Reset: ')+escapeHTML(deadline)}</small><small class="quota-reading">${escapeHTML(usageReadingLabel(q))}</small>${warning}</div><button class="tiny-btn" data-quick="${escapeHTML(q.id)}" aria-label="Quick update ${escapeHTML(q.model)}">Update</button></div><details class="mini-details"><summary>Details & more actions</summary><div class="detail-content"><div class="details-row">${escapeHTML(q.note||'No notes')} · ${escapeHTML(q.behavior||'manual')}</div><div class="detail-actions"><button class="btn sm" data-edit="quota" data-id="${escapeHTML(q.id)}">Full edit</button><button class="btn sm soft" data-copy="${escapeHTML(q.id)}">Duplicate</button><button class="btn sm danger" data-delete="quota" data-id="${escapeHTML(q.id)}">Delete</button></div></div></details></article>`;
+ return `<article class="compact-quota quota-card" data-quota-id="${escapeHTML(q.id)}"><div class="compact-quota-main">${visualMeter(q,lastSaved)}<div class="compact-quota-name"><strong>${escapeHTML(q.model)}</strong>${grouped?'':`<small>${escapeHTML([q.model===s.plan?s.provider:planDisplayName(s),s.emails===s.plan?'':s.emails].filter(Boolean).join(' · '))}</small>`}<small>${escapeHTML(q.window==='5h'?'5-hour':q.window==='weekly'?'Weekly':q.window)} · <span class="quota-balance">${usage}</span></small><small>${countdown.state==='expired'?'Reset passed · check provider':(reset.estimated?'Estimated reset: ':'Reset: ')+escapeHTML(deadline)}</small><small class="quota-reading">${escapeHTML(usageReadingLabel(q))}</small>${warning}</div><button class="tiny-btn" data-quick="${escapeHTML(q.id)}" aria-label="Quick update ${escapeHTML(q.model)}">Update</button></div><details class="mini-details"><summary>Details & more actions</summary><div class="detail-content"><div class="details-row">${escapeHTML(q.note||'No notes')} · ${escapeHTML(q.behavior||'manual')}</div><div class="detail-actions"><button class="btn sm" data-edit="quota" data-id="${escapeHTML(q.id)}">Full edit</button><button class="btn sm soft" data-copy="${escapeHTML(q.id)}">Duplicate</button><button class="btn sm danger" data-delete="quota" data-id="${escapeHTML(q.id)}">Delete</button></div></div></details></article>`;
 }
 function renderQuotaList(){
  const container=$('#quotaList');if(!container)return;
@@ -1864,6 +1886,11 @@ function refreshLive(){$('#localClock').textContent=new Intl.DateTimeFormat('en-
    weeklyPriorityLastMarkup=markup;
   }
  }
+ const kpi=$('#homeKpi');
+ if(kpi){
+  const markup=homeKpiMarkup();
+  if(markup!==homeKpiLastMarkup){kpi.innerHTML=markup;homeKpiLastMarkup=markup;}
+ }
  const board=$('#useBeforeBoard');
  if(board){
   const markup=useBeforeMarkup();
@@ -1875,10 +1902,13 @@ function refreshLive(){$('#localClock').textContent=new Intl.DateTimeFormat('en-
 // An open provider or plan sheet re-evaluates its pool rows on the same tick as the board (S9), so Home and the
 // sheet never disagree. Only the status block is replaced: it holds no buttons, so focus and scroll stay put.
 // C1: the reset line of each pool in an open provider sheet follows the clock, so a passed reset is not frozen at 0h 0m.
+function sheetBalanceText(q,now=Date.now()){const u=quotaUsed(q.used);if(!Number.isFinite(u))return 'Unknown';return `${quotaLastSaved(q,now)?'Last saved: ':''}${quotaPercent(100-u)} Left · ${u}% used`;}
 function sheetResetText(q){const nr=nextReset(q);return (nr.estimated?'Estimated '+difference(nr.date).text+' · recorded reset passed':difference(nr.date).text)+' · verify provider UI';}
 function refreshOpenSheetStatus(now=Date.now()){
  const dlg=$('#cockpitDialog');
  if(!dlg||!dlg.open)return;
+ // 3.4.2 (F5): a reading whose reset passes while the sheet is open becomes "Last saved" on the same tick.
+ dlg.querySelectorAll('[data-q-bal]').forEach(el=>{const q=data.quotas.find(x=>x.id===el.getAttribute('data-q-bal'));if(!q)return;const ls=quotaLastSaved(q,now),t=(isDuplicateWindowLabel(q.model,q.window)?'':(q.window==='5h'?'5-hour':q.window==='weekly'?'Weekly':'Custom')+' · ')+sheetBalanceText(q,now);if(el.textContent===t)return;el.textContent=t;el.className=ls?'quota-last-saved':'';const ring=el.closest('.cockpit-detail-row')?.querySelector('.cockpit-ring');if(ring)ring.outerHTML=visualMeter(q,ls);});
  dlg.querySelectorAll('[data-q-reset]').forEach(el=>{const q=data.quotas.find(x=>x.id===el.getAttribute('data-q-reset'));if(q){const t=sheetResetText(q);if(el.textContent!==t)el.textContent=t;}});
  dlg.querySelectorAll('[data-ub-sub]').forEach(el=>{
   const s=data.subs.find(x=>x.id===el.getAttribute('data-ub-sub')),box=el.querySelector('[data-ub-status]');
