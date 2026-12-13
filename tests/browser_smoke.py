@@ -345,7 +345,10 @@ def main():
         assert '20% left' in rows.nth(1).inner_text() and 'Test A' in rows.nth(1).inner_text()
         assert '90% left' in rows.nth(2).inner_text() and 'Later balance' in rows.nth(2).inner_text()
         assert '3 to check' in panel.inner_text() and '3 earliest of 4' in panel.inner_text()
-        assert page.locator('#homeNextWeekly').bounding_box()['y'] < 200 and panel.bounding_box()['width'] <= 320
+        # 3.5.0: "Use first now" leads Home; the weekly card follows it directly.
+        first_box, weekly_box = page.locator('#homeUseFirst').bounding_box(), page.locator('#homeNextWeekly').bounding_box()
+        assert first_box['y'] < 200 and 0 <= weekly_box['y'] - (first_box['y'] + first_box['height']) <= 24
+        assert panel.bounding_box()['width'] <= 320
         assert_page(page, 'document.documentElement.scrollWidth <= window.innerWidth', 'weekly card overflows')
         rows.nth(0).get_by_role('button').click()
         assert 'Test B' in page.locator('#cockpitDialog').inner_text()

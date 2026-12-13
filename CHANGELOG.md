@@ -2,6 +2,19 @@
 
 Quota Control history from the original offline HTML through PR #34 and Option 1 PWA Polish. Pull request numbers distinguish updates that shared the same app version. Merged work and offline milestones are listed without inferring separate Firebase deployments.
 
+## [3.5.0] · Use first now (13 Dec 2026)
+
+From the 13 Dec 2026 goal-only UX audit (F2, F4, F6, F7) and the backlog (ring pool name):
+- F2: "Use first now" at the top of Home lists up to 3 quota pools that still have balance and an upcoming reset or
+  access end, soonest first. It uses the Use-before board's own rows (stale, at-limit and ended pools left out) and
+  refreshes on the live tick.
+- F4: a 5-hour pool with 25% or more left and its reset within 60 minutes says "Resets soon · N% unused unless used
+  now" on the card and the board. The badge is unchanged (owner decision D8: 5-hour pools are outside pace).
+- F6: tapping a Use-first or board row opens the provider sheet focused and highlighted on that pool's Update.
+- F7: an active plan with no quota shows "Next step: add a quota" on Home; its button opens the quota editor set to
+  that plan.
+- Quotas tiles name the pool their ring shows ("Ring: model · window"); the ring's ranking is unchanged.
+
 ## [3.4.2] · Truthful balances (13 Dec 2026)
 
 Fixes from the 13 Dec 2026 goal-only UX audit of live 3.4.1 (F1, F3, F5):

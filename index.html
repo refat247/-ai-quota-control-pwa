@@ -5,7 +5,7 @@
 <meta charset="utf-8"/><meta content="width=device-width,initial-scale=1,viewport-fit=cover" name="viewport"/>
 <meta content="#E3FDFD" name="theme-color"/>
 <meta content="Privacy-safe AI quota PWA shell. Personal data saved locally in browser after one-time import." name="description"/>
-<title>AI Quota Control · Mobile PWA v3.4.2</title>
+<title>AI Quota Control · Mobile PWA v3.5.0</title>
 <style>:root{color-scheme:light;--canvas:#E3FDFD;--paper:#FFFFFF;--paper2:#F7FBFB;--ink:#0B3B45;--muted:#265C66;--soft:#486169;--line:#A6E3E9;--accent:#085463;--accent-soft:#CBF1F5;--mint:#0E6B78;--mint-soft:#F3FAFA;--amber:#78490A;--amber-soft:#FDF5E6;--red:#742A2A;--red-soft:#FDF2F2;--radius:14px;--shadow:0 1px 3px rgba(16,42,67,.06),0 8px 24px rgba(16,42,67,.04)}
 *{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;min-width:280px;background:var(--canvas);color:#144B56;font:14px/1.55 system-ui,-apple-system,'Segoe UI','Noto Sans Bengali',sans-serif;-webkit-font-smoothing:antialiased}button,input,select,textarea{font:inherit}button{cursor:pointer}button:disabled{opacity:.48;cursor:not-allowed}button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid #064552;outline-offset:2px}button,input,select,textarea{font-size:16px}a{color:var(--accent)}.hide{display:none!important}.sr-only{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap}
 .layout{max-width:1470px;margin:auto;min-height:100dvh}.main-content{min-width:0;padding:20px 15px calc(105px + env(safe-area-inset-bottom,0px));max-width:1170px;margin:0 auto}.side-nav{position:fixed;z-index:20;left:12px;right:12px;bottom:calc(8px + env(safe-area-inset-bottom,0px));display:grid;grid-template-columns:repeat(5,minmax(0,1fr));background:rgba(247,251,251,.96);backdrop-filter:blur(16px);box-shadow:0 4px 22px rgba(11,59,69,.14);border:1px solid #A6E3E9;border-radius:18px;padding:6px 4px;max-width:640px;margin:auto}.nav-brand{display:none}.navitem{color:var(--muted);min-height:52px;border:0;background:none;border-radius:12px;padding:6px 3px;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:3px;font-size:10px;line-height:1.1;letter-spacing:-.01em;font-weight:660}.navitem svg{width:20px;height:20px;stroke:currentColor;stroke-width:1.85;fill:none;stroke-linejoin:round;stroke-linecap:round}.navitem.active{color:#085463;background:#CBF1F5}.nav-footer{display:none}
@@ -390,6 +390,21 @@ html[data-quota-vnext="yes"][data-quota-density="comfortable"] .cockpit[data-das
 .home-balance.last-saved{color:#486169;font-size:14px;font-weight:650}.home-last-saved{display:block;font-size:11px;font-weight:700;color:#78490A}
 .quota-last-saved{color:#78490A;font-weight:700}
 .cockpit-ring.meter-last-saved{filter:grayscale(1);opacity:.75}
+.use-first{margin:0 0 9px;padding:8px 11px;border:1px solid #A6E3E9;border-left:3px solid #0E6B78;border-radius:12px;background:#FFFFFF}
+.use-first h2{font-size:15px;margin:0 0 3px}
+.use-first ol{list-style:none;margin:0;padding:0}
+.use-first-row+.use-first-row{border-top:1px solid #CBF1F5}
+.use-first-row button{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:1px 8px;align-items:center;width:100%;min-height:44px;padding:5px 0;border:0;background:transparent;text-align:left;color:inherit;font:inherit;cursor:pointer}
+.use-first-row strong{font-size:13px;min-width:0;overflow-wrap:anywhere}
+.use-first-left{font-weight:750;font-size:13px;white-space:nowrap}
+.use-first-row small{grid-column:1/-1;font-size:11.5px;color:#265C66;overflow-wrap:anywhere;min-width:0}
+.use-first-row small.use-first-note.soon,.use-first-row small.use-first-note.under{color:#694300;font-weight:700}
+.use-first-row small.use-first-note.over{color:#C53030;font-weight:700}
+.use-first-empty,.use-first-more{margin:2px 0 0;font-size:12px;color:#265C66}
+.home-setup-next{padding:9px 11px;border:1px dashed #085463;border-radius:12px;background:#F3FAFA}
+.home-setup-next p{margin:3px 0 6px;font-size:12px;color:#265C66}
+.cockpit-detail-row.pool-target{outline:2px solid #0E6B78;outline-offset:2px;border-radius:10px;background:#F3FAFA}
+.cockpit-icon-tile small.ring-pool{max-width:100%;overflow-wrap:anywhere;padding:0 4px;box-sizing:border-box;font-weight:650}
 .home-pool-meta{display:block;font-size:11px;line-height:1.3;color:#265C66;margin-top:2px;overflow-wrap:anywhere}
 .home-pool-meta.alert{color:#742A2A;font-weight:680}
 .home-pool-meta.stale{color:#78490A;font-weight:640}
@@ -481,12 +496,12 @@ html[data-quota-vnext="yes"] .cockpit-icon-tile .meter-text small{font-size:9px}
 <body>
 <div class="layout"><nav aria-label="Main sections" class="side-nav" id="navigation"></nav>
 <main class="main-content" id="main">
-<header class="topbar"><div class="brand-line"><span aria-hidden="true" class="brand-icon">Q</span><div><div class="brand-title">Quota Control</div><div class="eyebrow">AI usage workspace</div></div></div><div class="top-date"><strong aria-label="Dhaka local time" id="localClock">Asia/Dhaka</strong><span id="lastEdit">Offline snapshot</span><button class="version-chip" id="versionChip" type="button" aria-label="App version 3.4.2, open build and release history">v3.4.2</button></div></header>
+<header class="topbar"><div class="brand-line"><span aria-hidden="true" class="brand-icon">Q</span><div><div class="brand-title">Quota Control</div><div class="eyebrow">AI usage workspace</div></div></div><div class="top-date"><strong aria-label="Dhaka local time" id="localClock">Asia/Dhaka</strong><span id="lastEdit">Offline snapshot</span><button class="version-chip" id="versionChip" type="button" aria-label="App version 3.5.0, open build and release history">v3.5.0</button></div></header>
 <section aria-live="polite" class="save-strip" id="saveStatus" role="status"></section>
-<div class="pwa-update-banner version-notice" id="versionNotice" role="status" hidden><button class="pwa-update-btn" id="versionNoticeOpen" type="button">Updated to v3.4.2 · See what's new</button><button class="version-notice-close" id="versionNoticeClose" type="button" aria-label="Dismiss update notice">×</button></div>
+<div class="pwa-update-banner version-notice" id="versionNotice" role="status" hidden><button class="pwa-update-btn" id="versionNoticeOpen" type="button">Updated to v3.5.0 · See what's new</button><button class="version-notice-close" id="versionNoticeClose" type="button" aria-label="Dismiss update notice">×</button></div>
 <div class="pwa-update-banner" id="pwaUpdateBanner" role="status" aria-live="polite" hidden><button class="pwa-update-btn" id="pwaUpdateRefresh" type="button">New version ready · Tap to refresh</button></div>
 <section aria-live="off" id="appview"></section>
-<footer class="footnote">Browser-saved personal dashboard · Manual data only · No provider API or automatic cancellations <div class="footer-status" id="footerVersion">v3.4.2 · Browser storage</div></footer>
+<footer class="footnote">Browser-saved personal dashboard · Manual data only · No provider API or automatic cancellations <div class="footer-status" id="footerVersion">v3.5.0 · Browser storage</div></footer>
 </main></div>
 <dialog id="cockpitDialog" class="cockpit-dialog" aria-label="Provider details"></dialog>
 <div aria-hidden="true" aria-labelledby="sheetTitle" aria-modal="true" class="sheetback" id="sheetback" role="dialog"><div class="sheet"><div aria-hidden="true" class="grab"></div><div class="sheethead"><h2 id="sheetTitle">Edit quota</h2><button aria-label="Close editor" class="sheet-close" id="sheetClose" type="button">×</button></div><p class="form-hint" id="sheetHint"></p><form id="editForm" novalidate><p class="sheet-error" id="sheetError" role="alert" hidden></p><div class="form-grid" id="sheetFields"></div><div class="form-actions"><button class="btn" id="sheetCancel" type="button">Cancel</button><button class="btn primary" id="sheetSave" type="submit">Save changes</button></div></form></div></div>
@@ -497,7 +512,7 @@ html[data-quota-vnext="yes"] .cockpit-icon-tile .meter-text small{font-size:9px}
   "meta": {
     "snapshot": "Awaiting one-time private data import",
     "timezone": "Asia/Dhaka",
-    "version": "3.4.2",
+    "version": "3.5.0",
     "updated": "",
     "source": "Private local browser; not uploaded to hosting"
   },
@@ -508,9 +523,10 @@ html[data-quota-vnext="yes"] .cockpit-icon-tile .meter-text small{font-size:9px}
 </script>
 <script>
 (()=>{'use strict';
-const STORE='ai-quota-control-center-v1', VERSION='3.4.2';
+const STORE='ai-quota-control-center-v1', VERSION='3.5.0';
 const BUILD_REVISION='source';
 const releaseHistory=[
+ ["3.5.0 · Use first now", "Use first now: the top of Home lists up to 3 quotas that still have balance and an upcoming reset or access end, soonest first; a 5-hour pool with 25% or more left and its reset within an hour says Resets soon; tapping a Home or board row opens the provider sheet on that pool; a plan with no quota shows Next step: add a quota; the Quotas tile names the pool its ring shows."],
  ["3.4.2 · Truthful balances", "Truthful balances: a plan whose access has ended is marked Access ended on Home, its pools read as history and its later resets leave Dates; the Home summary (next reset, past resets) updates live like the board; the provider sheet and the quota list label a reading whose reset passed as Last saved, with a grey ring, as Home already did."],
  ["3.4.1 · Clearer Home", "Clearer Home and visible version: the app version shows at the top of every page and a one-time notice after an update; Delete a quota from the provider sheet; estimated resets labelled; \"Last saved\" on old or passed percentages; UNKNOWN for missing usage; the weekly use-first list says it is weekly only; custom pools shown at full size; usage of only spaces is unknown; open sheets keep their reset time current; larger section headings; Public reset announcements collapsed by default."],
  ["3.4.0 · Use-before board", "Home Use-before board with pace estimates, a Full reset inventory per account (also from Paste usage text) and credit and free-allowance pools, stored as optional fields in the same backup."],
@@ -1106,7 +1122,15 @@ function homeMatchingProviders(){
     a.i-b.i
   );
 }
-function homeProviderMarkup(groups){if(!data.subs.length)return '<div class="cockpit-tiles-empty"><strong>No plans yet</strong><p>Create a Plan, or restore a private backup.</p><button class="cockpit-panel-action" data-new="sub">+ Add first Plan</button> <button class="cockpit-panel-action" data-action="import" '+(sharedGitHubOrigin?'disabled':'')+'>Import backup</button></div>';const nameCounts=new Map();for(const s of data.subs){const k=planDisplayName(s).toLowerCase();nameCounts.set(k,(nameCounts.get(k)||0)+1);}const seen=new Map();return groups.map(({s})=>{const k=planDisplayName(s).toLowerCase();const idx=(seen.get(k)||0)+1;seen.set(k,idx);return visualTile(s,nameCounts.get(k)>1?idx:0);}).join('')||'<div class="cockpit-tiles-empty">No matching plans. Clear search & filters.</div>'}
+// 3.5.0 (F7): after a plan is saved, Home says what to do next when an active plan has no quota yet.
+function homeSetupNextMarkup(){
+ const bare=data.subs.filter(s=>s.status!=='cancelled'&&!planAccessEnded(s)&&!data.quotas.some(q=>q.subId===s.id));
+ if(!bare.length)return '';
+ const s=bare[0],name=planDisplayName(s),more=bare.length-1;
+ return `<div class="home-setup-next" role="note"><strong>Next step: add a quota</strong><p>${escapeHTML(name)} has no quota yet. Add its 5-hour, weekly or custom limit to see its balance here.${more?` ${more} more plan${more>1?'s have':' has'} none.`:''}</p><button type="button" class="cockpit-panel-action" data-new="quota" data-sub-id="${escapeHTML(s.id)}">+ Add quota to ${escapeHTML(name)}</button></div>`;
+}
+function homeProviderMarkup(groups){const tiles=homeProviderTilesMarkup(groups);return data.subs.length?homeSetupNextMarkup()+tiles:tiles;}
+function homeProviderTilesMarkup(groups){if(!data.subs.length)return '<div class="cockpit-tiles-empty"><strong>No plans yet</strong><p>Create a Plan, or restore a private backup.</p><button class="cockpit-panel-action" data-new="sub">+ Add first Plan</button> <button class="cockpit-panel-action" data-action="import" '+(sharedGitHubOrigin?'disabled':'')+'>Import backup</button></div>';const nameCounts=new Map();for(const s of data.subs){const k=planDisplayName(s).toLowerCase();nameCounts.set(k,(nameCounts.get(k)||0)+1);}const seen=new Map();return groups.map(({s})=>{const k=planDisplayName(s).toLowerCase();const idx=(seen.get(k)||0)+1;seen.set(k,idx);return visualTile(s,nameCounts.get(k)>1?idx:0);}).join('')||'<div class="cockpit-tiles-empty">No matching plans. Clear search & filters.</div>'}
 function refreshHomeResults(){
   const results=homeMatchingProviders(),displayed=showAllProviders?results:results.slice(0,6);
   const list=$('#homeProviderList'),count=$('#homeResultCount'),button=$('#homeExpand');
@@ -1282,8 +1306,10 @@ function legacyOverview(){
   <p class="home-footnote">Quota percentages are not combined across models or accounts. “Checked” indicates an owner-marked verification, not a live API update. Renewal day is an estimate; billing time and payment remain unconfirmed.</p>
   <details class="home-extras"><summary>Upcoming decisions · tap for details</summary><section class="section-block">${section('Upcoming decisions','First two tracked events')}<div class="quicklist">${upcoming.map(eventRow).join('')||'<div class="card empty">No upcoming dated events.</div>'}</div><div style="margin-top:8px"><button class="btn sm soft" data-tab="deadlines">All dates</button></div></section></details>`;
 }
-let cockpitQuotaMode='grid',cockpitDateMode='soon',weeklyPriorityLastMarkup='',nextWeeklyLastMarkup='',homeAccountsLastMarkup='',homeKpiLastMarkup='',ubShowAll=false,ubLastMarkup='';
+let cockpitQuotaMode='grid',cockpitDateMode='soon',weeklyPriorityLastMarkup='',nextWeeklyLastMarkup='',homeAccountsLastMarkup='',homeKpiLastMarkup='',useFirstLastMarkup='',ubShowAll=false,ubLastMarkup='';
 function rankedQuotas(rows){return rows.map((q,i)=>({q,i})).sort((a,b)=>{const ak=Number.isFinite(quotaUsed(a.q.used)),bk=Number.isFinite(quotaUsed(b.q.used));return Number(bk)-Number(ak)||(bk?Number(b.q.used)-Number(a.q.used):0)||a.i-b.i}).map(x=>x.q)}
+// 3.5.0: the Quotas tile names the pool its ring shows (the most-used known pool). Naming only; the ranking is unchanged.
+function ringPoolLabel(q){const w={weekly:'Weekly','5h':'5-hour',custom:'Custom'}[q.window]||q.window;return [isDuplicateWindowLabel(q.model,q.window)?'':q.model,w].filter(Boolean).join(' · ');}
 function maxHiddenUsed(rows){
  const q=rankedQuotas(rows).find(q=>Number.isFinite(quotaUsed(q.used)));
  return q?`Max ${Number(q.used)}% used`:'Usage unknown';
@@ -1561,6 +1587,12 @@ function ubCreditExtra(row,withAmounts=true){
 function ubStatusMarkup(row,now,extra){
  return `<small class="ub-when">${escapeHTML(ubWhen(row.deadline,now))}</small>${extra?`<small class="ub-est">${escapeHTML(extra)}</small>`:''}${row.type==='credit'?ubBalanceLine(row.c,row.info):''}<span class="ub-state ${row.state}">${ubStateLabel(row)}${row.why?' · '+escapeHTML(row.why):''}</span>`;
 }
+// 3.5.0 (F4): a 5-hour pool with a large share left just before its reset. A hint only: the badge stays as D8 decides.
+function ubResetsSoonText(row,now){
+ if(row.type!=='quota'||row.q.window!=='5h'||row.state!=='ok'||!Number.isFinite(row.used)||!row.deadline||row.deadline.what!=='Resets')return '';
+ const left=100-row.used,ms=ubEnd(row.deadline)-now;
+ return left>=25&&ms>0&&ms<=3600000?`Resets soon · ${ubPct(left)} unused unless used now`:'';
+}
 function ubRowMarkup(row,now){
  const {s,state,deadline}=row,plan=planDisplayName(s);
  const account=(s.emails||'').trim()&&s.emails.trim()!==s.plan.trim()?s.emails.trim():'';
@@ -1569,14 +1601,29 @@ function ubRowMarkup(row,now){
   const q=row.q,w={weekly:'Weekly','5h':'5-hour',custom:'Custom'}[q.window]||q.window;
   kind=[w,isDuplicateWindowLabel(q.model,q.window)?'':q.model].filter(Boolean).join(' · ');
   amount=Number.isFinite(row.used)?`${ubPct(100-row.used)} left`:'Unknown';
-  extra=q.window==='5h'?(Number.isFinite(row.used)?compactReadingCue(q,now).text:''):Number.isFinite(row.used)?ubPaceText(row.used,row.pace):'';
+  extra=q.window==='5h'?(Number.isFinite(row.used)?[ubResetsSoonText(row,now),compactReadingCue(q,now).text].filter(Boolean).join(' · '):''):Number.isFinite(row.used)?ubPaceText(row.used,row.pace):'';
  }else if(row.type==='reset'){
   kind=ubKinds()[row.f.kind];amount='Unused';
  }else{
   kind=row.duet?row.c.name:'Credit · '+row.c.name;amount=ubCreditAmount(row.c,row.info);extra=ubCreditExtra(row);
  }
  const ms=deadline?ubEnd(deadline):'';
- return `<li class="ub-row" data-ub-type="${row.type}" data-ub-state="${state}" data-deadline-ms="${ms}"><button type="button" data-open-provider="${escapeHTML(s.id)}"><strong>${escapeHTML(plan)}${account?` · ${escapeHTML(account)}`:''}</strong><span class="ub-amount">${escapeHTML(amount)}</span><small>${escapeHTML(kind)}</small>${ubStatusMarkup(row,now,extra)}</button></li>`;
+ return `<li class="ub-row" data-ub-type="${row.type}" data-ub-state="${state}" data-deadline-ms="${ms}"><button type="button" data-open-provider="${escapeHTML(s.id)}"${row.type==='quota'?` data-focus-pool="${escapeHTML(row.q.id)}"`:''}><strong>${escapeHTML(plan)}${account?` · ${escapeHTML(account)}`:''}</strong><span class="ub-amount">${escapeHTML(amount)}</span><small>${escapeHTML(kind)}</small>${ubStatusMarkup(row,now,extra)}</button></li>`;
+}
+// 3.5.0 (F2): the first thing on Home: quota pools that still have balance and a live deadline, soonest first.
+// Same rows as the board, so the two never disagree; stale, at-limit and ended pools are left out.
+function useFirstRows(now=Date.now()){
+ return ubBoardRows(data,now).filter(r=>r.type==='quota'&&r.state!=='stale'&&Number.isFinite(r.used)&&r.used<100&&r.deadline&&r.deadline.what!=='Reset passed'&&ubEnd(r.deadline)>now);
+}
+function useFirstMarkup(now=Date.now()){
+ const rows=useFirstRows(now),top=rows.slice(0,3),head='<h2 id="useFirstTitle" tabindex="-1">Use first now</h2>';
+ if(!top.length)return head+'<p class="use-first-empty">No quota with balance left and an upcoming reset or access end. See the Use-before board below.</p>';
+ return head+`<ol>${top.map(r=>{
+  const q=r.q,w={weekly:'Weekly','5h':'5-hour',custom:'Custom'}[q.window]||q.window;
+  const kind=[w,isDuplicateWindowLabel(q.model,q.window)?'':q.model].filter(Boolean).join(' · ');
+  const soon=ubResetsSoonText(r,now),note=soon||(r.state!=='ok'?ubStateLabel(r)+(r.why?' · '+r.why:''):'');
+  return `<li class="use-first-row" data-ub-state="${r.state}"><button type="button" data-open-provider="${escapeHTML(r.s.id)}" data-focus-pool="${escapeHTML(q.id)}"><strong>${escapeHTML(planDisplayName(r.s))}</strong><span class="use-first-left">${escapeHTML(ubPct(100-r.used))} left</span><small>${escapeHTML(kind)} · ${escapeHTML(ubWhen(r.deadline,now))}</small>${note?`<small class="use-first-note ${soon?'soon':r.state}">${escapeHTML(note)}</small>`:''}</button></li>`;
+ }).join('')}</ol>${rows.length>3?`<p class="use-first-more">${rows.length-3} more on the Use-before board below.</p>`:''}`;
 }
 function useBeforeMarkup(now=Date.now()){
  const rows=ubBoardRows(data,now);
@@ -1638,7 +1685,9 @@ function visualHome(){
  weeklyPriorityLastMarkup=weeklyPriorityMarkup(now);
  ubLastMarkup=useBeforeMarkup(now);
  homeKpiLastMarkup=homeKpiMarkup(now);
+ useFirstLastMarkup=useFirstMarkup(now);
  return `<div class="cockpit" data-dashboard="home">
+ <section class="use-first" id="homeUseFirst" aria-labelledby="useFirstTitle">${useFirstLastMarkup}</section>
  <section id="homeNextWeekly" aria-label="Next weekly reset">${nextWeeklyLastMarkup}</section>
  <div class="home-accounts-head"><h1>Quota by account · ${data.subs.length}</h1><button type="button" class="cockpit-tiny-button" data-tab="quotas">All models ›</button></div>
  <div class="home-account-list" id="homeProviderList">${homeAccountsLastMarkup}</div>
@@ -1655,7 +1704,7 @@ function visualHome(){
 }
 function visualQuotas(){
  if(cockpitQuotaMode==='list')return `<div class="cockpit"><button class="cockpit-panel-action" data-quota-list="grid">‹ Provider overview</button></div>${legacyQuotas()}`;
- return `<div class="cockpit" data-dashboard="quotas"><div class="page-head"><h1>Model quotas</h1><p>${data.quotas.length} separate pools · select a provider</p></div><div class="cockpit-title-line"><h2>Provider shortcuts</h2><button class="cockpit-tiny-button" data-new="quota">+ Add quota</button></div><div class="cockpit-icon-grid">${data.subs.map(s=>{const [cl,av]=providerStyle(s.provider),rows=data.quotas.filter(q=>q.subId===s.id),n=rows.length,worst=rankedQuotas(rows)[0];return `<button class="cockpit-icon-tile" data-open-provider="${escapeHTML(s.id)}"><span class="cockpit-avatar ${cl}">${av}</span>${worst?visualMeter(worst):''}<strong>${escapeHTML(s.provider)}</strong><small class="quota-account">${escapeHTML(accountLabel(s))}</small><small>${n} pools · ${escapeHTML(maxHiddenUsed(rows))}</small></button>`}).join('')}</div>${!data.subs.length?'<div class="notice warn">Start with a Plan: tap Add quota to create a Plan first.</div>':''}<div id="usagePanel">${usagePanelHTML()}</div><div class="cockpit-title-line"><h2>All models</h2></div><button class="cockpit-panel-action" data-quota-list="list">Open detailed list · ${data.quotas.length} models ›</button><p class="cockpit-subtle">Grok has no 5-hour quota. Blank usage is Unknown, not 0%.</p></div>`;
+ return `<div class="cockpit" data-dashboard="quotas"><div class="page-head"><h1>Model quotas</h1><p>${data.quotas.length} separate pools · select a provider</p></div><div class="cockpit-title-line"><h2>Provider shortcuts</h2><button class="cockpit-tiny-button" data-new="quota">+ Add quota</button></div><div class="cockpit-icon-grid">${data.subs.map(s=>{const [cl,av]=providerStyle(s.provider),rows=data.quotas.filter(q=>q.subId===s.id),n=rows.length,worst=rankedQuotas(rows)[0];return `<button class="cockpit-icon-tile" data-open-provider="${escapeHTML(s.id)}"><span class="cockpit-avatar ${cl}">${av}</span>${worst?visualMeter(worst,quotaLastSaved(worst)):''}<strong>${escapeHTML(s.provider)}</strong><small class="quota-account">${escapeHTML(accountLabel(s))}</small><small>${n} pools · ${escapeHTML(maxHiddenUsed(rows))}</small>${worst?`<small class="ring-pool">Ring: ${escapeHTML(ringPoolLabel(worst))}</small>`:''}</button>`}).join('')}</div>${!data.subs.length?'<div class="notice warn">Start with a Plan: tap Add quota to create a Plan first.</div>':''}<div id="usagePanel">${usagePanelHTML()}</div><div class="cockpit-title-line"><h2>All models</h2></div><button class="cockpit-panel-action" data-quota-list="list">Open detailed list · ${data.quotas.length} models ›</button><p class="cockpit-subtle">Grok has no 5-hour quota. Blank usage is Unknown, not 0%.</p></div>`;
 }
 function cancelledAccessLabel(s){
  const end=s.endDateVerified===true&&parseBD(s.endDate);
@@ -1886,6 +1935,17 @@ function refreshLive(){$('#localClock').textContent=new Intl.DateTimeFormat('en-
    weeklyPriorityLastMarkup=markup;
   }
  }
+ const useFirst=$('#homeUseFirst');
+ if(useFirst){
+  const markup=useFirstMarkup();
+  // Rebuilt even under focus (focus comes back here when a sheet closes), so it never goes stale; focus stays on
+  // the same pool's row, or the card title when that pool has left the card.
+  if(markup!==useFirstLastMarkup){
+   const had=useFirst.contains(document.activeElement),pool=had?document.activeElement.getAttribute('data-focus-pool'):null;
+   useFirst.innerHTML=markup;useFirstLastMarkup=markup;
+   if(had)(Array.from(useFirst.querySelectorAll('[data-focus-pool]')).find(x=>x.getAttribute('data-focus-pool')===pool)||useFirst.querySelector('#useFirstTitle')).focus({preventScroll:true});
+  }
+ }
  const kpi=$('#homeKpi');
  if(kpi){
   const markup=homeKpiMarkup();
@@ -1902,6 +1962,15 @@ function refreshLive(){$('#localClock').textContent=new Intl.DateTimeFormat('en-
 // An open provider or plan sheet re-evaluates its pool rows on the same tick as the board (S9), so Home and the
 // sheet never disagree. Only the status block is replaced: it holds no buttons, so focus and scroll stay put.
 // C1: the reset line of each pool in an open provider sheet follows the clock, so a passed reset is not frozen at 0h 0m.
+// 3.5.0 (F6): a board or Use-first row opens the provider sheet on that pool, not at the top of the sheet.
+function focusSheetPool(id){
+ const d=$('#cockpitDialog');if(!d||!d.open)return;
+ const btn=Array.from(d.querySelectorAll('[data-quick]')).find(x=>x.getAttribute('data-quick')===id);if(!btn)return;
+ const row=btn.closest('.cockpit-detail-row');
+ d.querySelectorAll('.pool-target').forEach(x=>x.classList.remove('pool-target'));
+ if(row)row.classList.add('pool-target');
+ btn.focus({preventScroll:true});(row||btn).scrollIntoView({block:'center'});
+}
 function sheetBalanceText(q,now=Date.now()){const u=quotaUsed(q.used);if(!Number.isFinite(u))return 'Unknown';return `${quotaLastSaved(q,now)?'Last saved: ':''}${quotaPercent(100-u)} Left · ${u}% used`;}
 function sheetResetText(q){const nr=nextReset(q);return (nr.estimated?'Estimated '+difference(nr.date).text+' · recorded reset passed':difference(nr.date).text)+' · verify provider UI';}
 function refreshOpenSheetStatus(now=Date.now()){
@@ -2423,7 +2492,7 @@ $('#appview').addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;
   if(b.dataset.usageAction){doUsageAction(b.dataset.usageAction);return;}
   if(b.dataset.ubToggle){ubShowAll=!ubShowAll;const el=$('#useBeforeBoard');if(el){ubLastMarkup=useBeforeMarkup();el.innerHTML=ubLastMarkup;}return;}
-  if(b.dataset.openProvider)visualDialog('provider',b.dataset.openProvider);
+  if(b.dataset.openProvider){visualDialog('provider',b.dataset.openProvider);if(b.dataset.focusPool)focusSheetPool(b.dataset.focusPool);}
    else if(b.dataset.openPlan)visualDialog('plan',b.dataset.openPlan);
    else if(b.dataset.quotaList){cockpitQuotaMode=b.dataset.quotaList;render()}
    else if(b.dataset.dateMode){cockpitDateMode=b.dataset.dateMode;render()}
@@ -2460,7 +2529,7 @@ $('#appview').addEventListener('click',e=>{
   else if(b.dataset.category){category=b.dataset.category;render();}
   else if(b.dataset.quick)edit('quota',b.dataset.quick,true);
   else if(b.dataset.edit)edit(b.dataset.edit,b.dataset.id);
-  else if(b.dataset.new)edit(b.dataset.new,null);
+  else if(b.dataset.new){edit(b.dataset.new,null);const subId=b.dataset.subId;if(b.dataset.new==='quota'&&subId){const select=$('#sheetFields select[name="subId"]');if(select&&Array.from(select.options).some(o=>o.value===subId))select.value=subId;}}
   else if(b.dataset.copy){
     if(recoveryRequired)return;
     if(!storeIsCurrent()){alert(STALE_TAB_MESSAGE);return}

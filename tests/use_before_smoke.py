@@ -1305,6 +1305,116 @@ def run_truthful(browser, origin, width, height):
           'off Dates; Home summary refreshes on the tick; sheet and list label passed readings Last saved')
 
 
+def use_first_data():
+    """Synthetic fixture for 3.5.0 (UX audit F2, F4, F6, F7 and the ring pool name), shaped like the audit's case."""
+    base = dict(renewDay='', cancelDate='', credit='', memo='', status='keep', endDate='')
+    quota = dict(scope='synthetic', behavior='manual', cycleHours='', project=False, verified=False, note='')
+    fresh = dict(source='manual', recordedAt=RECENT)
+    subs = [dict(base, id='u1', provider='Falcon', plan='Falcon Plus', emails='Test Account A'),
+            dict(base, id='u2', provider='Nimbus', plan='Nimbus Max', emails='Test Account B'),
+            dict(base, id='u3', provider='Orchid', plan='Orchid Empty', emails='Test Account C')]
+    quotas = [
+        # 75% left, reset two minutes after NOW: must lead "Use first now" and say Resets soon.
+        dict(quota, id='ufast', subId='u1', model='Fast chat', window='5h', used='25', nextReset='2026-12-12 16:02',
+             usageReading=fresh),
+        dict(quota, id='ugen', subId='u1', model='Weekly general', window='weekly', used='10',
+             nextReset='2026-12-14 16:00', usageReading=fresh),
+        dict(quota, id='ures', subId='u1', model='Research pool', window='custom', used='', nextReset=''),
+        # At its limit with an earlier deadline than the weekly pool: never offered as "use first".
+        dict(quota, id='uadv', subId='u2', model='Weekly advanced', window='weekly', used='100',
+             nextReset='2026-12-12 17:00', usageReading=fresh),
+        dict(quota, id='ubat', subId='u2', model='Batch requests', window='custom', used='40',
+             nextReset='2026-12-12 16:30', usageReading=fresh),
+    ]
+    return dict(meta=dict(snapshot='synthetic', version='3.4.2', updated='2026-12-12 15:00', revision=4),
+                subs=subs, quotas=quotas, milestones=[])
+
+
+def run_use_first(browser, origin, width, height):
+    """3.5.0: Use first now on top, Resets soon hint, rows open their pool, add-quota next step, ring names its pool."""
+    raw0 = json.dumps(use_first_data())
+
+    def new_page():
+        c = browser.new_context(viewport={'width': width, 'height': height}, is_mobile=True, has_touch=True,
+                                timezone_id='Asia/Dhaka', service_workers='block')
+        c.add_init_script(f'if (!localStorage.getItem({json.dumps(STORE)})) '
+                          f'localStorage.setItem({json.dumps(STORE)}, {json.dumps(raw0)});')
+        pg = c.new_page()
+        pg.clock.install(time=NOW)
+        errs = []
+        pg.on('pageerror', lambda e: errs.append(str(e)))
+        pg.goto(origin)
+        return c, pg, errs
+
+    context, page, errors = new_page()
+    stored = storage(page)
+    card = page.locator('#homeUseFirst')
+    # F2: the card is the first section on Home, above the weekly card, and leads with the soonest usable pool.
+    order = page.evaluate("[...document.querySelectorAll('[data-dashboard=home] > section')].map(s => s.id)")
+    assert order[0] == 'homeUseFirst', order
+    expect(card.locator('#useFirstTitle')).to_have_text('Use first now')
+    rows = card.locator('.use-first-row')
+    expect(rows).to_have_count(3)
+    expect(rows.nth(0)).to_contain_text('Falcon Plus')
+    expect(rows.nth(0)).to_contain_text('75% left')
+    expect(rows.nth(0)).to_contain_text('5-hour · Fast chat')
+    expect(rows.nth(1)).to_contain_text('Batch requests')
+    expect(rows.nth(2)).to_contain_text('Weekly general')
+    expect(card).not_to_contain_text('Weekly advanced')
+    box = card.bounding_box()
+    assert box['y'] + box['height'] <= height, ('Use first now must fit on the first screen', box, height)
+    # F4: the hint shows on the card and the board; the board badge stays OK (D8).
+    expect(rows.nth(0).locator('.use-first-note')).to_have_text('Resets soon · 75% unused unless used now')
+    fast = page.locator('#useBeforeBoard .ub-row').filter(has_text='Fast chat')
+    expect(fast).to_contain_text('Resets soon · 75% unused unless used now')
+    expect(fast.locator('.ub-state')).to_have_text('OK')
+    # F7: the plan with no quota says what to do next.
+    setup = page.locator('#homeProviderList .home-setup-next')
+    expect(setup).to_contain_text('Orchid Empty has no quota yet')
+    fits(page)
+    # F6: a board row opens the sheet on that pool's Update, highlighted.
+    fast.locator('button').click()
+    dialog = page.locator('#cockpitDialog')
+    expect(dialog).to_be_visible()
+    expect(dialog.locator('[data-quick="ufast"]')).to_be_focused()
+    expect(dialog.locator('.cockpit-detail-row.pool-target')).to_contain_text('Fast chat')
+    expect(dialog.locator('.pool-target')).to_have_count(1)
+    close_dialog(page)
+    # F6: a Use-first row does the same for its own pool.
+    card.locator('.use-first-row').filter(has_text='Weekly general').locator('button').click()
+    expect(dialog.locator('[data-quick="ugen"]')).to_be_focused()
+    close_dialog(page)
+    # F2 refresh: after the 5-hour reset passes, the card drops that pool on the next tick, without a reload.
+    page.clock.run_for(180000)
+    expect(rows.nth(0)).to_contain_text('Batch requests')
+    expect(card).not_to_contain_text('Fast chat')
+    # Focus was on the Weekly general row when the sheet closed: the card still rebuilt, and focus stayed on that row.
+    expect(card.locator('[data-focus-pool="ugen"]')).to_be_focused()
+    assert storage(page) == stored
+    assert not errors, errors
+    context.close()
+
+    context, page, errors = new_page()
+    # F7: the button opens the quota editor already set to that plan.
+    page.locator('#homeProviderList .home-setup-next button').click()
+    expect(page.locator('#sheetFields select[name="subId"]')).to_have_value('u3')
+    page.keyboard.press('Escape')
+    # Ring pool name on the Quotas tiles; no overflow.
+    page.locator('[data-tab="quotas"]').first.click()
+    expect(page.locator('.cockpit-icon-grid [data-open-provider="u1"] .ring-pool')).to_have_text('Ring: Fast chat · 5-hour')
+    expect(page.locator('.cockpit-icon-grid [data-open-provider="u2"] .ring-pool')).to_have_text('Ring: Weekly advanced · Weekly')
+    fits(page)
+    for tile in page.locator('.cockpit-icon-grid .ring-pool').all():
+        assert tile.evaluate('(e) => e.getBoundingClientRect().right <= e.closest(".cockpit-icon-tile").getBoundingClientRect().right + 1')
+        # The whole name is readable: nothing clipped or cut with an ellipsis.
+        assert tile.evaluate('(e) => e.scrollWidth <= e.clientWidth + 1 && getComputedStyle(e).textOverflow !== "ellipsis"')
+    assert not errors, errors
+    context.close()
+    print(f'PASS use-first {width}x{height}: Use first now leads Home with the soonest pool that has balance (at-limit '
+          'left out) and refreshes on the tick; Resets soon on card and board with badge OK; rows open their pool; '
+          'add-quota next step pre-sets the plan; Quotas ring names its pool; no overflow')
+
+
 def main():
     evidence = Path(sys.argv[1] if len(sys.argv) > 1 else 'use-before-evidence').resolve()
     assert ROOT not in evidence.parents and evidence != ROOT, 'keep screenshots outside the repository'
@@ -1327,6 +1437,7 @@ def main():
             run_backlog(browser, origin, width, height)
             run_version(browser, origin, width, height)
             run_truthful(browser, origin, width, height)
+            run_use_first(browser, origin, width, height)
         browser.close()
 
 
