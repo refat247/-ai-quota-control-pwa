@@ -4,6 +4,10 @@ Quota Control history from the original offline HTML through PR #34 and Option 1
 
 ## [3.4.0] · Use-before board (released 13 Dec 2026, PR #37)
 
+- Backlog and heading fixes (13 Dec 2026, owner request): usage of only spaces reads as unknown everywhere (not 0%);
+  custom pools get a full-size row on the Home tile; a Home tile's accessible name lists each pool's state, and "All
+  models" is 44 px tall on desktop; an open provider sheet updates its reset lines on the live tick; section headings
+  are larger with an accent bar; "Public reset announcements" is collapsed by default (Show / Hide).
 - Glance audit fixes (13 Dec 2026, owner request, after release): the Home "use first" list is titled "Weekly quotas", as it
   covers weekly quotas only; a Home percentage whose reset passed, whose reading time is unknown or that is too old is
   marked "Last saved"; the board shows UNKNOWN (not STALE) for usage never entered and counts it separately; an estimate
