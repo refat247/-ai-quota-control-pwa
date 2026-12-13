@@ -51,6 +51,9 @@ On synthetic fixtures: (a) 6 plans / 17 quota pools / 6 milestones import, (b) e
 
 What "done" means and what blocks a release: [docs/QUALITY_RUBRIC.md](docs/QUALITY_RUBRIC.md).
 Instructions for AI agents: [AGENTS.md](AGENTS.md).
+Lifecycle stage (post-3.5.0 Feature Freeze), sustainability & retirement policy: [docs/LIFECYCLE.md](docs/LIFECYCLE.md).
+Owner architecture decisions (D7, D8): [docs/adr/0001-owner-decisions-d7-d8.md](docs/adr/0001-owner-decisions-d7-d8.md).
+PR checklist: [.github/PULL_REQUEST_TEMPLATE.md](.github/PULL_REQUEST_TEMPLATE.md).
 
 ```bash
 npm test
