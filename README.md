@@ -1,6 +1,6 @@
 # AI Quota Control PWA
 
-**Version:** 3.4.0 · **Status:** Use-before board branch `feat/use-before-board`, not pushed/merged/deployed. Firebase live remains main 73eda368 (PR #36). Owner Android data acceptance and independent backup still unverified. Shared GitHub Pages import/edit HOLD.
+**Version:** 3.4.1 · **Status:** Live on Firebase Hosting (main). 3.4.0 added the Use-before board; 3.4.1 adds a visible version chip, a one-time update notice and the 13 Dec 2026 Home clarity fixes. Shared GitHub Pages import/edit HOLD.
 
 A mobile-first manual AI quota tracker. Not a provider API, automatic quota update, paid subscription sync, or alert service.
 
