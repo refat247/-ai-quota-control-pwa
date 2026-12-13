@@ -43,7 +43,7 @@ once('const requestPublicResets=null;',`const requestPublicResets=()=>fetch('htt
  cache:'no-store',credentials:'omit',redirect:'error',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(10000)
 });`);
 once('<meta charset="utf-8"/>','<meta charset="utf-8"/><meta http-equiv="Content-Security-Policy" content="'+csp+'"/>');
-once('<title>AI Quota Control · Mobile PWA v3.4.0</title>','<title>AI Quota Control'+(production?'':' · OCR Candidate')+'</title><link rel="stylesheet" href="ocr/ocr-review.css"/>');
+once('<title>AI Quota Control · Mobile PWA v3.4.1</title>','<title>AI Quota Control'+(production?'':' · OCR Candidate')+'</title><link rel="stylesheet" href="ocr/ocr-review.css"/>');
 once('<div id="usagePanel">${usagePanelHTML()}</div>','<div data-ocr-entry></div><div id="usagePanel">${usagePanelHTML()}</div>');
 once('render();setInterval(refreshLive,30000);',ocrText('ocr-bridge.js')+'\nrender();setInterval(refreshLive,30000);');
 once("if('serviceWorker' in navigator && location.protocol==='https:')","if('serviceWorker' in navigator && (location.protocol==='https:' || (location.protocol==='http:'&&location.hostname==='127.0.0.1')))");

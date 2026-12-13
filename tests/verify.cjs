@@ -2,11 +2,27 @@
 const fs=require('node:fs'),assert=require('node:assert/strict'),cp=require('node:child_process'),path=require('node:path');
 const root=path.resolve(__dirname,'..'),read=f=>fs.readFileSync(path.join(root,f),'utf8');
 const version=require('../package.json').version,html=read('index.html'),sw=read('sw.js'),m=JSON.parse(read('manifest.webmanifest'));
-assert.equal(version,'3.4.0');
-assert.ok(read('README.md').includes('**Version:** 3.4.0'));
-assert.ok(read('CHANGELOG.md').includes('## [3.4.0]')&&read('CHANGELOG.md').includes('## [3.3.1]'));
-assert.ok(html.includes("VERSION='3.4.0'"));
-assert.ok(sw.includes("CACHE='ai-quota-shell-v3-4-0'"),'shell cache name follows VERSION so installed apps see the update');
+assert.equal(version,'3.4.1');
+// Release rule (3.4.1): every place a user or an installed app reads the version names the same one, and the
+// first What's new entry is for it, so a release can no longer ship under the previous number.
+{
+  const v=version,dash=v.replace(/\./g,'-');
+  const checks=[
+    ['README',read('README.md').includes(`**Version:** ${v}`)],
+    ['CHANGELOG',read('CHANGELOG.md').includes(`## [${v}]`)&&read('CHANGELOG.md').includes('## [3.3.1]')],
+    ['VERSION',html.includes(`VERSION='${v}'`)],
+    ['title',html.includes(`<title>AI Quota Control · Mobile PWA v${v}</title>`)],
+    ['footer',html.includes(`id="footerVersion">v${v} ·`)],
+    ['chip',html.includes(`id="versionChip" type="button" aria-label="App version ${v},`)&&html.includes(`>v${v}</button></div></header>`)],
+    ['notice',html.includes(`Updated to v${v} · See what's new`)],
+    ['bootstrap',html.includes(`"version": "${v}",`)],
+    ['cache',sw.includes(`CACHE='ai-quota-shell-v${dash}'`)],
+    ['ocr build title',read('scripts/build-ocr-preview.cjs').includes(`Mobile PWA v${v}</title>`)],
+  ];
+  for(const [name,ok] of checks)assert.ok(ok,`version ${v} missing or stale in ${name}`);
+  const first=html.slice(html.indexOf('const releaseHistory=[')).match(/\[\s*"([^"]+)"/);
+  assert.ok(first&&first[1].startsWith(v+' '),`first What's new entry must be for ${v}`);
+}
 assert.ok(html.startsWith('<!DOCTYPE html>')&&!html.slice(16,50).includes('<!DOCTYPE html>'));
 assert.match(html,/sharedGitHubOrigin=location\.origin==='https:\/\/refat247\.github\.io'/);
 assert.match(html,/function importDataset\(x\)/);
@@ -40,7 +56,7 @@ assert.ok(html.includes('quotaOnboarding=true'));
 assert.ok(html.includes('Step 1 of 2: Create a Plan first'));
 assert.ok(html.includes('Step 2 of 2: Choose the new Plan'));
 assert.ok(!html.includes('Save + download HTML'));
-assert.ok(sw.includes('ai-quota-shell-v3-4-0'));
+assert.ok(sw.includes('ai-quota-shell-v'+version.replace(/\./g,'-')));
 assert.equal(m.display,'standalone');
 for(const f of ['index.html','sw.js','manifest.webmanifest','icon-192.png','icon-512.png'])assert.ok(fs.existsSync(path.join(root,f)));
 for(const icon of m.icons)assert.ok(fs.existsSync(path.join(root,icon.src)));

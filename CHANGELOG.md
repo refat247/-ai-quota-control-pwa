@@ -2,6 +2,15 @@
 
 Quota Control history from the original offline HTML through PR #34 and Option 1 PWA Polish. Pull request numbers distinguish updates that shared the same app version. Merged work and offline milestones are listed without inferring separate Firebase deployments.
 
+## [3.4.1] · Clearer Home and visible version (13 Dec 2026)
+
+- The app version is shown at the top of every page (tap it for Build version and release history); after an update,
+  a one-time notice says "Updated to v3.4.1 · See what's new". The last version seen is kept in a UI key apart from
+  the quota data.
+- The in-app What's new now lists the 13 Dec 2026 changes that shipped under the 3.4.0 label (PRs #37–#39), below.
+- Release rule, checked in CI: package.json, VERSION, page title, footer, top-bar chip, update notice, bootstrap data
+  version, shell cache name, README and the first What's new entry must all name the same version.
+
 ## [3.4.0] · Use-before board (released 13 Dec 2026, PR #37)
 
 - Backlog and heading fixes (13 Dec 2026, owner request): usage of only spaces reads as unknown everywhere (not 0%);

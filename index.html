@@ -5,7 +5,7 @@
 <meta charset="utf-8"/><meta content="width=device-width,initial-scale=1,viewport-fit=cover" name="viewport"/>
 <meta content="#E3FDFD" name="theme-color"/>
 <meta content="Privacy-safe AI quota PWA shell. Personal data saved locally in browser after one-time import." name="description"/>
-<title>AI Quota Control · Mobile PWA v3.4.0</title>
+<title>AI Quota Control · Mobile PWA v3.4.1</title>
 <style>:root{color-scheme:light;--canvas:#E3FDFD;--paper:#FFFFFF;--paper2:#F7FBFB;--ink:#0B3B45;--muted:#265C66;--soft:#486169;--line:#A6E3E9;--accent:#085463;--accent-soft:#CBF1F5;--mint:#0E6B78;--mint-soft:#F3FAFA;--amber:#78490A;--amber-soft:#FDF5E6;--red:#742A2A;--red-soft:#FDF2F2;--radius:14px;--shadow:0 1px 3px rgba(16,42,67,.06),0 8px 24px rgba(16,42,67,.04)}
 *{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;min-width:280px;background:var(--canvas);color:#144B56;font:14px/1.55 system-ui,-apple-system,'Segoe UI','Noto Sans Bengali',sans-serif;-webkit-font-smoothing:antialiased}button,input,select,textarea{font:inherit}button{cursor:pointer}button:disabled{opacity:.48;cursor:not-allowed}button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid #064552;outline-offset:2px}button,input,select,textarea{font-size:16px}a{color:var(--accent)}.hide{display:none!important}.sr-only{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap}
 .layout{max-width:1470px;margin:auto;min-height:100dvh}.main-content{min-width:0;padding:20px 15px calc(105px + env(safe-area-inset-bottom,0px));max-width:1170px;margin:0 auto}.side-nav{position:fixed;z-index:20;left:12px;right:12px;bottom:calc(8px + env(safe-area-inset-bottom,0px));display:grid;grid-template-columns:repeat(5,minmax(0,1fr));background:rgba(247,251,251,.96);backdrop-filter:blur(16px);box-shadow:0 4px 22px rgba(11,59,69,.14);border:1px solid #A6E3E9;border-radius:18px;padding:6px 4px;max-width:640px;margin:auto}.nav-brand{display:none}.navitem{color:var(--muted);min-height:52px;border:0;background:none;border-radius:12px;padding:6px 3px;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:3px;font-size:10px;line-height:1.1;letter-spacing:-.01em;font-weight:660}.navitem svg{width:20px;height:20px;stroke:currentColor;stroke-width:1.85;fill:none;stroke-linejoin:round;stroke-linecap:round}.navitem.active{color:#085463;background:#CBF1F5}.nav-footer{display:none}
@@ -157,6 +157,8 @@ html[data-quota-vnext="yes"] .save-strip[data-health="ok"] .save-message strong{
 html[data-quota-vnext="yes"] .save-strip[data-health="ok"] .save-indicator{flex:0 0 7px;height:7px;margin-top:0;background:#0E6B78}
 html[data-quota-vnext="yes"] .save-strip[data-health="ok"] .save-message p{display:none}
 .pwa-update-banner{margin:0 0 8px;border:1px solid #4C7C80;border-radius:12px;background:#CBF1F5}
+.version-notice:not([hidden]){display:flex;align-items:center}.version-notice .pwa-update-btn{flex:1}.version-notice-close{border:0;background:transparent;color:#0B3D47;font-size:20px;font-weight:700;min-width:44px;min-height:44px;cursor:pointer}
+.version-chip{display:inline-block;margin-top:3px;border:1px solid #4C7C80;border-radius:999px;background:#fff;color:#0B3D47;font-size:11.5px;font-weight:800;padding:3px 10px;min-height:28px;cursor:pointer}.version-chip:focus-visible,.version-notice-close:focus-visible{outline:3px solid #0B3D47;outline-offset:2px}
 .pwa-update-btn{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;min-height:44px;padding:8px 12px;border:0;border-radius:11px;background:transparent;color:#0B3B45;font-size:13px;font-weight:750;line-height:1.25}
 .pwa-update-btn:hover{background:#B8EAF0}
 .pwa-update-btn:focus-visible{outline:3px solid #064552;outline-offset:2px}
@@ -476,11 +478,12 @@ html[data-quota-vnext="yes"] .cockpit-icon-tile .meter-text small{font-size:9px}
 <body>
 <div class="layout"><nav aria-label="Main sections" class="side-nav" id="navigation"></nav>
 <main class="main-content" id="main">
-<header class="topbar"><div class="brand-line"><span aria-hidden="true" class="brand-icon">Q</span><div><div class="brand-title">Quota Control</div><div class="eyebrow">AI usage workspace</div></div></div><div class="top-date"><strong aria-label="Dhaka local time" id="localClock">Asia/Dhaka</strong><span id="lastEdit">Offline snapshot</span></div></header>
+<header class="topbar"><div class="brand-line"><span aria-hidden="true" class="brand-icon">Q</span><div><div class="brand-title">Quota Control</div><div class="eyebrow">AI usage workspace</div></div></div><div class="top-date"><strong aria-label="Dhaka local time" id="localClock">Asia/Dhaka</strong><span id="lastEdit">Offline snapshot</span><button class="version-chip" id="versionChip" type="button" aria-label="App version 3.4.1, open build and release history">v3.4.1</button></div></header>
 <section aria-live="polite" class="save-strip" id="saveStatus" role="status"></section>
+<div class="pwa-update-banner version-notice" id="versionNotice" role="status" hidden><button class="pwa-update-btn" id="versionNoticeOpen" type="button">Updated to v3.4.1 · See what's new</button><button class="version-notice-close" id="versionNoticeClose" type="button" aria-label="Dismiss update notice">×</button></div>
 <div class="pwa-update-banner" id="pwaUpdateBanner" role="status" aria-live="polite" hidden><button class="pwa-update-btn" id="pwaUpdateRefresh" type="button">New version ready · Tap to refresh</button></div>
 <section aria-live="off" id="appview"></section>
-<footer class="footnote">Browser-saved personal dashboard · Manual data only · No provider API or automatic cancellations <div class="footer-status" id="footerVersion">v3.4.0 · Browser storage</div></footer>
+<footer class="footnote">Browser-saved personal dashboard · Manual data only · No provider API or automatic cancellations <div class="footer-status" id="footerVersion">v3.4.1 · Browser storage</div></footer>
 </main></div>
 <dialog id="cockpitDialog" class="cockpit-dialog" aria-label="Provider details"></dialog>
 <div aria-hidden="true" aria-labelledby="sheetTitle" aria-modal="true" class="sheetback" id="sheetback" role="dialog"><div class="sheet"><div aria-hidden="true" class="grab"></div><div class="sheethead"><h2 id="sheetTitle">Edit quota</h2><button aria-label="Close editor" class="sheet-close" id="sheetClose" type="button">×</button></div><p class="form-hint" id="sheetHint"></p><form id="editForm" novalidate><p class="sheet-error" id="sheetError" role="alert" hidden></p><div class="form-grid" id="sheetFields"></div><div class="form-actions"><button class="btn" id="sheetCancel" type="button">Cancel</button><button class="btn primary" id="sheetSave" type="submit">Save changes</button></div></form></div></div>
@@ -491,7 +494,7 @@ html[data-quota-vnext="yes"] .cockpit-icon-tile .meter-text small{font-size:9px}
   "meta": {
     "snapshot": "Awaiting one-time private data import",
     "timezone": "Asia/Dhaka",
-    "version": "3.4.0",
+    "version": "3.4.1",
     "updated": "",
     "source": "Private local browser; not uploaded to hosting"
   },
@@ -502,9 +505,10 @@ html[data-quota-vnext="yes"] .cockpit-icon-tile .meter-text small{font-size:9px}
 </script>
 <script>
 (()=>{'use strict';
-const STORE='ai-quota-control-center-v1', VERSION='3.4.0';
+const STORE='ai-quota-control-center-v1', VERSION='3.4.1';
 const BUILD_REVISION='source';
 const releaseHistory=[
+ ["3.4.1 · Clearer Home", "Clearer Home and visible version: the app version shows at the top of every page and a one-time notice after an update; Delete a quota from the provider sheet; estimated resets labelled; \"Last saved\" on old or passed percentages; UNKNOWN for missing usage; the weekly use-first list says it is weekly only; custom pools shown at full size; usage of only spaces is unknown; open sheets keep their reset time current; larger section headings; Public reset announcements collapsed by default."],
  ["3.4.0 · Use-before board", "Home Use-before board with pace estimates, a Full reset inventory per account (also from Paste usage text) and credit and free-allowance pools, stored as optional fields in the same backup."],
  ["PWA polish · Option 1", "Added one-tap update banner and Backup update check, adopted Dr. Ajoy Majumder's calm aqua/teal palette and typography, deduplicated window/pool labels, and surfaced direct quota updates first in the Home account sheet."],
  ["PR #34", "Paired 5-hour and Weekly % Left balances by account on the first mobile Home screen, keeping separate pools, truthful Unknown/Not tracked/At limit states, and preserved priority ordering."],
@@ -2466,7 +2470,22 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&editor)closeSheet()
 $('#filePicker').addEventListener('change',async e=>{const file=e.target.files[0];if(!file)return;try{if(file.size>5e6)throw new Error('Backup file exceeds 5 MB.');const x=JSON.parse(await file.text());importDataset(x)}catch(err){alert('Import failed: '+err.message)}finally{e.target.value=''}});
 $('#pwaUpdateRefresh')?.addEventListener('click',()=>{location.reload()});
 document.addEventListener('toggle',e=>{if(e.target?.matches?.('[data-public-resets-box]'))publicResetsOpen=e.target.open;},true);
+// Visible version (3.4.1): the chip opens Build version and release history; after an update the app says so once.
+// The last version seen is a UI key apart from the quota data, so the data and its backups are untouched.
+const LAST_SEEN_VERSION_KEY='ai-quota-last-seen-version';
+function openReleaseHistory(){changeTab('backup');const d=[...document.querySelectorAll('#appview details')].find(x=>/release history/i.test(x.textContent||''));if(d){d.open=true;d.scrollIntoView({block:'start'});d.querySelector('summary')?.focus();}}
+function initVersionNotice(){
+ let seen=null;
+ try{seen=localStorage.getItem(LAST_SEEN_VERSION_KEY);}catch(_){return;}
+ const returning=seen!==null||data.subs.length>0||data.quotas.length>0;
+ if(seen!==VERSION&&returning)$('#versionNotice').hidden=false;
+ try{localStorage.setItem(LAST_SEEN_VERSION_KEY,VERSION);}catch(_){}
+}
+$('#versionChip')?.addEventListener('click',openReleaseHistory);
+$('#versionNoticeOpen')?.addEventListener('click',()=>{$('#versionNotice').hidden=true;openReleaseHistory();});
+$('#versionNoticeClose')?.addEventListener('click',()=>{$('#versionNotice').hidden=true;$('#versionChip')?.focus();});
 render();setInterval(refreshLive,30000);
+initVersionNotice();
 })();
 
 </script>

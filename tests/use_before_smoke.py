@@ -1012,6 +1012,71 @@ def backlog_data():
                 subs=subs, quotas=quotas, milestones=[])
 
 
+def run_version(browser, origin, width, height):
+    """3.4.1: the version is visible on every page; after an update the app says so once."""
+    version = json.load(open(ROOT / 'package.json', encoding='utf-8'))['version']
+    raw0 = json.dumps(backlog_data())
+
+    def ctx(with_data):
+        c = browser.new_context(viewport={'width': width, 'height': height}, is_mobile=True, has_touch=True,
+                                timezone_id='Asia/Dhaka', service_workers='block')
+        if with_data:
+            c.add_init_script(f'if (!localStorage.getItem({json.dumps(STORE)})) '
+                              f'localStorage.setItem({json.dumps(STORE)}, {json.dumps(raw0)});')
+        return c
+
+    # A returning user (saved data, no version seen yet) sees the notice once.
+    context = ctx(True)
+    page = context.new_page()
+    errors = []
+    page.on('pageerror', lambda e: errors.append(str(e)))
+    page.goto(origin)
+    chip, notice = page.locator('#versionChip'), page.locator('#versionNotice')
+    expect(chip).to_have_text(f'v{version}')
+    box = chip.bounding_box()
+    assert box['height'] >= 24 and box['width'] >= 24, box
+    expect(notice).to_be_visible()
+    expect(notice).to_contain_text(f'Updated to v{version}')
+    assert page.evaluate("localStorage.getItem('ai-quota-last-seen-version')") == version
+    stored = page.evaluate(f'localStorage.getItem({json.dumps(STORE)})')
+    fits(page)
+    # "See what's new" opens the release history at this version.
+    page.locator('#versionNoticeOpen').click()
+    expect(notice).to_be_hidden()
+    history = page.locator('#appview details').filter(has_text='release history')
+    expect(history).to_have_attribute('open', '')
+    expect(history).to_contain_text(f'{version} · Clearer Home')
+    # The chip works from any page.
+    page.locator('#navigation [data-tab="quotas"]').click()
+    chip.click()
+    expect(page.locator('#appview details').filter(has_text='release history')).to_have_attribute('open', '')
+    # Shown once: a reload does not show it again; the quota data was not touched.
+    page.reload()
+    expect(notice).to_be_hidden()
+    assert page.evaluate(f'localStorage.getItem({json.dumps(STORE)})') == stored
+    assert not errors, errors
+    context.close()
+
+    # Dismiss returns focus to the chip.
+    context = ctx(True)
+    page = context.new_page()
+    page.goto(origin)
+    page.locator('#versionNoticeClose').click()
+    expect(page.locator('#versionNotice')).to_be_hidden()
+    expect(page.locator('#versionChip')).to_be_focused()
+    context.close()
+
+    # A first-time user with no data sees no notice.
+    context = ctx(False)
+    page = context.new_page()
+    page.goto(origin)
+    expect(page.locator('#versionChip')).to_have_text(f'v{version}')
+    expect(page.locator('#versionNotice')).to_be_hidden()
+    context.close()
+    print(f'PASS version {width}x{height}: v{version} chip on every page opens release history, one-time update '
+          'notice for returning users only, dismiss keeps focus, quota data untouched')
+
+
 def run_backlog(browser, origin, width, height):
     raw0 = json.dumps(backlog_data())
     context = browser.new_context(viewport={'width': width, 'height': height}, is_mobile=True, has_touch=True,
@@ -1166,6 +1231,7 @@ def main():
             run_android_ux(browser, origin, width, height)
             run_glance(browser, origin, width, height)
             run_backlog(browser, origin, width, height)
+            run_version(browser, origin, width, height)
         browser.close()
 
 
