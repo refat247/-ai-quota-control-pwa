@@ -1,6 +1,6 @@
 # Quality rubric and Definition of Done
 
-Version: 1.0 · Status: DRAFT, waiting for owner approval to freeze · Written 13 Dec 2026
+Version: 1.0 · Status: FROZEN · Approved by the owner on 13 Dec 2026
 
 This file says what "done" means for any change to the app (`index.html`, `sw.js`, `manifest.webmanifest`).
 Builders check their work against it before asking for review. Reviewers judge against it.
