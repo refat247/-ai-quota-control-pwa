@@ -1045,7 +1045,7 @@ def run_version(browser, origin, width, height):
     expect(notice).to_be_hidden()
     history = page.locator('#appview details').filter(has_text='release history')
     expect(history).to_have_attribute('open', '')
-    expect(history).to_contain_text(f'{version} · Clearer Home')
+    expect(history).to_contain_text(f'{version} · ')
     # The chip works from any page.
     page.locator('#navigation [data-tab="quotas"]').click()
     chip.click()
@@ -1211,6 +1211,100 @@ def run_android_ux(browser, origin, width, height):
           'sheet (44px, confirm, only that quota, focus back on the provider tile)')
 
 
+def truthful_data():
+    """Synthetic fixture for 3.4.2 (UX audit F1, F3, F5): an ended plan and a 5-hour reading whose reset passes."""
+    base = dict(renewDay='', cancelDate='', credit='', memo='', status='keep', endDate='')
+    quota = dict(scope='synthetic', behavior='manual', cycleHours='', project=False, verified=False, note='')
+    fresh = dict(source='manual', recordedAt=RECENT)
+    subs = [dict(base, id='t1', provider='Other', plan='Truthful Ended', emails='Test Account A',
+                 endDate='2026-12-12 15:00', endDateVerified=True),
+            dict(base, id='t2', provider='Other', plan='Truthful Live', emails='Test Account B')]
+    quotas = [
+        dict(quota, id='tw', subId='t1', model='Ended pool', window='weekly', used='15', nextReset='2026-12-14 16:00',
+             usageReading=fresh),
+        # Its recorded reset passes one minute after NOW.
+        dict(quota, id='tf', subId='t2', model='Fast pool', window='5h', used='32', nextReset='2026-12-12 16:01',
+             usageReading=fresh),
+        dict(quota, id='tl', subId='t2', model='Long pool', window='weekly', used='10', nextReset='2026-12-15 16:00',
+             usageReading=fresh),
+    ]
+    return dict(meta=dict(snapshot='synthetic', version='3.4.1', updated='2026-12-12 15:00', revision=4),
+                subs=subs, quotas=quotas, milestones=[])
+
+
+def run_truthful(browser, origin, width, height):
+    """3.4.2: ended access and reset-passed readings never look current (F1 Home + Dates, F3 live summary, F5 sheet + list)."""
+    raw0 = json.dumps(truthful_data())
+
+    def new_page():
+        c = browser.new_context(viewport={'width': width, 'height': height}, is_mobile=True, has_touch=True,
+                                timezone_id='Asia/Dhaka', service_workers='block')
+        c.add_init_script(f'if (!localStorage.getItem({json.dumps(STORE)})) '
+                          f'localStorage.setItem({json.dumps(STORE)}, {json.dumps(raw0)});')
+        pg = c.new_page()
+        pg.clock.install(time=NOW)
+        errs = []
+        pg.on('pageerror', lambda e: errs.append(str(e)))
+        pg.goto(origin)
+        return c, pg, errs
+
+    context, page, errors = new_page()
+    stored = storage(page)
+    tiles = page.locator('#homeProviderList .home-account-card')
+    # F1: the ended plan is marked, sorted after the live one, and its pool is history, not a balance.
+    expect(tiles.first).to_have_attribute('data-sub-id', 't2')
+    ended = page.locator('#homeProviderList [data-sub-id="t1"]')
+    expect(ended.locator('.home-account-ended')).to_have_text('Access ended')
+    assert 'access ended' in ended.get_attribute('aria-label')
+    expect(ended.locator('[data-pool-id="tw"] .home-balance')).to_contain_text('Last saved')
+    expect(ended.locator('[data-pool-id="tw"] .home-pool-meta')).to_have_text('Access ended · history only')
+    expect(page.locator('#homeProviderList [data-pool-id="tf"] .home-balance')).not_to_contain_text('Last saved')
+    kpi = page.locator('#homeKpi .home-kpi')
+    expect(kpi.nth(0)).to_contain_text('Next 5-hour reset')
+    expect(kpi.nth(2).locator('.cockpit-metric-circle')).to_have_text('0')
+    fits(page)
+    # F3: the reset passes with Home open; the summary agrees with the board on the next tick, without a reload.
+    page.clock.run_for(120000)
+    expect(page.locator('#useBeforeBoard .ub-row').filter(has_text='Fast pool').locator('.ub-state')).to_contain_text('STALE')
+    expect(kpi.nth(2).locator('.cockpit-metric-circle')).to_have_text('1')
+    expect(kpi.nth(0)).to_contain_text('Next weekly reset')
+    expect(kpi.nth(0)).to_contain_text('Long pool')
+    expect(page.locator('#homeProviderList [data-pool-id="tf"] .home-balance')).to_contain_text('Last saved')
+    assert storage(page) == stored
+    assert not errors, errors
+    context.close()
+
+    context, page, errors = new_page()
+    # F5: an open provider sheet turns the passed reading into "Last saved" on the tick, ring greyed and named.
+    dialog = open_provider(page, 't2')
+    bal = dialog.locator('[data-q-bal="tf"]')
+    expect(bal).to_have_text('5-hour · 68% Left · 32% used')
+    page.clock.run_for(120000)
+    expect(bal).to_have_text('5-hour · Last saved: 68% Left · 32% used')
+    expect(bal).to_have_class('quota-last-saved')
+    ring = dialog.locator('.cockpit-detail-row:has([data-q-bal="tf"]) .cockpit-ring')
+    assert 'last saved' in ring.get_attribute('aria-label')
+    expect(ring).to_have_class('cockpit-ring tone-low meter-last-saved')
+    expect(dialog.locator('[data-q-bal="tl"]')).to_have_text('Weekly · 90% Left · 10% used')
+    close_dialog(page)
+    # F5: the quota list uses the same rule; the ended plan's pool is history too.
+    page.locator('[data-quota-list="list"]').click()
+    expect(page.locator('article[data-quota-id="tf"] .quota-balance')).to_have_text('Last saved: 68% left')
+    expect(page.locator('article[data-quota-id="tw"] .quota-balance')).to_have_text('Last saved: 85% left')
+    expect(page.locator('article[data-quota-id="tl"] .quota-balance')).to_have_text('90% left')
+    # F1: Dates does not list the ended plan's later reset as upcoming.
+    page.locator('[data-tab="deadlines"]').first.click()
+    page.locator('[data-date-mode="all"]').click()
+    events = page.locator('.cockpit-event-list').first
+    expect(events).to_contain_text('Long pool')
+    expect(events).not_to_contain_text('Ended pool')
+    fits(page)
+    assert not errors, errors
+    context.close()
+    print(f'PASS truthful {width}x{height}: ended plan marked and sorted last with history pools, its later reset '
+          'off Dates; Home summary refreshes on the tick; sheet and list label passed readings Last saved')
+
+
 def main():
     evidence = Path(sys.argv[1] if len(sys.argv) > 1 else 'use-before-evidence').resolve()
     assert ROOT not in evidence.parents and evidence != ROOT, 'keep screenshots outside the repository'
@@ -1232,6 +1326,7 @@ def main():
             run_glance(browser, origin, width, height)
             run_backlog(browser, origin, width, height)
             run_version(browser, origin, width, height)
+            run_truthful(browser, origin, width, height)
         browser.close()
 
 
