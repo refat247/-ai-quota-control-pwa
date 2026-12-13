@@ -993,6 +993,74 @@ def glance_data():
                 subs=subs, quotas=quotas, milestones=[])
 
 
+def backlog_data():
+    """Synthetic fixture for the backlog fixes (X2 spaces as usage, G3 custom pool, G5 tile name, C1 open-sheet reset)."""
+    base = dict(renewDay='', cancelDate='', credit='', memo='', status='keep', endDate='')
+    quota = dict(scope='synthetic', behavior='manual', cycleHours='', project=False, verified=False, note='')
+    fresh = dict(source='manual', recordedAt=RECENT)
+    subs = [dict(base, id='b1', provider='Claude', plan='Backlog Claude', emails='Test Account A'),
+            dict(base, id='b2', provider='Other', plan='Backlog Other', emails='Test Account B')]
+    quotas = [
+        # Projected weekly pool whose recorded reset passes one minute after NOW.
+        dict(quota, id='bw', subId='b1', model='General', window='weekly', used='30', nextReset='2026-12-12 16:01',
+             project=True, cycleHours='168', usageReading=fresh),
+        dict(quota, id='bsp', subId='b1', model='Spaces', window='5h', used='   ', nextReset='2026-12-12 18:00'),
+        dict(quota, id='bc', subId='b2', model='Custom pool', window='custom', used='10', nextReset='2026-12-13 16:00',
+             usageReading=fresh),
+    ]
+    return dict(meta=dict(snapshot='synthetic', version='3.4.0', updated='2026-12-12 15:00', revision=4),
+                subs=subs, quotas=quotas, milestones=[])
+
+
+def run_backlog(browser, origin, width, height):
+    raw0 = json.dumps(backlog_data())
+    context = browser.new_context(viewport={'width': width, 'height': height}, is_mobile=True, has_touch=True,
+                                  timezone_id='Asia/Dhaka', service_workers='block')
+    context.add_init_script(f'if (!localStorage.getItem({json.dumps(STORE)})) '
+                            f'localStorage.setItem({json.dumps(STORE)}, {json.dumps(raw0)});')
+    page = context.new_page()
+    page.clock.install(time=NOW)
+    errors = []
+    page.on('pageerror', lambda e: errors.append(str(e)))
+    page.goto(origin)
+    # X2: usage of only spaces is unknown on Home, not 100% left.
+    expect(page.locator('#homeProviderList [data-pool-id="bsp"] .home-balance')).to_have_text('Unknown')
+    # G3: a custom pool is a full-size row on the Home tile.
+    custom = page.locator('#homeProviderList [data-sub-id="b2"] .home-custom-col')
+    expect(custom).to_contain_text('90% Left')
+    fs = 'e => parseFloat(getComputedStyle(e).fontSize)'
+    weekly_size = page.locator('#homeProviderList [data-pool-id="bw"] .home-balance').evaluate(fs)
+    assert custom.locator('.home-balance').evaluate(fs) == weekly_size, weekly_size
+    # G5: the tile's accessible name gives each pool's state.
+    label = page.locator('#homeProviderList [data-sub-id="b1"]').get_attribute('aria-label')
+    assert 'General weekly: 70% left' in label and 'Spaces 5-hour: usage unknown' in label, label
+    # Headings stand out.
+    size = page.locator('#ubTitle').evaluate('e => parseFloat(getComputedStyle(e).fontSize)')
+    assert size >= 16, size
+    # Public reset announcements are collapsed by default and open from their heading.
+    page.locator('#navigation [data-tab="deadlines"]').click()
+    box = page.locator('[data-public-resets-box]')
+    expect(box).not_to_have_attribute('open', '')
+    expect(page.locator('[data-public-resets]')).to_be_hidden()
+    box.locator('summary').click()
+    expect(page.locator('[data-public-resets]')).to_be_visible()
+    # X2 in the ring: spaces do not count as a reading.
+    page.locator('#navigation [data-tab="quotas"]').click()
+    expect(page.locator('.cockpit-icon-grid [data-open-provider="b1"]')).to_contain_text('Max 30% used')
+    # C1: an open sheet's reset line follows the clock past a passed projected reset.
+    dialog = open_provider(page, 'b1')
+    line = dialog.locator('[data-q-reset="bw"]')
+    expect(line).not_to_contain_text('Estimated')
+    page.clock.run_for(150000)
+    expect(line).to_contain_text('Estimated ')
+    expect(line).to_contain_text('recorded reset passed')
+    fits(page)
+    assert not errors, errors
+    context.close()
+    print(f'PASS backlog {width}x{height}: spaces usage unknown (Home and ring), custom pool full size, tile name with '
+          'pool states, larger headings, announcements collapsed by default, open sheet reset follows the clock')
+
+
 def run_glance(browser, origin, width, height):
     raw0 = json.dumps(glance_data())
     context = browser.new_context(viewport={'width': width, 'height': height}, is_mobile=True, has_touch=True,
@@ -1097,6 +1165,7 @@ def main():
             run_review8(browser, origin, width, height)
             run_android_ux(browser, origin, width, height)
             run_glance(browser, origin, width, height)
+            run_backlog(browser, origin, width, height)
         browser.close()
 
 

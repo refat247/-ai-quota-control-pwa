@@ -241,6 +241,11 @@ def public_reset_feed(browser, origin):
     home = page.locator("#weeklyPriority").inner_text()
     state = page.evaluate("(key) => localStorage.getItem(key)", STORE)
     page.locator('#navigation [data-tab="deadlines"]').click()
+    # The announcements section is collapsed by default and opens from its heading (owner request).
+    box = page.locator("[data-public-resets-box]")
+    expect(box).not_to_have_attribute("open", "")
+    box.locator("summary").click()
+    expect(box).to_have_attribute("open", "")
     page.locator("[data-public-resets]").click()
     feed = page.locator("[data-public-reset-list]")
     expect(feed).to_contain_text("Pro <script>")
