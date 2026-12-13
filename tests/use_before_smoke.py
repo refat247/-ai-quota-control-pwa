@@ -956,6 +956,74 @@ def run_review8(browser, origin, width, height):
           'blank/positive intervals still import')
 
 
+def android_ux_data():
+    """Synthetic fixture for the owner's Android check (B3 ring, B4 sheet delete, B5 estimated reset label)."""
+    base = dict(renewDay='', cancelDate='', credit='', memo='', status='keep', endDate='')
+    quota = dict(scope='synthetic', behavior='manual', cycleHours='', project=False, verified=False, note='')
+    s1 = dict(base, id='s1', provider='Claude', plan='Claude Pro', emails='Test Account A')
+    quotas = [
+        # Fresh reading, but the recorded reset passed and only the projected cycle rolls it forward.
+        dict(quota, id='qw', subId='s1', model='Synthetic General', window='weekly', used='76', nextReset='2026-11-17 09:00',
+             project=True, cycleHours='168', usageReading=dict(source='manual', recordedAt=RECENT)),
+        dict(quota, id='q5', subId='s1', model='Synthetic General', window='5h', used='73', nextReset='2026-12-12 18:00',
+             usageReading=dict(source='manual', recordedAt=RECENT)),
+        # Superseded pool: higher percent, no reading time, no reset.
+        dict(quota, id='qold', subId='s1', model='Old label', window='weekly', used='83', nextReset=''),
+    ]
+    return dict(meta=dict(snapshot='synthetic', version='3.4.0', updated='2026-12-12 15:00', revision=4),
+                subs=[s1], quotas=quotas, milestones=[])
+
+
+def run_android_ux(browser, origin, width, height):
+    raw0 = json.dumps(android_ux_data())
+    context = browser.new_context(viewport={'width': width, 'height': height}, is_mobile=True, has_touch=True,
+                                  timezone_id='Asia/Dhaka', service_workers='block')
+    context.add_init_script(f'if (!localStorage.getItem({json.dumps(STORE)})) '
+                            f'localStorage.setItem({json.dumps(STORE)}, {json.dumps(raw0)});')
+    page = context.new_page()
+    page.clock.install(time=NOW)
+    errors, dialogs, accept = [], [], [True]
+    page.on('pageerror', lambda e: errors.append(str(e)))
+    page.on('dialog', lambda d: (dialogs.append(d.message), d.accept() if accept[0] else d.dismiss()))
+    page.goto(origin)
+    page.locator('[data-tab="quotas"]').first.click()
+    tile = page.locator('.cockpit-icon-grid [data-open-provider="s1"]')
+    # B3: the ring prefers the current reading over a pool with no reading time or a passed reset, and names it.
+    expect(tile.locator('.meter-text')).to_contain_text('73%')
+    expect(tile).to_contain_text('Max 73% used · Synthetic General (5-hour)')
+    tile.click()
+    dialog = page.locator('#cockpitDialog')
+    expect(dialog).to_be_visible()
+    rows = dialog.locator('.cockpit-detail-row')
+    # B5: a reset rolled forward from a passed one is labelled as an estimate.
+    expect(rows.filter(has=page.locator('[data-quick="qw"]'))).to_contain_text('Estimated ')
+    expect(rows.filter(has=page.locator('[data-quick="qw"]'))).to_contain_text('recorded reset passed')
+    expect(rows.filter(has=page.locator('[data-quick="q5"]'))).not_to_contain_text('Estimated')
+    # B4: each quota in the sheet has a Delete button (44 px), using the guarded delete with a confirm.
+    for qid in ('qw', 'q5', 'qold'):
+        for sel in (f'[data-quick="{qid}"]', f'[data-delete="quota"][data-id="{qid}"]'):
+            box = dialog.locator(sel).bounding_box()
+            assert box and box['height'] >= 44 and box['width'] >= 44, (sel, box)
+    fits(page)
+    before = storage(page)
+    # A dismissed confirm deletes nothing.
+    accept[0] = False
+    dialog.locator('[data-delete="quota"][data-id="qold"]').click()
+    assert dialogs[-1] == 'Delete this local record?', dialogs
+    assert storage(page) == before, 'dismissed delete changed storage'
+    accept[0] = True
+    dialog.locator('[data-delete="quota"][data-id="qold"]').click()
+    expect(dialog).to_be_hidden()
+    assert dialogs[-1] == 'Delete this local record?', dialogs
+    stored = json.loads(storage(page))
+    assert [q['id'] for q in stored['quotas']] == ['qw', 'q5'], stored['quotas']
+    assert stored['quotas'] == android_ux_data()['quotas'][:2], 'other quotas unchanged'
+    context.close()
+    assert not errors, errors
+    print(f'PASS android-ux {width}x{height}: provider ring prefers the current reading and names its pool, '
+          'estimated reset labelled after a passed reset, Delete in the provider sheet (44px, confirm, only that quota)')
+
+
 def main():
     evidence = Path(sys.argv[1] if len(sys.argv) > 1 else 'use-before-evidence').resolve()
     assert ROOT not in evidence.parents and evidence != ROOT, 'keep screenshots outside the repository'
@@ -973,6 +1041,7 @@ def main():
             run_review6(browser, origin, width, height)
             run_review7(browser, origin, width, height)
             run_review8(browser, origin, width, height)
+            run_android_ux(browser, origin, width, height)
         browser.close()
 
 

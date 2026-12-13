@@ -237,6 +237,7 @@ dialog.cockpit-dialog::backdrop{background:rgba(11,59,69,.52)}
 .cockpit-dialog-close{margin-left:auto;border:0;border-radius:10px;width:44px;height:44px;background:#CBF1F5;color:#0B3B45;font-size:21px}
 .cockpit-detail-row{display:flex;align-items:center;gap:11px;background:#FFFFFF;border:1px solid #A6E3E9;border-radius:12px;padding:11px 12px;margin-top:8px;min-width:0}
 .cockpit-detail-text{flex:1;min-width:0}
+.cockpit-row-actions{display:flex;flex-direction:column;gap:6px;flex-shrink:0}.cockpit-row-actions .tiny-btn{min-height:44px}.tiny-btn.danger-soft{color:var(--red);background:var(--red-soft)}
 .cockpit-detail-text strong{display:block;font-size:13.5px;font-weight:750;line-height:1.3;color:#0B3B45;overflow-wrap:anywhere}
 .cockpit-detail-text small{display:block;font-size:11.5px;color:#265C66;line-height:1.35;margin-top:2px;overflow-wrap:anywhere}
 .cockpit-dialog .tiny-btn,.cockpit-dialog .btn{min-height:44px}
@@ -1258,10 +1259,15 @@ function legacyOverview(){
   <details class="home-extras"><summary>Upcoming decisions · tap for details</summary><section class="section-block">${section('Upcoming decisions','First two tracked events')}<div class="quicklist">${upcoming.map(eventRow).join('')||'<div class="card empty">No upcoming dated events.</div>'}</div><div style="margin-top:8px"><button class="btn sm soft" data-tab="deadlines">All dates</button></div></section></details>`;
 }
 let cockpitQuotaMode='grid',cockpitDateMode='soon',weeklyPriorityLastMarkup='',nextWeeklyLastMarkup='',homeAccountsLastMarkup='',ubShowAll=false,ubLastMarkup='';
-function rankedQuotas(rows){return rows.map((q,i)=>({q,i})).sort((a,b)=>{const ak=a.q.used!==''&&a.q.used!==null&&Number.isFinite(Number(a.q.used)),bk=b.q.used!==''&&b.q.used!==null&&Number.isFinite(Number(b.q.used));return Number(bk)-Number(ak)||(bk?Number(b.q.used)-Number(a.q.used):0)||a.i-b.i}).map(x=>x.q)}
+// Provider ring (Android check, B3): pools with a known usage first; among them a current reading comes before one with
+// no reading time, and both before a pool whose recorded reset has passed (its percent belongs to an ended window).
+function quotaRingTier(q){const r=parseBD(q.nextReset);if(r&&ubEnd(r)<=Date.now())return 2;return ubIso(q.usageReading&&q.usageReading.recordedAt)===null?1:0;}
+function rankedQuotas(rows){return rows.map((q,i)=>({q,i,t:quotaRingTier(q)})).sort((a,b)=>{const ak=a.q.used!==''&&a.q.used!==null&&Number.isFinite(Number(a.q.used)),bk=b.q.used!==''&&b.q.used!==null&&Number.isFinite(Number(b.q.used));return Number(bk)-Number(ak)||a.t-b.t||(bk?Number(b.q.used)-Number(a.q.used):0)||a.i-b.i}).map(x=>x.q)}
 function maxHiddenUsed(rows){
  const q=rankedQuotas(rows).find(q=>q.used!==''&&q.used!==null&&Number.isFinite(Number(q.used)));
- return q?`Max ${Number(q.used)}% used`:'Usage unknown';
+ // The caption names the pool the ring shows, so a superseded pool is recognisable (B3).
+ const w=q?(q.window==='5h'?'5-hour':q.window==='weekly'?'weekly':'custom'):'';
+ return q?`Max ${Number(q.used)}% used · ${q.model} (${w})${quotaRingTier(q)===2?' · reset passed':''}`:'Usage unknown';
 }
 function quotaPercent(value){
  return value>0&&value<0.01?'&lt;0.01%':Number(value.toFixed(2))+'%';
@@ -1641,7 +1647,9 @@ function visualDialog(kind,id){
  const d=$('#cockpitDialog');if(!d)return;let title='',sub='',body='',cl='',av='Q';
  if(!d.open&&!dialogReturnFocus)dialogReturnFocus={el:document.activeElement,subId:kind==='provider'?id:null};
  if(kind==='provider'){const s=data.subs.find(x=>x.id===id);if(!s)return;[cl,av]=providerStyle(s.provider);title=s.provider;const rows=data.quotas.filter(q=>q.subId===s.id);sub=accountLabel(s)+' · '+rows.length+' model quotas';
- body=rows.map(q=>{const wLabel=q.window==='5h'?'5-hour':q.window==='weekly'?'Weekly':'Custom';const dupWin=isDuplicateWindowLabel(q.model,q.window);const known=q.used!==''&&q.used!==null&&Number.isFinite(Number(q.used));const bal=known?`${quotaPercent(100-Number(q.used))} Left · ${q.used}% used`:'Unknown';return `<div class="cockpit-detail-row">${visualMeter(q)}<div class="cockpit-detail-text"><strong>${escapeHTML(q.model)}</strong><small>${dupWin?'':escapeHTML(wLabel)+' · '}${escapeHTML(bal)}</small><small>${escapeHTML(difference(nextReset(q).date).text)} · verify provider UI</small><small class="quota-reading">${escapeHTML(usageReadingLabel(q))}</small></div><button class="tiny-btn" data-quick="${escapeHTML(q.id)}" aria-label="Update ${escapeHTML(q.model)}">Update</button></div>`;}).join('');
+ body=rows.map(q=>{const wLabel=q.window==='5h'?'5-hour':q.window==='weekly'?'Weekly':'Custom';const dupWin=isDuplicateWindowLabel(q.model,q.window);const known=q.used!==''&&q.used!==null&&Number.isFinite(Number(q.used));const bal=known?`${quotaPercent(100-Number(q.used))} Left · ${q.used}% used`:'Unknown';
+  // A reset rolled forward from a passed one is an estimate; say so, as Home does (B5).
+  const nr=nextReset(q);return `<div class="cockpit-detail-row">${visualMeter(q)}<div class="cockpit-detail-text"><strong>${escapeHTML(q.model)}</strong><small>${dupWin?'':escapeHTML(wLabel)+' · '}${escapeHTML(bal)}</small><small>${escapeHTML(nr.estimated?'Estimated '+difference(nr.date).text+' · recorded reset passed':difference(nr.date).text)} · verify provider UI</small><small class="quota-reading">${escapeHTML(usageReadingLabel(q))}</small></div><div class="cockpit-row-actions"><button class="tiny-btn" data-quick="${escapeHTML(q.id)}" aria-label="Update ${escapeHTML(q.model)}">Update</button><button class="tiny-btn danger-soft" data-delete="quota" data-id="${escapeHTML(q.id)}" aria-label="Delete ${escapeHTML(q.model)}">Delete</button></div></div>`;}).join('');
  if(isGrokProvider(s.provider))body+='<p class="cockpit-subtle">5-hour pool: N/A for Grok.</p>';
  if(supportsDuet(s))body+=duetCard(s);
  body+=resetInventoryCard(s)+creditPoolsCard(s);
