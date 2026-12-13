@@ -28,6 +28,10 @@ jobs:
       - run: python -m pip install playwright==1.56.0
       - run: python -m playwright install --with-deps chromium
       - run: QUOTA_REAL_ORIGIN_TEST=1 python tests/browser_smoke.py
+      - name: Use-before board, Use first and focus smoke (synthetic, 320 and 390 px)
+        run: |
+          npm run build:hosting
+          python tests/use_before_smoke.py "$RUNNER_TEMP/use-before-evidence"
       - name: Build the combined OCR Hosting candidate
         env:
           OCR_MODULES_DIR: ${{ runner.temp }}/ocr-modules

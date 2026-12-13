@@ -5,6 +5,7 @@ The evidence directory receives screenshots of synthetic data; keep it outside t
 """
 
 import json
+import re
 import os
 import sys
 from copy import deepcopy
@@ -1305,6 +1306,399 @@ def run_truthful(browser, origin, width, height):
           'off Dates; Home summary refreshes on the tick; sheet and list label passed readings Last saved')
 
 
+def use_first_data():
+    """Synthetic fixture for 3.5.0 (UX audit F2, F4, F6, F7 and the ring pool name), shaped like the audit's case."""
+    base = dict(renewDay='', cancelDate='', credit='', memo='', status='keep', endDate='')
+    quota = dict(scope='synthetic', behavior='manual', cycleHours='', project=False, verified=False, note='')
+    fresh = dict(source='manual', recordedAt=RECENT)
+    subs = [dict(base, id='u1', provider='Falcon', plan='Falcon Plus', emails='Test Account A'),
+            dict(base, id='u2', provider='Nimbus', plan='Nimbus Max', emails='Test Account B'),
+            dict(base, id='u3', provider='Orchid', plan='Orchid Empty', emails='Test Account C')]
+    quotas = [
+        # 75% left, reset two minutes after NOW: must lead "Use first now" and say Resets soon.
+        dict(quota, id='ufast', subId='u1', model='Fast chat', window='5h', used='25', nextReset='2026-12-12 16:02',
+             usageReading=fresh),
+        dict(quota, id='ugen', subId='u1', model='Weekly general', window='weekly', used='10',
+             nextReset='2026-12-14 16:00', usageReading=fresh),
+        dict(quota, id='ures', subId='u1', model='Research pool', window='custom', used='', nextReset=''),
+        # At its limit with an earlier deadline than the weekly pool: never offered as "use first".
+        dict(quota, id='uadv', subId='u2', model='Weekly advanced', window='weekly', used='100',
+             nextReset='2026-12-12 17:00', usageReading=fresh),
+        dict(quota, id='ubat', subId='u2', model='Batch requests', window='custom', used='40',
+             nextReset='2026-12-12 16:30', usageReading=fresh),
+    ]
+    return dict(meta=dict(snapshot='synthetic', version='3.4.2', updated='2026-12-12 15:00', revision=4),
+                subs=subs, quotas=quotas, milestones=[])
+
+
+def run_use_first(browser, origin, width, height):
+    """3.5.0: Use first now on top, Resets soon hint, rows open their pool, add-quota next step, ring names its pool."""
+    raw0 = json.dumps(use_first_data())
+
+    def new_page():
+        c = browser.new_context(viewport={'width': width, 'height': height}, is_mobile=True, has_touch=True,
+                                timezone_id='Asia/Dhaka', service_workers='block')
+        c.add_init_script(f'if (!localStorage.getItem({json.dumps(STORE)})) '
+                          f'localStorage.setItem({json.dumps(STORE)}, {json.dumps(raw0)});')
+        pg = c.new_page()
+        pg.clock.install(time=NOW)
+        errs = []
+        pg.on('pageerror', lambda e: errs.append(str(e)))
+        pg.goto(origin)
+        return c, pg, errs
+
+    context, page, errors = new_page()
+    stored = storage(page)
+    card = page.locator('#homeUseFirst')
+    # F2: the card is the first section on Home, above the weekly card, and leads with the soonest usable pool.
+    order = page.evaluate("[...document.querySelectorAll('[data-dashboard=home] > section')].map(s => s.id)")
+    assert order[0] == 'homeUseFirst', order
+    expect(card.locator('#useFirstTitle')).to_have_text('Use first now')
+    rows = card.locator('.use-first-row')
+    expect(rows).to_have_count(3)
+    expect(rows.nth(0)).to_contain_text('Falcon Plus')
+    expect(rows.nth(0)).to_contain_text('75% left')
+    expect(rows.nth(0)).to_contain_text('5-hour · Fast chat')
+    expect(rows.nth(1)).to_contain_text('Batch requests')
+    expect(rows.nth(2)).to_contain_text('Weekly general')
+    expect(card).not_to_contain_text('Weekly advanced')
+    box = card.bounding_box()
+    assert box['y'] + box['height'] <= height, ('Use first now must fit on the first screen', box, height)
+    # F4: the hint shows on the card and the board; the board badge stays OK (D8).
+    expect(rows.nth(0).locator('.use-first-note')).to_have_text('Resets soon · 75% unused unless used now')
+    fast = page.locator('#useBeforeBoard .ub-row').filter(has_text='Fast chat')
+    expect(fast).to_contain_text('Resets soon · 75% unused unless used now')
+    expect(fast.locator('.ub-state')).to_have_text('OK')
+    # F7: the plan with no quota says what to do next.
+    setup = page.locator('#homeProviderList .home-setup-next')
+    expect(setup).to_contain_text('Orchid Empty has no quota yet')
+    fits(page)
+    # F6: a board row opens the sheet on that pool's Update, highlighted.
+    fast.locator('button').click()
+    dialog = page.locator('#cockpitDialog')
+    expect(dialog).to_be_visible()
+    expect(dialog.locator('[data-quick="ufast"]')).to_be_focused()
+    expect(dialog.locator('.cockpit-detail-row.pool-target')).to_contain_text('Fast chat')
+    expect(dialog.locator('.pool-target')).to_have_count(1)
+    close_dialog(page)
+    # F6: a Use-first row does the same for its own pool.
+    card.locator('.use-first-row').filter(has_text='Weekly general').locator('button').click()
+    expect(dialog.locator('[data-quick="ugen"]')).to_be_focused()
+    close_dialog(page)
+    # F2 refresh: after the 5-hour reset passes, the card drops that pool on the next tick, without a reload.
+    page.clock.run_for(180000)
+    expect(rows.nth(0)).to_contain_text('Batch requests')
+    expect(card).not_to_contain_text('Fast chat')
+    # Focus was on the Weekly general row when the sheet closed: the card still rebuilt, and focus stayed on that row.
+    expect(card.locator('[data-focus-pool="ugen"]')).to_be_focused()
+    assert storage(page) == stored
+    assert not errors, errors
+    context.close()
+
+    context, page, errors = new_page()
+    # F7: the button opens the quota editor already set to that plan.
+    page.locator('#homeProviderList .home-setup-next button').click()
+    expect(page.locator('#sheetFields select[name="subId"]')).to_have_value('u3')
+    page.keyboard.press('Escape')
+    # Ring pool name on the Quotas tiles; no overflow.
+    page.locator('[data-tab="quotas"]').first.click()
+    expect(page.locator('.cockpit-icon-grid [data-open-provider="u1"] .ring-pool')).to_have_text('Ring: Fast chat · 5-hour')
+    expect(page.locator('.cockpit-icon-grid [data-open-provider="u2"] .ring-pool')).to_have_text('Ring: Weekly advanced · Weekly')
+    fits(page)
+    for tile in page.locator('.cockpit-icon-grid .ring-pool').all():
+        assert tile.evaluate('(e) => e.getBoundingClientRect().right <= e.closest(".cockpit-icon-tile").getBoundingClientRect().right + 1')
+        # The whole name is readable: nothing clipped or cut with an ellipsis.
+        assert tile.evaluate('(e) => e.scrollWidth <= e.clientWidth + 1 && getComputedStyle(e).textOverflow !== "ellipsis"')
+    assert not errors, errors
+    context.close()
+    print(f'PASS use-first {width}x{height}: Use first now leads Home with the soonest pool that has balance (at-limit '
+          'left out) and refreshes on the tick; Resets soon on card and board with badge OK; rows open their pool; '
+          'add-quota next step pre-sets the plan; Quotas ring names its pool; no overflow')
+
+
+def review1_data(date_only=False):
+    """Synthetic fixture for the 3.5.0 independent review (findings 1-10). All names and values are made up."""
+    base = dict(renewDay='', cancelDate='', credit='', memo='', status='keep', endDate='')
+    quota = dict(scope='synthetic', behavior='manual', cycleHours='', project=False, verified=False, note='')
+    fresh = dict(source='manual', recordedAt=RECENT)
+    credit = dict(unit='usd', balance=None, minBalance=None, firstUseAt='', recordedAt=RECENT)
+    if date_only:
+        subs = [dict(base, id='z1', provider='Zeta', plan='Zeta Pro', emails='Account Z')]
+        # Read 30 minutes before 23:30 Dhaka, so the reading is fresh and the row is OK: only the hint is tested.
+        late_read = (NOW + timedelta(hours=7)).isoformat(timespec='milliseconds').replace('+00:00', 'Z')
+        quotas = [dict(quota, id='zd', subId='z1', model='Zeta Fast', window='5h', used='25', nextReset='2026-12-12',
+                       usageReading=dict(source='manual', recordedAt=late_read))]
+        return dict(meta=dict(snapshot='synthetic', version='3.4.2', updated='2026-12-12 15:00', revision=4),
+                    subs=subs, quotas=quotas, milestones=[])
+    subs = [dict(base, id='a1', provider='Atlas', plan='Atlas Plus', emails='Account A',
+                 creditPools=[dict(credit, id='ac1', name='Audit credits', limit=2000, used=500,
+                                   resetAt='2026-12-12 16:01', windowHours=24, expires='')]),
+            dict(base, id='a2', provider='Atlas', plan='Atlas Plus', emails='Account B'),
+            dict(base, id='e1', provider='Ember', plan='Ember Go', emails='Account E'),
+            dict(base, id='d1', provider='Dune', plan='Dune Pro', emails='Account D'),
+            dict(base, id='l1', provider='Long', plan='LongWorkspaceIdentifier' * 8, emails='')]
+    quotas = [
+        dict(quota, id='af1', subId='a1', model='Atlas Fast', window='5h', used='25', nextReset='2026-12-12 17:30',
+             usageReading=fresh),
+        dict(quota, id='af2', subId='a2', model='Atlas Fast', window='5h', used='25', nextReset='2026-12-12 17:30',
+             usageReading=fresh),
+        dict(quota, id='ed', subId='e1', model='Ember weekly', window='weekly', used='0.0000012345678901234567',
+             nextReset='2026-12-15 16:00', usageReading=fresh),
+        dict(quota, id='d5', subId='d1', model='5h limit', window='5h', used='25', nextReset='2026-12-12 16:02',
+             usageReading=fresh),
+        dict(quota, id='d6', subId='d1', model='5h', window='5h', used='14', nextReset='2026-12-12 20:00',
+             usageReading=fresh),
+    ]
+    return dict(meta=dict(snapshot='synthetic', version='3.4.2', updated='2026-12-12 15:00', revision=4),
+                subs=subs, quotas=quotas, milestones=[])
+
+
+def assert_target(dialog, focus_selector):
+    """The focused control is inside the one highlighted row of the sheet (review 1, #10)."""
+    expect(dialog.locator('.pool-target')).to_have_count(1)
+    expect(dialog.locator('.pool-target ' + focus_selector)).to_be_focused()
+
+
+def run_review1(browser, origin, width, height):
+    """3.5.0 review 1: findings 1-10 each reproduced on synthetic data and checked fixed."""
+    def new_page(raw, at=NOW):
+        c = browser.new_context(viewport={'width': width, 'height': height}, is_mobile=True, has_touch=True,
+                                timezone_id='Asia/Dhaka', service_workers='block')
+        c.add_init_script(f'if (!localStorage.getItem({json.dumps(STORE)})) '
+                          f'localStorage.setItem({json.dumps(STORE)}, {json.dumps(raw)});')
+        pg = c.new_page()
+        pg.clock.install(time=at)
+        errs = []
+        pg.on('pageerror', lambda e: errs.append(str(e)))
+        pg.goto(origin)
+        return c, pg, errs
+
+    raw = json.dumps(review1_data())
+    context, page, errors = new_page(raw)
+    stored = storage(page)
+    card, board, dialog = page.locator('#homeUseFirst'), page.locator('#useBeforeBoard'), page.locator('#cockpitDialog')
+    # #3: two plans with one name are told apart by account.
+    expect(card).to_contain_text('Atlas Plus · Account A')
+    expect(card).to_contain_text('Atlas Plus · Account B')
+    # #7: a very long plan name wraps inside the next-step note.
+    note = page.locator('#homeProviderList .home-setup-next')
+    expect(note).to_be_visible()
+    fits(page)
+    assert note.evaluate('(n) => [...n.querySelectorAll("*")].every(c => c.getBoundingClientRect().right <= '
+                         'n.getBoundingClientRect().right + 1)'), 'next-step text or button overflows its note'
+    # #10 + F6: card path and board path both land on the pool's Update inside the only highlighted row.
+    card.locator('[data-focus-pool="d5"]').click()
+    assert_target(dialog, '[data-quick="d5"]')
+    close_dialog(page)
+    board.locator('[data-focus-pool="af2"]').click()
+    assert_target(dialog, '[data-quick="af2"]')
+    close_dialog(page)
+    # #2: a credit board row lands on that credit pool's Edit.
+    board.locator('[data-focus-credit="ac1"]').click()
+    assert_target(dialog, '[data-edit="credit"]')
+    expect(dialog.locator('.pool-target')).to_contain_text('Audit credits')
+    close_dialog(page)
+    # #9 (sheet): open from the card, let that pool's reset pass, close: focus goes to the card title, not another pool.
+    card.locator('[data-focus-pool="d5"]').click()
+    expect(dialog.locator('[data-quick="d5"]')).to_be_focused()
+    page.clock.run_for(180000)
+    close_dialog(page)
+    expect(card).not_to_contain_text('5h limit')
+    expect(page.locator('#useFirstTitle')).to_be_focused()
+    # #1: a focused board row is still refreshed: once its reset (17:30) passes it is no longer OK, focus stays on it.
+    row = board.locator('.ub-row').filter(has=page.locator('[data-focus-pool="af1"]'))
+    expect(row.locator('.ub-state')).to_have_text('OK')
+    board.locator('[data-focus-pool="af1"]').focus()
+    page.clock.run_for(92 * 60000)
+    expect(row.locator('.ub-state')).not_to_have_text('OK')
+    expect(board.locator('[data-focus-pool="af1"]')).to_be_focused()
+    # #9 (tick): focus on the next-step button survives a live rebuild of that list (Dune's 20:00 reset passes).
+    nxt = page.locator('#homeProviderList .home-setup-next button')
+    nxt.focus()
+    before = page.locator('#homeProviderList').inner_html()
+    page.clock.run_for(150 * 60000)
+    assert page.locator('#homeProviderList').inner_html() != before, 'the list must have been rebuilt for this check'
+    expect(nxt).to_be_focused()
+    assert storage(page) == stored
+    assert not errors, errors
+    context.close()
+
+    context, page, errors = new_page(raw)
+    page.locator('[data-tab="quotas"]').first.click()
+    grid = page.locator('.cockpit-icon-grid')
+    # #5: the ring names the saved pool, so "5h limit" and "5h" are two pools.
+    expect(grid.locator('[data-open-provider="d1"] .ring-pool')).to_have_text('Ring: 5h limit · 5-hour')
+    # #6: a long decimal is bounded and nothing overflows.
+    expect(grid.locator('[data-open-provider="e1"]')).to_contain_text('Max <0.01% used')
+    fits(page)
+    # #8: the grid ring follows the clock: after the reset passes it is "last saved", without leaving the tab.
+    ring = grid.locator('[data-open-provider="d1"] .cockpit-ring')
+    expect(ring).not_to_have_class(re.compile('meter-last-saved'))
+    page.clock.run_for(180000)
+    expect(ring).to_have_class(re.compile('meter-last-saved'))
+    assert not errors, errors
+    context.close()
+
+    # #4: a date-only reset never says "Resets soon", even late in the day.
+    late = NOW + timedelta(hours=7, minutes=30)  # 23:30 Dhaka
+    context, page, errors = new_page(json.dumps(review1_data(date_only=True)), at=late)
+    zeta = page.locator('#useBeforeBoard .ub-row').filter(has_text='Zeta Fast')
+    expect(zeta.locator('.ub-state')).to_have_text('OK')
+    expect(page.locator('#homeUseFirst')).to_contain_text('Zeta Fast')
+    expect(page.locator('body')).not_to_contain_text('Resets soon')
+    assert not errors, errors
+    context.close()
+    print(f'PASS review-1 {width}x{height}: accounts told apart; card and board land on the pool inside the only '
+          'highlight; credit row lands on its Edit; closed sheet after the pool left goes to the card title; focused '
+          'board row still refreshes; next-step focus survives the tick; ring names "5h limit"; decimal and long '
+          'names fit; grid ring turns last-saved on the tick; date-only reset has no Resets soon')
+
+
+def rubric_edge_data():
+    """docs/QUALITY_RUBRIC.md section 4 edge-case fixture. Synthetic only; Duet needs a Claude provider."""
+    base=dict(renewDay='',cancelDate='',credit='',memo='',status='keep',endDate='')
+    q=dict(scope='synthetic',behavior='manual',cycleHours='',project=False,verified=False,note='')
+    fr=dict(source='manual',recordedAt=RECENT)
+    cr=dict(unit='usd',limit=None,used=None,balance=None,minBalance=None,resetAt='',firstUseAt='',windowHours=None,expires='',recordedAt=RECENT)
+    long='W'*190
+    subs=[dict(base,id='k1',provider='Claude',plan='Kite All Kinds',emails='Kinds account',
+               fullResets=[dict(id='fr1',kind='full',expires='2026-12-13 04:25',status='unused')],
+               creditPools=[dict(cr,id='cp1',name='Kite credit',limit=2000,used=500,resetAt='2026-12-12 18:00')],
+               duet=dict(weekly=dict(limit=50000,used=1200,reset='2026-12-16 07:00'),daily=dict(limit=7500,used=900,reset='2026-12-13 05:40'),expires='2027-01-20 12:00')),
+          dict(base,id='l1',provider='Longco',plan=long,emails=''),
+          dict(base,id='a1',provider='Atlas',plan='Atlas Plus',emails='Account A'),
+          dict(base,id='a2',provider='Atlas',plan='Atlas Plus',emails='Account B'),
+          dict(base,id='b1',provider='Birch',plan='Birch Team',emails=''),
+          dict(base,id='b2',provider='Birch',plan='Birch Team',emails=''),
+          dict(base,id='x1',provider='Xeno',plan='Xeno Ending',emails='Account X',endDate='2026-12-12 16:05',endDateVerified=True),
+          dict(base,id='x2',provider='Xeno',plan='Xeno Ended',emails='Account Y',endDate='2026-12-11 12:00',endDateVerified=True),
+          dict(base,id='c1',provider='Cedar',plan='Cedar Gone',emails='Account C',status='cancelled'),
+          dict(base,id='bn',provider='Banglo',plan='বাংলা প্ল্যান',emails='বাংলা অ্যাকাউন্ট'),
+          dict(base,id='y1',provider='Yew',plan='Yew Soon',emails='Account Y1',endDate='2026-12-12 16:04',endDateVerified=True)]
+    Q=lambda i,s,m,w,used,nr: dict(q,id=i,subId=s,model=m,window=w,used=used,nextReset=nr,usageReading=fr)
+    quotas=[Q('k5','k1','Kite fast','5h','25','2026-12-12 16:03'),
+            Q('l5','l1','L'*120,'weekly','99.999','2026-12-14 10:00'),
+            Q('a5','a1','Atlas Fast','5h','25','2026-12-12 17:30'),Q('a6','a2','Atlas Fast','5h','25','2026-12-12 17:30'),
+            Q('b5','b1','Birch Fast','5h','30','2026-12-12 18:00'),Q('b6','b2','Birch Fast','5h','30','2026-12-12 18:00'),
+            Q('x5','x1','Xeno weekly','weekly','10','2026-12-15 10:00'),Q('x6','x2','Xeno old','weekly','20','2026-12-15 10:00'),
+            Q('c5','c1','Cedar pool','weekly','5','2026-12-15 10:00'),
+            Q('n0','bn','দৈনিক সীমা','5h','0','2026-12-12'),Q('n1','bn','শূন্য','weekly','100','2026-12-14 09:00'),
+            Q('n2','bn','দশমিক','weekly','0.0000012345678901234567','2026-12-14 09:00'),Q('n3','bn','অজানা','weekly','',''),
+            Q('n4','bn','পুরনো','weekly','40','2026-12-12 15:00')]
+    return dict(meta=dict(snapshot='synthetic',version='3.4.2',updated='2026-12-12 15:00',revision=4),subs=subs,quotas=quotas,milestones=[])
+
+
+def run_rubric_edge(browser, origin, width, height):
+    """docs/QUALITY_RUBRIC.md v1.0: I1, I2, I3, I5, I6, I7, I8 on the section 4 edge fixture, at one width."""
+    R = []
+
+    def rec(inv, ok, what):
+        R.append((inv, ok, what))
+
+    def page_of(b, w, h, raw):
+        c = b.new_context(viewport={'width': w, 'height': h}, is_mobile=True, has_touch=True,
+                          timezone_id='Asia/Dhaka', service_workers='block')
+        c.add_init_script(f'if(!localStorage.getItem({json.dumps(STORE)}))'
+                          f'localStorage.setItem({json.dumps(STORE)},{json.dumps(raw)});')
+        p = c.new_page()
+        p.clock.install(time=NOW)
+        errs = []
+        p.on('pageerror', lambda e: errs.append(str(e)))
+        p.goto(origin)
+        return c, p, errs
+
+    def overflow(p):
+        return p.evaluate('document.documentElement.scrollWidth-innerWidth')
+
+    def entities(p):
+        return p.evaluate(r"(/&(lt|gt|amp|quot|#\d+);/.test(document.body.innerText))")
+
+    LIVE = ['#homeUseFirst', '#useBeforeBoard', '#homeProviderList', '#homeNextWeekly', '#weeklyPriority']
+    b, w, h, raw = browser, width, height, json.dumps(rubric_edge_data())
+    c,p,errs=page_of(b,w,h,raw); stored=storage(p)
+    # I8 each tab
+    for tab in ['overview','quotas','subscriptions','deadlines','backup']:
+        p.locator(f'[data-tab="{tab}"]').first.click(); p.wait_for_timeout(50)
+        rec('I8',overflow(p)<=0,f'{w}: tab {tab} no horizontal overflow ({overflow(p)}px)')
+        rec('I8',not entities(p),f'{w}: tab {tab} no raw HTML entity')
+    p.locator('[data-tab="overview"]').first.click()
+    # I8 duplicates
+    for sel in ['#homeUseFirst .use-first-row','#useBeforeBoard .ub-row']:
+        texts=p.locator(sel).all_inner_texts(); dup=[t for t in set(texts) if texts.count(t)>1]
+        rec('I8',not dup,f'{w}: {sel} rows distinguishable {"" if not dup else dup[0][:60]}')
+    # I8 every provider sheet
+    for sid in ['k1','l1','b1','bn']:
+        p.locator(f'[data-tab="quotas"]').first.click(); p.locator(f'.cockpit-icon-grid [data-open-provider="{sid}"]').click()
+        d=p.locator('#cockpitDialog'); 
+        rec('I8',d.evaluate('(d)=>d.scrollWidth<=d.clientWidth+1'),f'{w}: sheet {sid} no overflow')
+        rec('I8',not d.evaluate("(d)=>/&(lt|gt|amp);/.test(d.innerText)"),f'{w}: sheet {sid} no raw entity')
+        close_dialog(p)
+    p.locator('[data-tab="overview"]').first.click()
+    # I6/I7 every row kind from the board: visible highlight + focus inside it
+    if p.locator('#useBeforeBoard [data-ub-toggle]').count() and 'Show all' in p.locator('#useBeforeBoard [data-ub-toggle]').inner_text(): p.locator('#useBeforeBoard [data-ub-toggle]').click()
+    for attr in ['data-focus-pool="k5"','data-focus-credit="cp1"','data-focus-reset="fr1"','data-focus-duet']:
+        btn=p.locator(f'#useBeforeBoard [{attr}]').first
+        if btn.count()==0: rec('I6',False,f'{w}: board has a row for {attr}'); continue
+        btn.click(); d=p.locator('#cockpitDialog')
+        st=d.evaluate("(d)=>{const t=d.querySelectorAll('.pool-target');if(t.length!==1)return 'count '+t.length;const s=getComputedStyle(t[0]);return (s.outlineStyle!=='none'||s.backgroundColor!=='rgba(0, 0, 0, 0)')&&t[0].contains(document.activeElement)?'ok':'outline '+s.outlineStyle+' bg '+s.backgroundColor+' focusIn '+t[0].contains(document.activeElement)}")
+        rec('I6/I7',st=='ok',f'{w}: board row {attr} opens sheet with visible highlight and focus inside ({st})')
+        close_dialog(p)
+    # I5 item leaves its section: the next-step note for Yew Soon goes when its access ends (16:04); focus goes to
+    # the section heading (it sits just before the Home list), never to the page body.
+    nxt=p.locator('#homeProviderList .home-setup-next button')
+    rec('I5',nxt.count()==1 and 'Yew Soon' in nxt.inner_text(),f'{w}: next-step note names the plan with no quota')
+    nxt.focus(); p.clock.run_for(5*60000)
+    tag=p.evaluate('document.activeElement.tagName')
+    rec('I5',p.locator('#homeProviderList .home-setup-next').count()==0 and tag in ('H1','H2','H3'),f'{w}: note gone after access end, focus on heading ({tag})')
+    # I8 accessible names carry no raw HTML entities either.
+    rec('I8',not p.evaluate("[...document.querySelectorAll('[aria-label]')].some(e=>/&(lt|gt|amp);/.test(e.getAttribute('aria-label')))"),f'{w}: no raw entity in any aria-label')
+    # I5 ordinary tick: no focusin churn, focus kept, per live section
+    p.evaluate("window.__fi=0;document.addEventListener('focusin',()=>window.__fi++)")
+    for sec in LIVE:
+        el=p.locator(f'{sec} button').first
+        if el.count()==0: continue
+        el.focus(); p.evaluate('window.__fi=0'); sel_before=p.evaluate('document.activeElement.outerHTML.slice(0,120)')
+        p.clock.run_for(61000)
+        fi=p.evaluate('window.__fi'); tag=p.evaluate('document.activeElement.tagName')
+        rec('I5',fi==0 and tag!='BODY',f'{w}: {sec} ordinary minute: focusin {fi}, focus on {tag}')
+    # I1/I2 after 16:03 reset and 16:05 access end (now ~16:05+)
+    p.locator('[data-tab="overview"]').first.click()
+    p.clock.run_for(240000)
+    card=p.locator('#homeUseFirst').inner_text()
+    rec('I1',('Kite fast' not in card) and ('Xeno' not in card),f'{w}: card drops passed reset and ended access')
+    board_kite=p.locator('#useBeforeBoard .ub-row').filter(has=p.locator('[data-focus-pool="k5"]'))
+    rec('I1',board_kite.count()==0 or board_kite.locator('.ub-state').inner_text()!='OK',f'{w}: board marks passed reset not OK')
+    rec('I1','Xeno weekly' not in p.locator('#useBeforeBoard').inner_text(),f'{w}: board drops ended access')
+    hl=p.locator('#homeProviderList').inner_text()
+    rec('I1',('Xeno Ending' not in hl) or ('Access ended' in hl),f'{w}: Home list: Xeno Ending, if shown, says Access ended')
+    p.locator('[data-tab="quotas"]').first.click()
+    ring=p.locator('.cockpit-icon-grid [data-open-provider="k1"] .cockpit-ring')
+    rec('I1/I2','meter-last-saved' in (ring.get_attribute('class') or ''),f'{w}: grid ring Kite last-saved after reset')
+    p.locator('.cockpit-icon-grid [data-open-provider="k1"]').click()
+    bal=p.locator('#cockpitDialog [data-q-bal="k5"]').inner_text()
+    rec('I1/I2','Last saved' in bal,f'{w}: sheet Kite fast says Last saved ({bal[:40]})')
+    close_dialog(p)
+    # I5 dialog close from each entry after a change
+    p.locator('[data-tab="overview"]').first.click()
+    for sec in ['#homeUseFirst','#useBeforeBoard','#homeProviderList','#homeNextWeekly','#weeklyPriority']:
+        btn=p.locator(f'{sec} [data-open-provider]').first
+        if btn.count()==0: rec('I5',True,f'{w}: {sec} has no sheet opener (skip)'); continue
+        btn.click(); p.clock.run_for(61000); p.keyboard.press('Escape'); p.wait_for_timeout(100)
+        if p.locator('#cockpitDialog').is_visible(): close_dialog(p)
+        tag=p.evaluate('document.activeElement.tagName')
+        rec('I5',tag!='BODY',f'{w}: close sheet opened from {sec}: focus on {tag}')
+    # I5 toggle
+    t=p.locator('#useBeforeBoard [data-ub-toggle]')
+    if t.count():
+        t.focus(); p.keyboard.press('Enter'); rec('I5',p.evaluate('document.activeElement.tagName')!='BODY',f'{w}: board Show all keeps focus')
+    rec('I3',storage(p)==stored,f'{w}: stored JSON unchanged by read-only use')
+    rec('I0',not errs,f'{w}: no page errors {errs[:1]}')
+    c.close()
+    fails = [f'{inv}: {what}' for inv, ok, what in R if not ok]
+    assert not fails, 'rubric edge checks failed:\n' + '\n'.join(fails)
+    print(f'PASS rubric-edge {width}x{height}: {len(R)} checks (I1 I2 I3 I5 I6 I7 I8) on the section 4 edge fixture')
+
+
 def main():
     evidence = Path(sys.argv[1] if len(sys.argv) > 1 else 'use-before-evidence').resolve()
     assert ROOT not in evidence.parents and evidence != ROOT, 'keep screenshots outside the repository'
@@ -1327,6 +1721,9 @@ def main():
             run_backlog(browser, origin, width, height)
             run_version(browser, origin, width, height)
             run_truthful(browser, origin, width, height)
+            run_use_first(browser, origin, width, height)
+            run_review1(browser, origin, width, height)
+            run_rubric_edge(browser, origin, width, height)
         browser.close()
 
 

@@ -1,6 +1,6 @@
 # AI Quota Control PWA
 
-**Version:** 3.4.2 · **Status:** Live on Firebase Hosting (main). 3.4.0 added the Use-before board; 3.4.1 adds a visible version chip, a one-time update notice and the 13 Dec 2026 Home clarity fixes; 3.4.2 stops ended-access plans and reset-passed readings from looking current. Shared GitHub Pages import/edit HOLD.
+**Version:** 3.5.0 · **Status:** Live on Firebase Hosting (main). 3.4.0 added the Use-before board; 3.4.1 adds a visible version chip, a one-time update notice and the 13 Dec 2026 Home clarity fixes; 3.4.2 stops ended-access plans and reset-passed readings from looking current; 3.5.0 adds "Use first now" at the top of Home. Shared GitHub Pages import/edit HOLD.
 
 A mobile-first manual AI quota tracker. Not a provider API, automatic quota update, paid subscription sync, or alert service.
 
@@ -49,10 +49,14 @@ On synthetic fixtures: (a) 6 plans / 17 quota pools / 6 milestones import, (b) e
 
 ## Tests / Release
 
+What "done" means and what blocks a release: [docs/QUALITY_RUBRIC.md](docs/QUALITY_RUBRIC.md).
+Instructions for AI agents: [AGENTS.md](AGENTS.md).
+
 ```bash
 npm test
 npm run build:hosting
 python tests/browser_smoke.py
+python tests/use_before_smoke.py <evidence folder outside the repository>
 ```
 
 `tests/browser_smoke.py` requires Python Playwright and Chromium. It exercises local HTTP browser functionality; **passing it is not a physical Android Chrome test**. The GitHub Actions workflow runs smoke checks on a PR. Existing GitHub Pages main is not changed until owner-controlled merge.
