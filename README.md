@@ -49,10 +49,14 @@ On synthetic fixtures: (a) 6 plans / 17 quota pools / 6 milestones import, (b) e
 
 ## Tests / Release
 
+What "done" means and what blocks a release: [docs/QUALITY_RUBRIC.md](docs/QUALITY_RUBRIC.md).
+Instructions for AI agents: [AGENTS.md](AGENTS.md).
+
 ```bash
 npm test
 npm run build:hosting
 python tests/browser_smoke.py
+python tests/use_before_smoke.py <evidence folder outside the repository>
 ```
 
 `tests/browser_smoke.py` requires Python Playwright and Chromium. It exercises local HTTP browser functionality; **passing it is not a physical Android Chrome test**. The GitHub Actions workflow runs smoke checks on a PR. Existing GitHub Pages main is not changed until owner-controlled merge.
