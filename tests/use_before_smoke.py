@@ -957,7 +957,7 @@ def run_review8(browser, origin, width, height):
 
 
 def android_ux_data():
-    """Synthetic fixture for the owner's Android check (B3 ring, B4 sheet delete, B5 estimated reset label)."""
+    """Synthetic fixture for the owner's Android check (B4 sheet delete, B5 estimated reset label)."""
     base = dict(renewDay='', cancelDate='', credit='', memo='', status='keep', endDate='')
     quota = dict(scope='synthetic', behavior='manual', cycleHours='', project=False, verified=False, note='')
     s1 = dict(base, id='s1', provider='Claude', plan='Claude Pro', emails='Test Account A')
@@ -988,10 +988,10 @@ def run_android_ux(browser, origin, width, height):
     page.goto(origin)
     page.locator('[data-tab="quotas"]').first.click()
     tile = page.locator('.cockpit-icon-grid [data-open-provider="s1"]')
-    # B3: the ring prefers the current reading over a pool with no reading time or a passed reset, and names it.
-    expect(tile.locator('.meter-text')).to_contain_text('73%')
-    expect(tile).to_contain_text('Max 73% used · Synthetic General (5-hour)')
-    tile.click()
+    # The provider ring is unchanged from the reviewed 3.4.0 candidate (B3 withdrawn after review 10).
+    expect(tile).to_contain_text('Max 83% used')
+    tile.focus()
+    page.keyboard.press('Enter')
     dialog = page.locator('#cockpitDialog')
     expect(dialog).to_be_visible()
     rows = dialog.locator('.cockpit-detail-row')
@@ -1012,16 +1012,19 @@ def run_android_ux(browser, origin, width, height):
     assert dialogs[-1] == 'Delete this local record?', dialogs
     assert storage(page) == before, 'dismissed delete changed storage'
     accept[0] = True
-    dialog.locator('[data-delete="quota"][data-id="qold"]').click()
+    # X5: a keyboard Delete returns focus to the provider tile once the sheet closes.
+    dialog.locator('[data-delete="quota"][data-id="qold"]').focus()
+    page.keyboard.press('Enter')
     expect(dialog).to_be_hidden()
+    expect(page.locator('.cockpit-icon-grid [data-open-provider="s1"]')).to_be_focused()
     assert dialogs[-1] == 'Delete this local record?', dialogs
     stored = json.loads(storage(page))
     assert [q['id'] for q in stored['quotas']] == ['qw', 'q5'], stored['quotas']
     assert stored['quotas'] == android_ux_data()['quotas'][:2], 'other quotas unchanged'
     context.close()
     assert not errors, errors
-    print(f'PASS android-ux {width}x{height}: provider ring prefers the current reading and names its pool, '
-          'estimated reset labelled after a passed reset, Delete in the provider sheet (44px, confirm, only that quota)')
+    print(f'PASS android-ux {width}x{height}: estimated reset labelled after a passed reset, Delete in the provider '
+          'sheet (44px, confirm, only that quota, focus back on the provider tile)')
 
 
 def main():
