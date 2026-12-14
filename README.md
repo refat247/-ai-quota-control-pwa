@@ -1,6 +1,6 @@
 # AI Quota Control PWA
 
-**Version:** 3.5.0 · **Status:** Live on Firebase Hosting (main). 3.4.0 added the Use-before board; 3.4.1 adds a visible version chip, a one-time update notice and the 13 Dec 2026 Home clarity fixes; 3.4.2 stops ended-access plans and reset-passed readings from looking current; 3.5.0 adds "Use first now" at the top of Home. Shared GitHub Pages import/edit HOLD.
+**Version:** 3.6.0 · **Status:** Live on Firebase Hosting (main). 3.4.0 added the Use-before board; 3.4.1 adds a visible version chip, a one-time update notice and the 13 Dec 2026 Home clarity fixes; 3.4.2 stops ended-access plans and reset-passed readings from looking current; 3.5.0 adds "Use first now" at the top of Home; 3.6.0 makes every tab read headline first (plan + big % left, one meaning-coloured chip, time left, muted detail). Shared GitHub Pages import/edit HOLD.
 
 A mobile-first manual AI quota tracker. Not a provider API, automatic quota update, paid subscription sync, or alert service.
 
@@ -51,7 +51,7 @@ On synthetic fixtures: (a) 6 plans / 17 quota pools / 6 milestones import, (b) e
 
 What "done" means and what blocks a release: [docs/QUALITY_RUBRIC.md](docs/QUALITY_RUBRIC.md).
 Instructions for AI agents: [AGENTS.md](AGENTS.md).
-Lifecycle stage (post-3.5.0 Feature Freeze), sustainability & retirement policy: [docs/LIFECYCLE.md](docs/LIFECYCLE.md).
+Lifecycle stage (Feature Freeze left for 3.6.0 by owner decision, 14 Dec 2026), sustainability & retirement policy: [docs/LIFECYCLE.md](docs/LIFECYCLE.md).
 Owner architecture decisions (D7, D8): [docs/adr/0001-owner-decisions-d7-d8.md](docs/adr/0001-owner-decisions-d7-d8.md).
 PR checklist: [.github/PULL_REQUEST_TEMPLATE.md](.github/PULL_REQUEST_TEMPLATE.md).
 

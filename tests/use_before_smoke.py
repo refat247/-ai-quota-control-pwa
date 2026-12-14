@@ -1365,7 +1365,8 @@ def run_use_first(browser, origin, width, height):
     box = card.bounding_box()
     assert box['y'] + box['height'] <= height, ('Use first now must fit on the first screen', box, height)
     # F4: the hint shows on the card and the board; the board badge stays OK (D8).
-    expect(rows.nth(0).locator('.use-first-note')).to_have_text('Resets soon · 75% unused unless used now')
+    # 3.6.0: the card's chip is short ('Use now · resets soon'); the board keeps the full F4 hint.
+    expect(rows.nth(0).locator('.use-first-note')).to_have_text('Use now · resets soon')
     fast = page.locator('#useBeforeBoard .ub-row').filter(has_text='Fast chat')
     expect(fast).to_contain_text('Resets soon · 75% unused unless used now')
     expect(fast.locator('.ub-state')).to_have_text('OK')
@@ -1478,8 +1479,10 @@ def run_review1(browser, origin, width, height):
     stored = storage(page)
     card, board, dialog = page.locator('#homeUseFirst'), page.locator('#useBeforeBoard'), page.locator('#cockpitDialog')
     # #3: two plans with one name are told apart by account.
-    expect(card).to_contain_text('Atlas Plus · Account A')
-    expect(card).to_contain_text('Atlas Plus · Account B')
+    # 3.6.0: the account sits in the muted detail line under the plan-name headline.
+    atlas = card.locator('.use-first-row').filter(has=page.locator('.hx-title', has_text='Atlas Plus'))
+    expect(atlas.filter(has_text='Account A').locator('.hx-detail')).to_contain_text('Account A')
+    expect(atlas.filter(has_text='Account B').locator('.hx-detail')).to_contain_text('Account B')
     # #7: a very long plan name wraps inside the next-step note.
     note = page.locator('#homeProviderList .home-setup-next')
     expect(note).to_be_visible()
@@ -1699,6 +1702,96 @@ def run_rubric_edge(browser, origin, width, height):
     print(f'PASS rubric-edge {width}x{height}: {len(R)} checks (I1 I2 I3 I5 I6 I7 I8) on the section 4 edge fixture')
 
 
+HX_BG = {'use': 'rgb(253, 240, 217)', 'limit': 'rgb(253, 236, 236)', 'ok': 'rgb(217, 244, 247)', 'old': 'rgb(233, 238, 239)'}
+HX_STATE = {'under': 'use', 'over': 'limit', 'ok': 'ok', 'stale': 'old'}
+
+
+def run_hierarchy(browser, origin, width, height):
+    """3.6.0: headline first (plan + big % left, no account), one meaning-coloured chip, main line, muted detail; the
+    same pool's chip means the same on the board, Home list and Quotas; review 3 F-1: board reorder, no focus event."""
+    raw0 = json.dumps(use_first_data())
+    context = browser.new_context(viewport={'width': width, 'height': height}, is_mobile=True, has_touch=True,
+                                  timezone_id='Asia/Dhaka', service_workers='block')
+    context.add_init_script(f'if (!localStorage.getItem({json.dumps(STORE)})) '
+                            f'localStorage.setItem({json.dumps(STORE)}, {json.dumps(raw0)});')
+    page = context.new_page()
+    page.clock.install(time=NOW)
+    errors = []
+    page.on('pageerror', lambda e: errors.append(str(e)))
+    page.goto(origin)
+    stored = storage(page)
+    bg = lambda loc: loc.evaluate('e => getComputedStyle(e).backgroundColor')
+    size = lambda loc: loc.evaluate('e => parseFloat(getComputedStyle(e).fontSize)')
+    # (a) Use first now: the headline is the plan name and the % left; the account is in the muted detail line.
+    row = page.locator('#homeUseFirst .use-first-row').first
+    expect(row.locator('.hx-title')).to_have_text('Falcon Plus')
+    expect(row.locator('.hx-detail')).to_contain_text('Test Account A')
+    assert size(row.locator('.use-first-left')) >= 20 and size(row.locator('.hx-detail')) <= 12.5
+    assert size(row.locator('.hx-title')) > size(row.locator('.hx-detail'))
+    expect(row.locator('.use-first-main')).to_have_text(re.compile(r'^Resets in [12]m$'))
+    assert bg(row.locator('.use-first-note')) == HX_BG['use'], bg(row.locator('.use-first-note'))
+    for r in page.locator('#homeUseFirst .use-first-row').all():
+        assert 'Test Account' not in r.locator('.hx-title').inner_text()
+    # Board rows: plan name only in the headline; the chip colour follows the state.
+    rows = page.locator('#useBeforeBoard .ub-row')
+    for i in range(rows.count()):
+        r = rows.nth(i)
+        assert 'Test Account' not in r.locator('.hx-title').inner_text(), r.inner_text()
+        state = r.get_attribute('data-ub-state')
+        assert bg(r.locator('.ub-state')) == HX_BG[HX_STATE[state]], (state, bg(r.locator('.ub-state')))
+    # (b) one truth: a pool the board calls under-use is amber "Use now" on Home; at limit is red on Home.
+    gen = page.locator('#useBeforeBoard [data-focus-pool="ugen"]').locator('xpath=..')
+    if gen.get_attribute('data-ub-state') == 'under':
+        chip = page.locator('#homeProviderList [data-pool-id="ugen"] .hx-chip')
+        expect(chip).to_have_text('Use now')
+        assert bg(chip) == HX_BG['use']
+    adv = page.locator('#homeProviderList [data-pool-id="uadv"] .home-pool-meta')
+    expect(adv).to_have_text('At limit')
+    assert bg(adv) == HX_BG['limit'], bg(adv)
+    assert page.locator('#useBeforeBoard [data-focus-pool="uadv"]').locator('xpath=..').get_attribute('data-ub-state') == 'over'
+    # (c) F-1: focus the weekly row; the 5-hour reset passes and the board reorders; no focus event, same node.
+    order = lambda: page.eval_on_selector_all('#useBeforeBoard li', 'l => l.map(x => x.getAttribute("data-row-key"))')
+    btn = page.locator('#useBeforeBoard [data-focus-pool="ugen"]')
+    btn.focus()
+    page.evaluate("window.__fe=[];for(const t of ['focusin','focusout'])document.addEventListener(t,e=>window.__fe.push(t),true);"
+                  "window.__node=document.activeElement")
+    before = order()
+    page.clock.run_for(180000)
+    after = order()
+    assert before != after, ('the board must reorder in this scenario', before, after)
+    assert page.evaluate('window.__fe') == [], page.evaluate('window.__fe')
+    assert page.evaluate('document.activeElement === window.__node && window.__node.isConnected')
+    expect(btn).to_be_focused()
+    # Old reading after the reset passed: grey on the board and "Last saved" grey on Home and on the Quotas tile.
+    fast = page.locator('#useBeforeBoard [data-focus-pool="ufast"]').locator('xpath=..')
+    assert fast.get_attribute('data-ub-state') == 'stale'
+    assert bg(fast.locator('.ub-state')) == HX_BG['old']
+    last = page.locator('#homeProviderList [data-pool-id="ufast"] .home-last-saved')
+    expect(last).to_have_text('Last saved')
+    assert bg(last) == HX_BG['old']
+    fits(page)
+    # Quotas, Plans, Dates: headline then one chip; no overflow.
+    page.locator('[data-tab="quotas"]').first.click()
+    tile = page.locator('.cockpit-icon-grid [data-open-provider="u2"] .tile-chip')
+    expect(tile).to_have_text('At limit')
+    assert bg(tile) == HX_BG['limit']
+    fits(page)
+    page.locator('[data-tab="subscriptions"]').first.click()
+    plan = page.locator('.cockpit-plan-tile[data-open-plan="u1"]')
+    expect(plan.locator('.hx-title')).to_have_text('Falcon Plus')
+    assert bg(plan.locator('.hx-chip')) == HX_BG['ok']
+    fits(page)
+    page.locator('[data-tab="deadlines"]').first.click()
+    for ev in page.locator('.cockpit-event-list .eventrow').all():
+        assert ev.locator('.hx-chip').count() == 1 and size(ev.locator('.hx-title')) > size(ev.locator('.hx-detail'))
+    fits(page)
+    assert storage(page) == stored
+    assert not errors, errors
+    context.close()
+    print(f'PASS hierarchy {width}x{height}: headline = plan + big % left (account in muted detail), chip colour by '
+          'meaning on board/Home/Quotas/Plans/Dates and the same for one pool; board reorder fires no focus event (F-1)')
+
+
 def main():
     evidence = Path(sys.argv[1] if len(sys.argv) > 1 else 'use-before-evidence').resolve()
     assert ROOT not in evidence.parents and evidence != ROOT, 'keep screenshots outside the repository'
@@ -1724,6 +1817,7 @@ def main():
             run_use_first(browser, origin, width, height)
             run_review1(browser, origin, width, height)
             run_rubric_edge(browser, origin, width, height)
+            run_hierarchy(browser, origin, width, height)
         browser.close()
 
 
