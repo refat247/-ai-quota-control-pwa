@@ -1,11 +1,18 @@
 # Software Lifecycle, Sustainability and Safe Retirement
 
 - **Product:** AI Quota Control PWA (`index.html`, `sw.js`, `manifest.webmanifest`)
-- **Current Lifecycle Stage (post-3.5.0):** **Feature Freeze** (owner decision, 14 Dec 2026)
+- **Current Lifecycle Stage:** **Active development, one release (3.6.0)**; Feature Freeze left by owner decision on 14 Dec 2026. Returns to Feature Freeze after 3.6.0 merges unless the owner decides otherwise.
 - **Hosting:** Firebase Hosting (`ai-quota-e7258`), 5 public-safe static assets only (`dist/`)
 - **Data Store:** Browser-local `localStorage` key `ai-quota-control-center-v1` (no backend, no cloud sync)
 
-## 1. Current Stage Policy — Feature Freeze
+## 0. Stage log
+
+| Date | Decision | Scope |
+|---|---|---|
+| 14 Dec 2026 | Feature Freeze after 3.5.0 (owner) | Bug, safety, security and docs fixes only |
+| 14 Dec 2026, 17:22 Dhaka | Owner approved leaving Feature Freeze ("Yes to both") | 3.6.0 only: headline-first visual hierarchy on all tabs (mockup https://claude.ai/artifact/YBFcm2ZJAQ2fSTdUXL7Pk3) and review 3 F-1 focus fix. No data format change. |
+
+## 1. Stage Policy — Feature Freeze (default between approved releases)
 
 After v3.5.0 ("Use first now") merges to `main`:
 

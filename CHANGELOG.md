@@ -2,6 +2,21 @@
 
 Quota Control history from the original offline HTML through PR #34 and Option 1 PWA Polish. Pull request numbers distinguish updates that shared the same app version. Merged work and offline milestones are listed without inferring separate Firebase deployments.
 
+## [3.6.0] · Headline first (14 Dec 2026)
+
+Owner feedback after 3.5.0 (14 Dec 2026): important things should read like a headline with the main text under it,
+on every tab. The owner approved leaving Feature Freeze for this release (see docs/LIFECYCLE.md).
+- One hierarchy everywhere: headline (plan name + big "% left") → one meaning-coded chip → main line (time left) →
+  muted detail (cadence, model, account, date). Applied to Use first now, Next weekly reset, Quota by account, the
+  weekly list, the Use-before board, Quotas tiles, Plans tiles and Dates rows.
+- Chip colours carry meaning: amber = use now / under-use risk, red = at limit / over-use, teal = OK, grey = old
+  reading / last saved / unknown. Home list pools and Quotas tiles take their chip from the same board evaluation,
+  so a pool reads the same everywhere (I2). The state words on the board are unchanged.
+- The account email is no longer part of the headline on Home, the board or Dates; it sits in the muted detail line.
+- Review 3 F-1 (I5, P2): live sections now match rows by key (their focus key or `data-row-key`), not by position.
+  When another pool's reset reorders the board, a focused row keeps its node and gets no new focus event.
+- No change to the storage key, the data format, D7 or D8; no new network request.
+
 ## [3.5.0] · Use first now (13 Dec 2026)
 
 From the 13 Dec 2026 goal-only UX audit (F2, F4, F6, F7) and the backlog (ring pool name):
