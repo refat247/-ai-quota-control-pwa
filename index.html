@@ -5,7 +5,7 @@
 <meta charset="utf-8"/><meta content="width=device-width,initial-scale=1,viewport-fit=cover" name="viewport"/>
 <meta content="#E3FDFD" name="theme-color"/>
 <meta content="Privacy-safe AI quota PWA shell. Personal data saved locally in browser after one-time import." name="description"/>
-<title>AI Quota Control · Mobile PWA v3.6.0</title>
+<title>AI Quota Control · Mobile PWA v3.6.1</title>
 <style>:root{color-scheme:light;--canvas:#E3FDFD;--paper:#FFFFFF;--paper2:#F7FBFB;--ink:#0B3B45;--muted:#265C66;--soft:#486169;--line:#A6E3E9;--accent:#085463;--accent-soft:#CBF1F5;--mint:#0E6B78;--mint-soft:#F3FAFA;--amber:#78490A;--amber-soft:#FDF5E6;--red:#742A2A;--red-soft:#FDF2F2;--radius:14px;--shadow:0 1px 3px rgba(16,42,67,.06),0 8px 24px rgba(16,42,67,.04)}
 *{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;min-width:280px;background:var(--canvas);color:#144B56;font:14px/1.55 system-ui,-apple-system,'Segoe UI','Noto Sans Bengali',sans-serif;-webkit-font-smoothing:antialiased}button,input,select,textarea{font:inherit}button{cursor:pointer}button:disabled{opacity:.48;cursor:not-allowed}button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid #064552;outline-offset:2px}button,input,select,textarea{font-size:16px}a{color:var(--accent)}.hide{display:none!important}.sr-only{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap}
 .layout{max-width:1470px;margin:auto;min-height:100dvh}.main-content{min-width:0;padding:20px 15px calc(105px + env(safe-area-inset-bottom,0px));max-width:1170px;margin:0 auto}.side-nav{position:fixed;z-index:20;left:12px;right:12px;bottom:calc(8px + env(safe-area-inset-bottom,0px));display:grid;grid-template-columns:repeat(5,minmax(0,1fr));background:rgba(247,251,251,.96);backdrop-filter:blur(16px);box-shadow:0 4px 22px rgba(11,59,69,.14);border:1px solid #A6E3E9;border-radius:18px;padding:6px 4px;max-width:640px;margin:auto}.nav-brand{display:none}.navitem{color:var(--muted);min-height:52px;border:0;background:none;border-radius:12px;padding:6px 3px;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:3px;font-size:10px;line-height:1.1;letter-spacing:-.01em;font-weight:660}.navitem svg{width:20px;height:20px;stroke:currentColor;stroke-width:1.85;fill:none;stroke-linejoin:round;stroke-linecap:round}.navitem.active{color:#085463;background:#CBF1F5}.nav-footer{display:none}
@@ -570,12 +570,12 @@ html[data-quota-vnext="yes"] .cockpit-icon-tile .meter-text small{font-size:9px}
 <body>
 <div class="layout"><nav aria-label="Main sections" class="side-nav" id="navigation"></nav>
 <main class="main-content" id="main">
-<header class="topbar"><div class="brand-line"><span aria-hidden="true" class="brand-icon">Q</span><div><div class="brand-title">Quota Control</div><div class="eyebrow">AI usage workspace</div></div></div><div class="top-date"><strong aria-label="Dhaka local time" id="localClock">Asia/Dhaka</strong><span id="lastEdit">Offline snapshot</span><button class="version-chip" id="versionChip" type="button" aria-label="App version 3.6.0, open build and release history">v3.6.0</button></div></header>
+<header class="topbar"><div class="brand-line"><span aria-hidden="true" class="brand-icon">Q</span><div><div class="brand-title">Quota Control</div><div class="eyebrow">AI usage workspace</div></div></div><div class="top-date"><strong aria-label="Dhaka local time" id="localClock">Asia/Dhaka</strong><span id="lastEdit">Offline snapshot</span><button class="version-chip" id="versionChip" type="button" aria-label="App version 3.6.1, open build and release history">v3.6.1</button></div></header>
 <section aria-live="polite" class="save-strip" id="saveStatus" role="status"></section>
-<div class="pwa-update-banner version-notice" id="versionNotice" role="status" hidden><button class="pwa-update-btn" id="versionNoticeOpen" type="button">Updated to v3.6.0 · See what's new</button><button class="version-notice-close" id="versionNoticeClose" type="button" aria-label="Dismiss update notice">×</button></div>
+<div class="pwa-update-banner version-notice" id="versionNotice" role="status" hidden><button class="pwa-update-btn" id="versionNoticeOpen" type="button">Updated to v3.6.1 · See what's new</button><button class="version-notice-close" id="versionNoticeClose" type="button" aria-label="Dismiss update notice">×</button></div>
 <div class="pwa-update-banner" id="pwaUpdateBanner" role="status" aria-live="polite" hidden><button class="pwa-update-btn" id="pwaUpdateRefresh" type="button">New version ready · Tap to refresh</button></div>
 <section aria-live="off" id="appview"></section>
-<footer class="footnote">Browser-saved personal dashboard · Manual data only · No provider API or automatic cancellations <div class="footer-status" id="footerVersion">v3.6.0 · Browser storage</div></footer>
+<footer class="footnote">Browser-saved personal dashboard · Manual data only · No provider API or automatic cancellations <div class="footer-status" id="footerVersion">v3.6.1 · Browser storage</div></footer>
 </main></div>
 <dialog id="cockpitDialog" class="cockpit-dialog" aria-label="Provider details"></dialog>
 <div aria-hidden="true" aria-labelledby="sheetTitle" aria-modal="true" class="sheetback" id="sheetback" role="dialog"><div class="sheet"><div aria-hidden="true" class="grab"></div><div class="sheethead"><h2 id="sheetTitle">Edit quota</h2><button aria-label="Close editor" class="sheet-close" id="sheetClose" type="button">×</button></div><p class="form-hint" id="sheetHint"></p><form id="editForm" novalidate><p class="sheet-error" id="sheetError" role="alert" hidden></p><div class="form-grid" id="sheetFields"></div><div class="form-actions"><button class="btn" id="sheetCancel" type="button">Cancel</button><button class="btn primary" id="sheetSave" type="submit">Save changes</button></div></form></div></div>
@@ -586,7 +586,7 @@ html[data-quota-vnext="yes"] .cockpit-icon-tile .meter-text small{font-size:9px}
   "meta": {
     "snapshot": "Awaiting one-time private data import",
     "timezone": "Asia/Dhaka",
-    "version": "3.6.0",
+    "version": "3.6.1",
     "updated": "",
     "source": "Private local browser; not uploaded to hosting"
   },
@@ -597,9 +597,10 @@ html[data-quota-vnext="yes"] .cockpit-icon-tile .meter-text small{font-size:9px}
 </script>
 <script>
 (()=>{'use strict';
-const STORE='ai-quota-control-center-v1', VERSION='3.6.0';
+const STORE='ai-quota-control-center-v1', VERSION='3.6.1';
 const BUILD_REVISION='source';
 const releaseHistory=[
+ ["3.6.1 · Same chip everywhere", "A 5-hour pool that resets soon now shows the same teal \"OK · resets soon\" chip on the Use first card, the Use-before board and the Home list (it was amber on the card only). A plan whose access ends before its reset says \"before access ends\" instead of \"at reset\"."],
  ["3.6.0 · Headline first", "Every tab reads headline first: plan name and a big % left, then one colour chip that says what to do (amber use now, red at limit or over-use, teal OK, grey old reading or last saved), then the time left, then the account and details in smaller grey text. The account email moved out of the headline on Home, the board, Quotas and Dates. A focused board row no longer gets a repeated focus event when another pool's reset reorders the board."],
  ["3.5.0 · Use first now", "Use first now: the top of Home lists up to 3 quotas that still have balance and an upcoming reset or access end, soonest first; a 5-hour pool with 25% or more left and its reset within an hour says Resets soon; tapping a Home or board row opens the provider sheet on that pool; a plan with no quota shows Next step: add a quota; the Quotas tile names the pool its ring shows."],
  ["3.4.2 · Truthful balances", "Truthful balances: a plan whose access has ended is marked Access ended on Home, its pools read as history and its later resets leave Dates; the Home summary (next reset, past resets) updates live like the board; the provider sheet and the quota list label a reading whose reset passed as Last saved, with a grey ring, as Home already did."],
@@ -1530,7 +1531,8 @@ function homeWindowPoolMarkup(q,showName,now,day){
  }
  const readingSuffix=(passed||metaClass.startsWith('alert'))&&known?(()=>{const c=compactReadingCue(q,now);return c.stale?' · Old reading':'';})():'';
   // 3.6.0: an amber "Use now" chip when the board says under-use, so Home and the board agree (I2).
- const useChip=!lastSaved&&!ended&&!metaClass.startsWith('alert')&&hx&&hx.tone==='use'?hxChip('use',hx.text,'home-pool-chip-state'):'';
+ const soonRow=!lastSaved&&!ended&&known&&q.window==='5h'?hxPoolRow(q,now):null,soonText=soonRow?ubResetsSoonText(soonRow,now):'';
+ const useChip=!lastSaved&&!ended&&!metaClass.startsWith('alert')&&hx&&hx.tone==='use'?hxChip('use',hx.text,'home-pool-chip-state'):soonText&&hx&&hx.tone==='ok'?hxChip('ok','OK · resets soon','home-pool-chip-state'):'';
  return `<span class="home-pool-entry" data-pool-id="${escapeHTML(q.id)}">${showName?`<span class="home-pool-name">${escapeHTML(q.model)}</span>`:''}<strong class="home-balance ${tone}${lastSaved?' last-saved':''}">${lastSaved?'<span class="home-last-saved hx-chip hx-old">Last saved</span>':''}<span class="home-balance-value">${balanceText}</span></strong>${useChip}${meta?`<span class="home-pool-meta ${metaClass}">${escapeHTML(meta+readingSuffix)}</span>`:''}</span>`;
 }
 function isDuplicateWindowLabel(model,windowKey){
@@ -1824,8 +1826,8 @@ function useFirstMarkup(now=Date.now()){
   const q=r.q,w={weekly:'Weekly','5h':'5-hour',custom:'Custom'}[q.window]||q.window;
   const kind=[w,isDuplicateWindowLabel(q.model,q.window)?'':q.model].filter(Boolean).join(' · ');
   // 3.6.0: a short chip; the board keeps the full reason (Resets soon · N% unused…, UNDER-USE RISK · why).
-  const soon=ubResetsSoonText(r,now),note=soon?'Use now · resets soon':r.state==='under'?'Use now · likely unused at reset':r.state==='over'?'Over-use risk':r.state==='ok'?'OK':ubStateLabel(r);
-  const tone=soon?'use':hxTone(r.state);
+  const soon=ubResetsSoonText(r,now),note=soon?'OK · resets soon':r.state==='under'?(r.deadline&&r.deadline.what==='Resets'?'Use now · likely unused at reset':'Use now · likely unused before access ends'):r.state==='over'?'Over-use risk':r.state==='ok'?'OK':ubStateLabel(r);
+  const tone=hxTone(r.state);
   // Review 1 (#3), review 2 (N6): the account, the same label as the board and the Home list. 3.6.0: in the detail line.
   const account=planAccountText(r.s),d=r.deadline;
   const date=d.dateOnly?'':shortFmt.format(new Date(d.ms));

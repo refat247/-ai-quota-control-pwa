@@ -1,6 +1,6 @@
 # AI Quota Control PWA
 
-**Version:** 3.6.0 · **Status:** Live on Firebase Hosting (main). 3.4.0 added the Use-before board; 3.4.1 adds a visible version chip, a one-time update notice and the 13 Dec 2026 Home clarity fixes; 3.4.2 stops ended-access plans and reset-passed readings from looking current; 3.5.0 adds "Use first now" at the top of Home; 3.6.0 makes every tab read headline first (plan + big % left, one meaning-coloured chip, time left, muted detail). Shared GitHub Pages import/edit HOLD.
+**Version:** 3.6.1 · **Status:** Live on Firebase Hosting (main). 3.4.0 added the Use-before board; 3.4.1 adds a visible version chip, a one-time update notice and the 13 Dec 2026 Home clarity fixes; 3.4.2 stops ended-access plans and reset-passed readings from looking current; 3.5.0 adds "Use first now" at the top of Home; 3.6.0 makes every tab read headline first (plan + big % left, one meaning-coloured chip, time left, muted detail); 3.6.1 makes one pool wear the same chip on every surface. Shared GitHub Pages import/edit HOLD.
 
 A mobile-first manual AI quota tracker. Not a provider API, automatic quota update, paid subscription sync, or alert service.
 
