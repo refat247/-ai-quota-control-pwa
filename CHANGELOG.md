@@ -2,6 +2,15 @@
 
 Quota Control history from the original offline HTML through PR #34 and Option 1 PWA Polish. Pull request numbers distinguish updates that shared the same app version. Merged work and offline milestones are listed without inferring separate Firebase deployments.
 
+## [3.6.1] · Same chip everywhere (14 Dec 2026)
+
+Independent review of 3.6.0 (frozen criterion (b), invariant I2, P1) found one pool wearing two meanings:
+- A 5-hour pool with 75% left and its reset in 2 minutes was amber "Use now · resets soon" on the Use first card, teal
+  "OK" on the board (owner decision D8) and had no chip on the Home list. The card now follows the board badge:
+  teal "OK · resets soon", and the Home list shows the same chip. D8 is unchanged.
+- Wording (P3): a pool whose access ends before its reset says "before access ends", not "at reset".
+- No change to the storage key or data format.
+
 ## [3.6.0] · Headline first (14 Dec 2026)
 
 Owner feedback after 3.5.0 (14 Dec 2026): important things should read like a headline with the main text under it,

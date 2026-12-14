@@ -1365,8 +1365,8 @@ def run_use_first(browser, origin, width, height):
     box = card.bounding_box()
     assert box['y'] + box['height'] <= height, ('Use first now must fit on the first screen', box, height)
     # F4: the hint shows on the card and the board; the board badge stays OK (D8).
-    # 3.6.0: the card's chip is short ('Use now · resets soon'); the board keeps the full F4 hint.
-    expect(rows.nth(0).locator('.use-first-note')).to_have_text('Use now · resets soon')
+    # 3.6.1: the card's chip is short and follows the board badge (OK, D8); the board keeps the full F4 hint.
+    expect(rows.nth(0).locator('.use-first-note')).to_have_text('OK · resets soon')
     fast = page.locator('#useBeforeBoard .ub-row').filter(has_text='Fast chat')
     expect(fast).to_contain_text('Resets soon · 75% unused unless used now')
     expect(fast.locator('.ub-state')).to_have_text('OK')
@@ -1729,7 +1729,7 @@ def run_hierarchy(browser, origin, width, height):
     assert size(row.locator('.use-first-left')) >= 20 and size(row.locator('.hx-detail')) <= 12.5
     assert size(row.locator('.hx-title')) > size(row.locator('.hx-detail'))
     expect(row.locator('.use-first-main')).to_have_text(re.compile(r'^Resets in [12]m$'))
-    assert bg(row.locator('.use-first-note')) == HX_BG['use'], bg(row.locator('.use-first-note'))
+    assert bg(row.locator('.use-first-note')) == HX_BG['ok'], bg(row.locator('.use-first-note'))  # 3.6.1: follows the board badge (D8)
     for r in page.locator('#homeUseFirst .use-first-row').all():
         assert 'Test Account' not in r.locator('.hx-title').inner_text()
     # Board rows: plan name only in the headline; the chip colour follows the state.
@@ -1739,6 +1739,15 @@ def run_hierarchy(browser, origin, width, height):
         assert 'Test Account' not in r.locator('.hx-title').inner_text(), r.inner_text()
         state = r.get_attribute('data-ub-state')
         assert bg(r.locator('.ub-state')) == HX_BG[HX_STATE[state]], (state, bg(r.locator('.ub-state')))
+    # 3.6.1 (review of 3.6.0, F-A / I2): one 5-hour pool that resets soon reads teal OK on the card, the board and Home.
+    soon_tone = lambda loc: loc.evaluate('e => getComputedStyle(e).backgroundColor')
+    card_chip = page.locator('#homeUseFirst [data-focus-pool="ufast"] .use-first-note')
+    board_chip = page.locator('#useBeforeBoard [data-focus-pool="ufast"] .ub-state')
+    home_chip = page.locator('#homeProviderList [data-pool-id="ufast"] .hx-chip')
+    expect(card_chip).to_have_text('OK · resets soon')
+    expect(board_chip).to_have_text('OK')
+    expect(home_chip).to_have_text('OK · resets soon')
+    assert soon_tone(card_chip) == soon_tone(board_chip) == soon_tone(home_chip) == HX_BG['ok'], (soon_tone(card_chip), soon_tone(board_chip), soon_tone(home_chip))
     # (b) one truth: a pool the board calls under-use is amber "Use now" on Home; at limit is red on Home.
     gen = page.locator('#useBeforeBoard [data-focus-pool="ugen"]').locator('xpath=..')
     if gen.get_attribute('data-ub-state') == 'under':
