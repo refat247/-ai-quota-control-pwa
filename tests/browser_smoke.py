@@ -471,7 +471,18 @@ def main():
         assert not page.locator('#sheetback').evaluate('(e)=>e.classList.contains("open")'), 'editor opened on shared origin'
         assert page.evaluate('localStorage.getItem("'+STORE+'")') is None,'shared-origin manual edit wrote storage'
         ctx.close()
-        print('PASS shared github.io origin import and manual editor blocked')
+        # 3.5.1: dialog Delete on shared github.io origin must refuse with shared-origin alert, not confirm/save.
+        gh_raw=json.dumps(fixture())
+        ctx,page,errs=get_page(390,stored=gh_raw,host=GITHUB)
+        gh_dialogs=[]
+        page.on('dialog',lambda d:gh_dialogs.append((d.type,d.message)))
+        page.locator('button[data-tab="subscriptions"]').first.click()
+        page.locator('[data-open-plan="s0"]').click()
+        page.locator('#cockpitDialog [data-delete="sub"]').click()
+        assert gh_dialogs==[('alert','Editing is disabled on this shared GitHub Pages host. Use the dedicated Firebase web.app site.')], gh_dialogs
+        assert page.evaluate('localStorage.getItem("'+STORE+'")')==gh_raw, 'shared-origin dialog delete changed storage'
+        ctx.close()
+        print('PASS shared github.io origin import, manual editor and dialog delete blocked')
         # A86 root cause: multiple monthly renewal dates previously hit
         # ReferenceError because comparator referenced undefined 'o' not 'a'.
         # Tests use synthetic data only; never inspect owner localStorage.

@@ -1,6 +1,6 @@
 # AI Quota Control PWA
 
-**Version:** 3.5.0 · **Status:** Live on Firebase Hosting (main). 3.4.0 added the Use-before board; 3.4.1 adds a visible version chip, a one-time update notice and the 13 Dec 2026 Home clarity fixes; 3.4.2 stops ended-access plans and reset-passed readings from looking current; 3.5.0 adds "Use first now" at the top of Home. Shared GitHub Pages import/edit HOLD.
+**Version:** 3.5.1 · **Status:** Local bug-fix branch (`fix/3.5.1-plan-delete-ux`) over live v3.5.0 on Firebase Hosting (`main`). 3.5.1 improves plan/quota deletion clarity, adds a linked-quotas shortcut in Plan details, keeps the provider sheet open after quota deletion, and enforces the shared GitHub Pages guard on dialog deletes. Shared GitHub Pages import/edit HOLD.
 
 A mobile-first manual AI quota tracker. Not a provider API, automatic quota update, paid subscription sync, or alert service.
 

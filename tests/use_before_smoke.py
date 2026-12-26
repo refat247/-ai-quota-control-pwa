@@ -1197,9 +1197,14 @@ def run_android_ux(browser, origin, width, height):
     assert dialogs[-1] == 'Delete this local record?', dialogs
     assert storage(page) == before, 'dismissed delete changed storage'
     accept[0] = True
-    # X5: a keyboard Delete returns focus to the provider tile once the sheet closes.
+    # X5 + 3.5.1: a keyboard Delete keeps the provider sheet open for additional deletes, and closing returns focus to the provider tile.
     dialog.locator('[data-delete="quota"][data-id="qold"]').focus()
     page.keyboard.press('Enter')
+    expect(dialog).to_be_visible()
+    expect(dialog.locator('[data-delete="quota"][data-id="qold"]')).to_have_count(0)
+    expect(dialog.locator('[data-quick="qw"]')).to_be_visible()
+    expect(dialog.locator('[data-quick="q5"]')).to_be_visible()
+    page.keyboard.press('Escape')
     expect(dialog).to_be_hidden()
     expect(page.locator('.cockpit-icon-grid [data-open-provider="s1"]')).to_be_focused()
     assert dialogs[-1] == 'Delete this local record?', dialogs
@@ -1699,6 +1704,75 @@ def run_rubric_edge(browser, origin, width, height):
     print(f'PASS rubric-edge {width}x{height}: {len(R)} checks (I1 I2 I3 I5 I6 I7 I8) on the section 4 edge fixture')
 
 
+def run_plan_delete_ux(browser, origin, width, height):
+    """3.5.1: linked quota count/shortcut in Plan dialog, clear delete alert, provider sheet stays open on quota delete."""
+    context = browser.new_context(viewport={'width': width, 'height': height})
+    page = context.new_page()
+    dialogs, errors = [], []
+    page.on('dialog', lambda d: (dialogs.append((d.type, d.message)), d.accept()))
+    page.on('pageerror', lambda err: errors.append(str(err)))
+    page.clock.install(time=NOW)
+    page.goto(origin, wait_until='networkidle')
+    data = {
+        'meta': {'snapshot': 'synthetic-3.5.1', 'timezone': 'Asia/Dhaka', 'version': '3.5.1', 'updated': ''},
+        'subs': [
+            dict(id='p1', provider='Claude', plan='Claude Pro', emails='Test Account A', status='keep',
+                 renewDay='15', cancelDate='', endDate='', credit='', memo=''),
+            dict(id='p2', provider='ChatGPT', plan='ChatGPT Plus', emails='Test Account B', status='keep',
+                 renewDay='20', cancelDate='', endDate='', credit='', memo=''),
+        ],
+        'quotas': [
+            dict(id='pq1', subId='p1', model='Claude Weekly', scope='synthetic', window='weekly', used='20',
+                 nextReset='2026-12-16 09:00', behavior='manual', cycleHours='', project=False, verified=True,
+                 note='', usageReading=dict(source='manual', recordedAt=RECENT)),
+            dict(id='pq2', subId='p1', model='Claude 5h', scope='synthetic', window='5h', used='10',
+                 nextReset='2026-12-12 20:00', behavior='usage-triggered', cycleHours='', project=False, verified=True,
+                 note='', usageReading=dict(source='manual', recordedAt=RECENT)),
+        ],
+        'milestones': [],
+    }
+    paste_import(page, data)
+    dialogs.clear()
+    page.locator('[data-tab="subscriptions"]').first.click()
+    page.locator('[data-open-plan="p1"]').click()
+    dialog = page.locator('#cockpitDialog')
+    expect(dialog).to_be_visible()
+    region = dialog.get_by_role('region', name='Linked quotas')
+    expect(region).to_contain_text('Linked quotas · 2')
+    expect(region.get_by_role('button', name='Manage linked quotas')).to_be_visible()
+    fits(page)
+    before = storage(page)
+    dialog.get_by_role('button', name='Delete', exact=True).click()
+    assert dialogs[-1] == ('alert', 'Reassign or delete the 2 linked quotas first.'), dialogs
+    assert storage(page) == before, 'blocked plan delete changed storage'
+    # Shortcut opens provider sheet directly; deleting quotas keeps sheet open.
+    region.get_by_role('button', name='Manage linked quotas').click()
+    expect(dialog).to_be_visible()
+    expect(dialog.locator('[data-delete="quota"]')).to_have_count(2)
+    dialog.locator('[data-delete="quota"][data-id="pq1"]').click()
+    assert dialogs[-1] == ('confirm', 'Delete this local record?'), dialogs
+    expect(dialog).to_be_visible()
+    expect(dialog.locator('[data-delete="quota"]')).to_have_count(1)
+    dialog.locator('[data-delete="quota"][data-id="pq2"]').click()
+    expect(dialog).to_be_visible()
+    expect(dialog.locator('[data-delete="quota"]')).to_have_count(0)
+    # Closing provider sheet returns focus to the Plan tile opener (I5).
+    page.keyboard.press('Escape')
+    expect(dialog).to_be_hidden()
+    expect(page.locator('[data-open-plan="p1"]')).to_be_focused()
+    # Now deleting the plan succeeds.
+    page.locator('[data-open-plan="p1"]').click()
+    expect(dialog.get_by_role('region', name='Linked quotas')).to_have_count(0)
+    dialog.get_by_role('button', name='Delete', exact=True).click()
+    expect(dialog).to_be_hidden()
+    stored = json.loads(storage(page))
+    assert [s['id'] for s in stored['subs']] == ['p2'], stored['subs']
+    assert stored['quotas'] == [], stored['quotas']
+    context.close()
+    assert not errors, errors
+    print(f'PASS plan-delete-ux {width}x{height}: count+shortcut, clear alert, sheet stays open on quota delete, I5 focus')
+
+
 def main():
     evidence = Path(sys.argv[1] if len(sys.argv) > 1 else 'use-before-evidence').resolve()
     assert ROOT not in evidence.parents and evidence != ROOT, 'keep screenshots outside the repository'
@@ -1724,6 +1798,7 @@ def main():
             run_use_first(browser, origin, width, height)
             run_review1(browser, origin, width, height)
             run_rubric_edge(browser, origin, width, height)
+            run_plan_delete_ux(browser, origin, width, height)
         browser.close()
 
 

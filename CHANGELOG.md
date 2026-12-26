@@ -2,6 +2,14 @@
 
 Quota Control history from the original offline HTML through PR #34 and Option 1 PWA Polish. Pull request numbers distinguish updates that shared the same app version. Merged work and offline milestones are listed without inferring separate Firebase deployments.
 
+## [3.5.1] · Clearer plan deletion (26 Dec 2026)
+
+Small UX and guard bug-fix pack from the 26 Dec 2026 independent audit:
+- Deleting a plan with linked quotas now reports the exact count and both options ("Reassign or delete the N linked quota(s) first.") in both the plan dialog and legacy list view.
+- Active plan dialogs show a "Linked quotas · N" section with a "Manage linked quotas" button that opens that plan's provider sheet directly.
+- Deleting a quota inside the provider sheet now keeps the provider sheet open so multiple linked quotas can be removed in one visit, while still restoring focus to the opener when the sheet closes.
+- Added the `sharedGitHubOrigin` and `recoveryRequired` guards to `cockpitDialog` and `#appview` delete handlers before `confirm()`.
+
 ## [3.5.0] · Use first now (13 Dec 2026)
 
 From the 13 Dec 2026 goal-only UX audit (F2, F4, F6, F7) and the backlog (ring pool name):
