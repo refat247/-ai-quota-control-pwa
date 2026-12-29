@@ -29,7 +29,7 @@ def main():
     with sync_playwright() as p:
         executable=os.environ.get('CHROME_PATH')
         browser=p.chromium.launch(headless=True, executable_path=executable if executable else None, args=['--no-sandbox'])
-        def get_page(width=390,host=BASE,add_init=None,stored=None,force_home_error=False,clock_time=None):
+        def get_page(width=390,host=BASE,add_init=None,stored=None,force_home_error=False,clock_time=None,with_locks=True):
             # This model environment blocks even localhost navigation. Chromium DOM
             # simulation uses an explicit in-memory localStorage and test-only
             # fileMode/origin substitutions. Do not classify as real HTTPS persistence.
@@ -41,13 +41,17 @@ def main():
             page.on('pageerror',lambda e:errors.append(str(e)))
             page.on('dialog',lambda d:d.accept())
             seed={STORE:stored} if stored is not None else {}
+            lock_js=("""Object.defineProperty(navigator,'locks',{configurable:true,value:{
+                  request(name,fn){return Promise.resolve(fn({name}))}
+                }});""" if with_locks else "Object.defineProperty(navigator,'locks',{configurable:true,value:undefined});")
             js="""window.__quotaStorage = %s;
                 Object.defineProperty(window,'localStorage',{configurable:true,value:{
                   getItem(k){return Object.prototype.hasOwnProperty.call(window.__quotaStorage,k)?window.__quotaStorage[k]:null},
                   setItem(k,v){window.__quotaStorage[k]=String(v)},
                   removeItem(k){delete window.__quotaStorage[k]}
                 }});
-                """%json.dumps(seed)
+                %s
+                """%(json.dumps(seed),lock_js)
             page.evaluate(js)
             if add_init: page.evaluate(add_init)
             fake=HTML.replace("const fileMode=!['http:','https:'].includes(location.protocol);","const fileMode=false;")
@@ -614,6 +618,14 @@ def main():
         assert page.locator('[data-usage-action="confirm"]').is_disabled() and 'same pool' in page.locator('#usagePanel').inner_text()
         assert page.evaluate('localStorage.getItem("'+STORE+'")')==raw0
         ctx.close(); print('PASS paste usage: duplicate target pool blocks confirm')
+        # D01 fail-closed check: without navigator.locks, app stays read-only and refuses writes.
+        ctx,page,_=get_page(390,stored=raw0,with_locks=False)
+        assert 'READ-ONLY' in page.locator('#saveStatus').inner_text() and 'write lock' in page.locator('#saveStatus').inner_text(), 'missing read-only Web Locks status'
+        page.locator('button[data-tab="backup"]').first.click()
+        page.locator('#pasteJSON').fill(json.dumps(fixture()))
+        page.locator('button[data-action="pasteImport"]').click()
+        assert page.evaluate('localStorage.getItem("'+STORE+'")')==raw0, 'write succeeded without Web Locks'
+        ctx.close(); print('PASS D01 fail-closed: without navigator.locks app stays read-only and blocks writes')
         if os.environ.get('QUOTA_REAL_ORIGIN_TEST') == '1':
             # GitHub-hosted runner can reach a real loopback HTTP origin.
             # This is stronger than the mock-store test, but not Android acceptance.
@@ -632,12 +644,14 @@ def main():
                 page.locator('button[data-tab="backup"]').first.click()
                 page.locator('#pasteJSON').fill(json.dumps(fixture()))
                 page.locator('button[data-action="pasteImport"]').click()
+                page.evaluate("() => navigator.locks.request('ai-quota-control-center-v1-write', () => true)")
                 assert len(json.loads(page.evaluate('localStorage.getItem("'+STORE+'")'))['quotas'])==17
                 page.locator('button[data-tab="quotas"]').first.click()
                 page.locator('[data-quota-list="list"]').click()
                 page.locator('[data-quick="q0"]').first.click()
                 page.locator('input[name="used"]').fill('42')
                 page.locator('#sheetSave').click()
+                page.evaluate("() => navigator.locks.request('ai-quota-control-center-v1-write', () => true)")
                 page.close()
                 page=ctx.new_page();page.goto(url,wait_until='domcontentloaded')
                 assert str(json.loads(page.evaluate('localStorage.getItem("'+STORE+'")'))['quotas'][0]['used'])=='42'

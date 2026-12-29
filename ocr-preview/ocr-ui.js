@@ -5,7 +5,7 @@ const BASE=new URL('ocr/',document.baseURI);
 const modes=[6,11,11];
 const escape=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const $=id=>document.getElementById(id);
-let barcode=null,catalog=null,generation=0,preview=null;
+let barcode=null,catalog=null,generation=0,saveToken=0,preview=null;
 const template=`
 <dialog id="ocr-review" aria-labelledby="ocr-heading">
  <div class="ocr-top"><h2 id="ocr-heading">Scan quota screenshot</h2><button class="btn" id="ocr-close" type="button">Close</button></div>
@@ -38,6 +38,7 @@ function stopPreview(){
 
 function clear(){
  generation++;
+ saveToken++;
  stopPreview();
  $('ocr-file').value='';
  $('ocr-fields').hidden=true;
@@ -141,6 +142,7 @@ function updateForm(){
  $('ocr-save').disabled=!$('ocr-confirm').checked||!$('ocr-account').value;
 }
 function reviewedChange(){
+ saveToken++;
  $('ocr-confirm').checked=false;
  updateForm();
 }
@@ -160,11 +162,17 @@ async function save(){
  if(!updates.some(row=>row.remaining||row.reset)&&!grants.length&&!cancellation){
   announceSave('Select a quota with a confirmed value or enter a verified date.');return;
  }
+ const token=++saveToken;
+ const stillOwned=()=>token===saveToken&&$('ocr-review').open;
  try{
-  const result=await window.quotaOcrReview.apply({plan,updates,grants,cancellation});
+  const result=await window.quotaOcrReview.apply({plan,updates,grants,cancellation,stillOwned});
+  if(!stillOwned()||result?.cancelled)return;
   $('ocr-confirm').checked=false; updateForm();
   announceSave(result.unchanged?'These fields already match the saved record.':'Saved and verified in this browser.');
- }catch(error){announceSave(safeStatusText(error,'Could not save. The app kept the previous data.'));}
+ }catch(error){
+  if(!stillOwned())return;
+  announceSave(safeStatusText(error,'Could not save. The app kept the previous data.'));
+ }
 }
 
 function announceSave(message){
@@ -248,9 +256,10 @@ async function scan(file){
 }
 
 document.body.insertAdjacentHTML('beforeend',template);
-$('ocr-close').addEventListener('click',()=>window.quotaOcrReview.closeOverlay());
+$('ocr-close').addEventListener('click',()=>{saveToken++;generation++;window.quotaOcrReview.closeOverlay();});
 $('ocr-review').addEventListener('cancel',event=>{
  event.preventDefault();
+ saveToken++;generation++;
  window.quotaOcrReview.closeOverlay();
 });
 $('ocr-review').addEventListener('close',()=>{

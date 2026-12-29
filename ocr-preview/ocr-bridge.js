@@ -20,8 +20,9 @@ function choices(target){
 }
 const exactReset=value=>/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(value)&&parseBD(value);
 const dateOnly=value=>/^\d{4}-\d{2}-\d{2}$/.test(value)&&parseBD(value)?.dateOnly===true;
-async function apply({plan,updates,grants,cancellation}){
- if(recoveryRequired||sharedGitHubOrigin||!stableStorage)throw safeBridgeError('Saving is unavailable on this origin or while recovering data.');
+async function apply({plan,updates,grants,cancellation,stillOwned=null}){
+ if(stillOwned&&!stillOwned())return {cancelled:true};
+ if(recoveryRequired||sharedGitHubOrigin||!stableStorage||!hasWebLocks)throw safeBridgeError('Saving is unavailable on this origin, browser, or while recovering data.');
  if(revision!==rawState())throw safeBridgeError('The saved data changed. Close this review and reload the app.');
  if(lockedPool&&(plan!==lockedPool.subId||updates.some(row=>row.id!==lockedPool.id)||grants.length||cancellation))
   throw safeBridgeError('This review can only update the selected quota.');
@@ -59,7 +60,10 @@ async function apply({plan,updates,grants,cancellation}){
   count++;
  }
  if(!count)return {unchanged:true};
- if(!(await commitLocked(next)))throw safeBridgeError('Could not save. The app kept the previous data.');
+ if(stillOwned&&!stillOwned())return {cancelled:true};
+ const ok=await commitLocked(next,stillOwned);
+ if(stillOwned&&!stillOwned())return {cancelled:true};
+ if(!ok)throw safeBridgeError('Could not save. The app kept the previous data.');
  revision=rawState();
  return {unchanged:false};
 }

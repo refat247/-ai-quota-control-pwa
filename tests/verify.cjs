@@ -26,7 +26,7 @@ assert.equal(version,'3.6.3');
 assert.ok(html.startsWith('<!DOCTYPE html>')&&!html.slice(16,50).includes('<!DOCTYPE html>'));
 assert.match(html,/sharedGitHubOrigin=location\.origin==='https:\/\/refat247\.github\.io'/);
 assert.match(html,/function importDataset\(x(?:,|\))/);
-assert.ok(html.includes('if(sharedGitHubOrigin||recoveryRequired||!validDataset(data))'));
+assert.ok(html.includes('if(sharedGitHubOrigin||recoveryRequired||!hasWebLocks||!validDataset(data))'));
 assert.ok(html.includes('function recoveryPage()'));
 assert.ok(html.includes('function homeRenderFailure(error)'));
 assert.ok(html.includes('view=homeRenderFailure(error)'));
@@ -96,7 +96,8 @@ for(const phrase of ['function rankedQuotas(', 'function compactQuotaCard(', 'da
  // 3. Missing / foreign-timezone reset: value parsed, reset left unchanged (null).
  r=parseUsageText('Current session\n 12% used\n',NOW);assert.equal(r.rows[0].reset,null);assert.equal(r.rows[0].resetNote,'');
  r=parseUsageText('Current session\n 12% used\nResets 3pm (Europe/London)\n',NOW);assert.equal(r.rows[0].reset,null);assert.match(r.rows[0].resetNote,/timezone/);
- r=parseUsageText('Current session\n 12% used\nResets someday soon\n',NOW);assert.equal(r.rows[0].reset,null);assert.match(r.rows[0].resetNote,/not understood/);
+ r=parseUsageText('Current session\n 12% used\nResets 3pm (https://user:SECRET@example.test/?q=1)\n',NOW);assert.equal(r.rows[0].reset,null);assert.match(r.rows[0].resetNote,/timezone/);assert.ok(!/SECRET|example\.test|user:/.test(r.rows[0].resetNote),'R8 timezone diagnostic must not echo input');
+ r=parseUsageText('Current session\n 12% used\nResets someday soon\n',NOW);assert.equal(r.rows[0].reset,null);assert.match(r.rows[0].resetNote,/not understood/);assert.ok(!r.rows[0].resetNote.includes('someday'),'R8 unparseable reset diagnostic must not echo input');
  // 4. Garbage / empty / oversized text: clear error, no rows.
  for(const g of ['','   ','hello world','Battery 50% used','\u0000\u0001{}[]','x'.repeat(20001)]){const q=parseUsageText(g,NOW);assert.equal(q.ok,false,JSON.stringify(g).slice(0,20));assert.ok(q.error);}
  assert.equal(parseUsageText('Current session\n 120% used',NOW).ok,false,'out-of-range percent rejected');
@@ -209,7 +210,7 @@ for(const phrase of ['function rankedQuotas(', 'function compactQuotaCard(', 'da
  const h5=fs5.readFileSync('index.html','utf8');
  const pb=h5.match(/function parseBD\(s\)\{[^\n]*\n/),b5=h5.match(/\/\*USE-BEFORE-START\*\/([\s\S]*?)\/\*USE-BEFORE-END\*\//);
  as.ok(pb&&b5,'use-before block missing');
- const U=new Function(pb[0]+b5[1]+';return {ubPace,ubQuotaState,ubCreditInfo,ubBoardRows,ubValidResets,ubValidCredits,ubMergeResets,ubResetKind,ubResetValue,ubPct,ubUsed,parseBD,ubPoolRows:typeof ubPoolRows==="function"?ubPoolRows:null};')();
+ const U=new Function(pb[0]+b5[1]+';return {ubPace,ubQuotaState,ubCreditInfo,ubBoardRows,ubValidResets,ubValidCredits,ubMergeResets,ubResetKind,ubResetValue,ubPct,ubUsed,ubReadingMs,parseBD,ubPoolRows:typeof ubPoolRows==="function"?ubPoolRows:null};')();
  const T=s=>U.parseBD(s).ms,H=3600000,D=24*H,NOW=T('2026-12-12 16:00');
  // R2 pace: weekly window, 3.5 days left => elapsed 0.5; 30% used => projected 60%, 70% over 3.5 days => 20%/day.
  let p=U.ubPace(30,NOW+3.5*D,7*D,NOW);
@@ -517,16 +518,26 @@ for(const phrase of ['function rankedQuotas(', 'function compactQuotaCard(', 'da
  as.ok(html.includes('function guardWriteEntry('),'R7 centralized entry guard');
  as.ok(!html.includes("alert('Paste import failed: '+e.message)")&&!html.includes("alert('Import failed: '+err.message)"),'R8 no raw JSON.parse error echo');
  as.ok(read('ocr-preview/ocr-ui.js').includes('safeOcrMessage')&&!read('ocr-preview/ocr-ui.js').includes('+error.message')&&!read('ocr-preview/ocr-ui.js').includes('=error.message')&&!read('ocr-preview/ocr-ui.js').includes('announceSave(error.message)'),'R8 OCR UI safe error messages');
- as.ok(read('ocr-preview/ocr-bridge.js').includes('safeBridgeError')&&read('ocr-preview/ocr-bridge.js').includes('await commitLocked(next)'),'R8/R3 OCR bridge safe errors and Web Lock commit');
+ as.ok(read('ocr-preview/ocr-bridge.js').includes('safeBridgeError')&&read('ocr-preview/ocr-bridge.js').includes('await commitLocked(next,stillOwned)'),'R8/R3/R1 OCR bridge safe errors, Web Lock commit, and ownership');
+ as.ok(read('ocr-preview/ocr-ui.js').includes('saveToken++')&&read('ocr-preview/ocr-ui.js').includes('stillOwned'),'R1 OCR UI ownership token across save/close/change');
  as.ok(read('ocr-preview/ocr-sw.js').includes("const appUrl=new URL('./',scope).href")&&read('ocr-preview/ocr-sw.js').includes("request.mode==='navigate'&&isAppDocument(reqUrl)")&&read('ocr-preview/ocr-sw.js').includes('(await cache.match(appUrl))'),'R4 OCR SW caches and serves appUrl ./ offline while scoping navigate');
  as.ok(sw.includes('function isAppDocument(url)')&&sw.includes("req.mode==='navigate'&&isAppDocument(url)"),'R4 manual sw.js scopes navigate cache updates to app document');
- as.ok(html.includes("const WRITE_LOCK='ai-quota-control-center-v1-write'")&&html.includes('navigator.locks.request(WRITE_LOCK')&&html.includes('const expectedSnapshot=JSON.stringify(data)')&&html.includes("if(stillOwned&&!stillOwned())return 'cancelled'"),'R1/R3 Web Locks cross-tab + same-tab snapshot + ownership checks');
- as.ok(html.includes('function validRenewDayStrict(')&&html.includes('function validRenewDay(')&&html.includes('function validRevision(')&&html.includes('function optStr('),'R2/R5 strict editor renewDay, legacy-compatible load/import renewDay, revision, optional strings');
- as.ok(html.includes('curRev>=Number.MAX_SAFE_INTEGER')&&html.includes('if(!validDataset(candidate))throw new Error'),'R2/R5 MAX_SAFE_INTEGER revision guard and final candidate validation');
- as.ok(html.includes("if(res==='lock_failed')")&&html.includes("return 'lock_failed'"),'R8 isolated lock failure handling');
+ as.ok(html.includes('const hasWebLocks=')&&html.includes("const WRITE_LOCK='ai-quota-control-center-v1-write'")&&html.includes('navigator.locks.request(WRITE_LOCK')&&html.includes('const expectedSnapshot=JSON.stringify(data)')&&html.includes("if(stillOwned&&!stillOwned())return 'cancelled'"),'R1/R3 fail-closed Web Locks + same-tab snapshot + ownership checks');
+ as.ok(html.includes('function validRenewDayStrict(')&&html.includes('function validRenewDay(')&&html.includes('function validRevision(')&&html.includes('function optStr(')&&html.includes('function validCycleHours(')&&html.includes('function validUsageReading('),'R2/R5 strict editor renewDay, legacy-compatible load/import renewDay, revision, cycleHours, provenance, optional strings');
+ as.ok(html.includes('curRev>=Number.MAX_SAFE_INTEGER?1:curRev+1')&&html.includes('if(!validDataset(candidate))throw new Error'),'R2/R5 safe revision wrap and final candidate validation');
+ as.ok(html.includes("res==='lock_unavailable'||res==='lock_failed'")&&html.includes("return 'lock_unavailable'"),'R8 isolated lock failure/unavailable handling');
  as.ok(html.includes("$('#filePicker').addEventListener('cancel'")&&html.includes("if(owned())input.value=''"),'R1/R7 filePicker cancel & owner-only clear');
- as.ok(html.includes("if(!root.querySelector('button[data-tab]'))")&&html.includes("const t=$('#appview [data-quota-list]')"),'I5 nav and Quotas view toggle preserve focus');
- as.ok(html.includes('const stale=Number.isFinite(remaining)&&quotaLastSaved(q,now,day);'),'R6 Next weekly reset and weekly priority mark stale readings Last saved');
+ as.ok(html.includes("if(!root.querySelector('button[data-tab]'))")&&html.includes("const t=$('#appview [data-quota-list]')")&&html.includes("else if(b.dataset.tab){changeTab(b.dataset.tab);focusSectionHeading($('#appview'));}"),'I5 nav, Quotas toggle, and content tab shortcuts preserve focus');
+ as.ok(html.includes('const stale=Number.isFinite(remaining)&&quotaLastSaved(q,now,day);')&&html.includes('function ubReadingMs(q)')&&html.includes('renderQuotaList(true)'),'R6 unified provenance/freshness across board, weekly tiles, startCheck, and detailed list tick');
+ as.ok(html.includes('if(editor)editor.cancelled=true;')&&html.includes('const seq=++usageSeq,owned='),'R1 immediate closeSheet and usageDraft cancel ownership');
+ as.ok(!html.includes('timezone "')&&!html.includes('not understood: "'),'R8 no raw timezone/reset interpolation');
+ // D06/D07 unit tests: provenance source filtering & cycleHours bounds.
+ as.equal(U.ubReadingMs({usageReading:{recordedAt:iso,source:'bogus'}}),null,'D06 ubReadingMs rejects unknown source');
+ as.ok(Number.isFinite(U.ubReadingMs({usageReading:{recordedAt:iso,source:'manual'}})),'D06 ubReadingMs accepts manual source');
+ as.ok(Number.isFinite(U.ubReadingMs({usageReading:{recordedAt:iso}})),'D06 ubReadingMs keeps compatibility with undated-source fixtures');
+ as.equal(U.ubResetValue([{window:'weekly',used:'95',nextReset:'2026-12-17 16:00',usageReading:{recordedAt:iso,source:'unknown'}}],NOW).blocked,false,'D06 bogus provenance source cannot prove blocked');
+ as.equal(U.ubBoardRows({subs:[{id:'s1',provider:'Claude',plan:'P',emails:'',status:'keep'}],quotas:[{id:'q1',subId:'s1',model:'M',window:'custom',cycleHours:'99999999999999',used:'10',nextReset:'2026-12-17 16:00',usageReading:{recordedAt:iso,source:'manual'}}],milestones:[]},NOW)[0].pace,null,'D07 out-of-range huge cycleHours produces no pace');
+ as.equal(U.ubBoardRows({subs:[{id:'s1',provider:'Claude',plan:'P',emails:'',status:'keep'}],quotas:[{id:'q1',subId:'s1',model:'M',window:'custom',cycleHours:'0.001',used:'10',nextReset:'2026-12-17 16:00',usageReading:{recordedAt:iso,source:'manual'}}],milestones:[]},NOW)[0].pace,null,'D07 out-of-range tiny cycleHours produces no pace');
  as.ok(!html.includes('min-height:42px'),'M6 base .btn minimum height >= 44px');
  as.ok(html.includes('Quotas, row ')&&!html.includes('String(badCycle.model)'),'R8 badCycle alert reports row index without raw model echo');
  as.ok(html.indexOf('</main>')<html.indexOf('<footer class="footnote"'),'M7 footer outside main landmark');
