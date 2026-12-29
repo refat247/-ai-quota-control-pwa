@@ -1,6 +1,6 @@
 # AI Quota Control PWA
 
-**Version:** 3.6.2 · **Status:** Live on Firebase Hosting (main). 3.4.0 added the Use-before board; 3.4.1 adds a visible version chip, a one-time update notice and the 13 Dec 2026 Home clarity fixes; 3.4.2 stops ended-access plans and reset-passed readings from looking current; 3.5.0 adds "Use first now" at the top of Home; 3.6.0 makes every tab read headline first (plan + big % left, one meaning-coloured chip, time left, muted detail); 3.6.1 makes one pool wear the same chip on every surface; 3.6.2 clarifies plan/quota deletion UX, adds a linked-quotas shortcut in Plan details, keeps the provider sheet open after quota deletion, and enforces the shared GitHub Pages guard on dialog deletes. Shared GitHub Pages import/edit HOLD.
+**Version:** 3.6.3 · **Status:** Hardening candidate on branch (latest merged main: 3.6.2). 3.4.0 added the Use-before board; 3.4.1 adds a visible version chip, a one-time update notice and the 13 Dec 2026 Home clarity fixes; 3.4.2 stops ended-access plans and reset-passed readings from looking current; 3.5.0 adds "Use first now" at the top of Home; 3.6.0 makes every tab read headline first (plan + big % left, one meaning-coloured chip, time left, muted detail); 3.6.1 makes one pool wear the same chip on every surface; 3.6.2 clarifies plan/quota deletion UX, adds a linked-quotas shortcut in Plan details, keeps the provider sheet open after quota deletion, and enforces the shared GitHub Pages guard on dialog deletes; 3.6.3 hardens import/usage type validation, pre-confirm entry guards, safe error messages, base CSP, 44px touch targets, `contentinfo` landmark placement, focus ring contrast, and OCR SW offline navigation. Shared GitHub Pages import/edit HOLD.
 
 A mobile-first manual AI quota tracker. Not a provider API, automatic quota update, paid subscription sync, or alert service.
 
@@ -30,7 +30,7 @@ The application shell contains no private subscription JSON, owner emails, usage
 
 ## Firebase Hosting (Spark): existing dedicated deployment and recovery guidance
 
-Firebase **Hosting** (not **App Hosting**) currently serves the verified v3.2.0 app at `https://ai-quota-e7258.web.app/` (project `ai-quota-e7258`). Browser quota data remains local to that exact origin; Firebase Hosting does not hold the private dataset. The following manual steps are a recovery/reference procedure, not a request to recreate an already-deployed site. Do **not** confuse `*.firebaseapp.com` default auth domain with server-side secure private storage: data remains in browser `localStorage` on the hostname you actually open.
+Firebase **Hosting** (not **App Hosting**) serves the dedicated app at `https://ai-quota-e7258.web.app/` (project `ai-quota-e7258`; deployed only after owner Production approval). Browser quota data remains local to that exact origin; Firebase Hosting does not hold the private dataset. The following manual steps are a recovery/reference procedure, not a request to recreate an already-deployed site. Do **not** confuse `*.firebaseapp.com` default auth domain with server-side secure private storage: data remains in browser `localStorage` on the hostname you actually open.
 
 **Owner steps after release approval, before real data:**
 

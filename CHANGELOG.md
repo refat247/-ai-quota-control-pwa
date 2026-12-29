@@ -2,6 +2,16 @@
 
 Quota Control history from the original offline HTML through PR #34 and Option 1 PWA Polish. Pull request numbers distinguish updates that shared the same app version. Merged work and offline milestones are listed without inferring separate Firebase deployments.
 
+## [3.6.3] · M1–M8 & R1–R8 hardening (29 Dec 2026)
+
+Bounded safety, security, validation, and accessibility bug-fix pack (no storage key or data format change):
+- **R2/R6 (D-01):** `validDataset()`, `quotaUsed()`, and `ubUsed()` now reject non-string/non-number `used` values (such as `false`, `true`, `[]`, `[50]`) instead of coercing them to `0%`/`1%`/`50%`, reject array `meta` and non-string milestone titles, and enforce non-empty plan names and valid `renewDay` (1–31 or blank) on import.
+- **R7/R3 (D-02):** Centralized `guardWriteEntry()` runs before file/paste parsing, `confirm()`, or state mutation on `doAction('reset')`, `data-copy` (Duplicate), `pasteImport`, `#filePicker`, and `importDataset()`, blocking `recoveryRequired`, `sharedGitHubOrigin`, and stale tabs (`!storeIsCurrent()`) upfront without premature prompts or false `STORAGE WARNING` flips.
+- **R8 (D-03):** Paste/file JSON import errors and OCR failures now return fixed approved messages instead of echoing raw `JSON.parse` / third-party exception snippets.
+- **M3 (D-04):** Added a strict offline `<meta http-equiv="Content-Security-Policy">` to base `index.html` (swapped cleanly for the OCR CSP by `scripts/build-ocr-preview.cjs`) and matching `Content-Security-Policy` response headers (`object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'`) to `firebase.json` and `firebase.ocr-live.json`.
+- **M6/M7 (D-05, D-06, D-07):** Raised `#versionChip`, mobile `.btn.sm`, and `.card.help details>summary` (including Backup release history) to `>= 44px` hit targets; moved `<footer>` outside `<main>` to expose the `contentinfo` landmark; strengthened `:focus-visible` outline contrast from `#8b9afa` to `#064552`; added `word-spacing: 0.10em` for comfortable Bangla legibility.
+- **M4/M8 (D-08):** Added offline `request.mode === 'navigate'` fallback to `./index.html` in `ocr-preview/ocr-sw.js` and updated `docs/LIFECYCLE.md` and `README.md` to v3.6.3 / Feature Freeze.
+
 ## [3.6.2] · Clearer plan deletion (26 Dec 2026)
 
 Small UX and guard bug-fix pack from the 26 Dec 2026 independent audit:

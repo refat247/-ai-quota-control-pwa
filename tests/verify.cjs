@@ -2,7 +2,7 @@
 const fs=require('node:fs'),assert=require('node:assert/strict'),cp=require('node:child_process'),path=require('node:path');
 const root=path.resolve(__dirname,'..'),read=f=>fs.readFileSync(path.join(root,f),'utf8');
 const version=require('../package.json').version,html=read('index.html'),sw=read('sw.js'),m=JSON.parse(read('manifest.webmanifest'));
-assert.equal(version,'3.6.2');
+assert.equal(version,'3.6.3');
 // Release rule (3.4.1): every place a user or an installed app reads the version names the same one, and the
 // first What's new entry is for it, so a release can no longer ship under the previous number.
 {
@@ -510,6 +510,20 @@ for(const phrase of ['function rankedQuotas(', 'function compactQuotaCard(', 'da
  as.ok(!/\(k in (entry|promo|w)\)/.test(html),'S4 no prototype-sensitive key check in the editor merges');
  as.ok(!html.includes('promo.recordedAt=new Date().toISOString();'),'M9 Duet save no longer re-stamps unconditionally');
  as.ok(!/fetch\(|XMLHttpRequest|sendBeacon|WebSocket|localStorage|document\./.test(b5[1]),'use-before block stays pure');
+ // 3.6.3 M1–M8 & R1–R8 hardening checks (D-01–D-08).
+ as.ok(Number.isNaN(U.ubUsed(false))&&Number.isNaN(U.ubUsed(true))&&Number.isNaN(U.ubUsed([]))&&Number.isNaN(U.ubUsed([50])),'R2/R6 ubUsed rejects booleans and arrays');
+ as.strictEqual(U.ubUsed(0),0);as.strictEqual(U.ubUsed('0'),0);as.ok(Number.isNaN(U.ubUsed('   ')));
+ as.ok(html.includes('http-equiv="Content-Security-Policy"'),'M3 base index.html has CSP meta');
+ as.ok(html.includes('function guardWriteEntry('),'R7 centralized entry guard');
+ as.ok(!html.includes("alert('Paste import failed: '+e.message)")&&!html.includes("alert('Import failed: '+err.message)"),'R8 no raw JSON.parse error echo');
+ as.ok(read('ocr-preview/ocr-ui.js').includes('safeOcrMessage')&&!read('ocr-preview/ocr-ui.js').includes("+error.message"),'R8 OCR UI safe error messages');
+ as.ok(read('ocr-preview/ocr-sw.js').includes("request.mode==='navigate'"),'R4 OCR SW offline navigate fallback');
+ as.ok(html.indexOf('</main>')<html.indexOf('<footer class="footnote"'),'M7 footer outside main landmark');
+ as.ok(!html.includes('#8b9afa'),'M7 no low-contrast focus ring');
+ as.ok(html.includes('word-spacing:.10em'),'M6 Bangla word-spacing >= 0.10em');
+ const fbLive=JSON.parse(read('firebase.ocr-live.json'));
+ as.deepEqual(fbLive,{hosting:{...fb.hosting,public:'dist-ocr'}},'M3/M8 firebase.ocr-live.json matches firebase.json');
+ as.ok(fb.hosting.headers.some(r=>r.source==='**'&&r.headers.some(h=>h.key==='Content-Security-Policy'&&h.value.includes("frame-ancestors 'none'"))),'M3 Firebase CSP header');
  console.log('PASS: use-before board order (22 pools, 6 resets, 3 credit pools + Duet), pace math, states, reset/credit validation, paste merge — synthetic only');
 }
 require('./use_before_oracle.cjs');

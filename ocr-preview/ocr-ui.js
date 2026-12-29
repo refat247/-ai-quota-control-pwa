@@ -170,12 +170,13 @@ function announceSave(message){
  status.focus({preventScroll:true});
 }
 
+const safeOcrError=message=>{const err=Error(message);err.safeOcrMessage=message;return err;};
 function loadEngine(){
  if(window.Tesseract)return Promise.resolve();
  if(!barcode)barcode=new Promise((resolve,reject)=>{
   const asset=document.createElement('script');
   asset.src=new URL('tesseract.min.js',BASE).href;
-  asset.onload=resolve;asset.onerror=()=>reject(Error('OCR assets are unavailable.'));
+  asset.onload=resolve;asset.onerror=()=>reject(safeOcrError('OCR assets are unavailable.'));
   document.head.append(asset);
  }).catch(error=>{barcode=null;throw error;});
  return barcode;
@@ -184,7 +185,7 @@ function loadEngine(){
 function timeLimit(task,ms){
  let timer;
  return Promise.race([task,new Promise((_,reject)=>{
-  timer=setTimeout(()=>reject(Error('The OCR pass did not finish in time.')),ms);
+  timer=setTimeout(()=>reject(safeOcrError('The OCR pass did not finish in time.')),ms);
  })]).finally(()=>clearTimeout(timer));
 }
 
@@ -198,11 +199,11 @@ async function scan(file){
  let bitmap,worker,canvas;
  try{
   if(!file||!['image/png','image/jpeg','image/webp'].includes(file.type)||file.size>15*1024*1024)
-   throw Error('Choose PNG, JPEG or WebP up to 15 MB.');
+   throw safeOcrError('Choose PNG, JPEG or WebP up to 15 MB.');
   $('ocr-status').textContent='Opening screenshot…';
   bitmap=await createImageBitmap(file);
   if(current!==generation)return;
-  if(bitmap.width*bitmap.height>25_000_000)throw Error('Screenshot is too large to scan safely.');
+  if(bitmap.width*bitmap.height>25_000_000)throw safeOcrError('Screenshot is too large to scan safely.');
   preview=URL.createObjectURL(file); $('ocr-image').src=preview; $('ocr-image').hidden=false;
   $('ocr-status').textContent='Loading local OCR…';
   await timeLimit(loadEngine(),12000);
@@ -233,7 +234,8 @@ async function scan(file){
   $('ocr-status').textContent='Read complete. Confirm the account and fields. Blank fields need verification.';
  }catch(error){
   if(current!==generation)return;
-  $('ocr-status').textContent='OCR could not complete. '+error.message;
+  const safeMsg=error&&typeof error.safeOcrMessage==='string'?error.safeOcrMessage:'Try another screenshot or enter values manually.';
+  $('ocr-status').textContent='OCR could not complete. '+safeMsg;
   if(preview)renderSuggestions({rows:[],grants:[],cancellation:null},'');
  }finally{
   if(canvas)canvas.width=canvas.height=1;

@@ -13,8 +13,14 @@ self.addEventListener('activate',event=>{
   keys.filter(key=>key!==CACHE&&(key.startsWith(CACHE_PREFIX)||key.startsWith(LEGACY_PREFIX))).map(key=>caches.delete(key))
  )).then(()=>self.clients.claim()));
 });
+const indexUrl=new URL('./index.html',scope).href;
 self.addEventListener('fetch',event=>{
  const request=event.request;
- if(request.method!=='GET'||!urls.has(request.url))return;
+ if(request.method!=='GET')return;
+ if(request.mode==='navigate'&&new URL(request.url).origin===self.location.origin){
+  event.respondWith(caches.open(CACHE).then(async cache=>(await cache.match(request.url))||(await cache.match(indexUrl))||fetch(request)));
+  return;
+ }
+ if(!urls.has(request.url))return;
  event.respondWith(caches.open(CACHE).then(async cache=>(await cache.match(request.url))||fetch(request)));
 });

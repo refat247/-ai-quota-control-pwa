@@ -1883,6 +1883,155 @@ def run_plan_delete_ux(browser, origin, width, height):
     print(f'PASS plan-delete-ux {width}x{height}: count+shortcut, singular/plural alert, sheet stays open on quota delete, I5 focus')
 
 
+def run_v363_hardening(browser, origin, width, height):
+    """3.6.3: M1-M8 + R1-R8 regression checks (D-01 through D-08)."""
+    context = browser.new_context(viewport={'width': width, 'height': height})
+    page = context.new_page()
+    dialogs, errors = [], []
+    page.on('dialog', lambda d: (dialogs.append((d.type, d.message)), d.accept()))
+    page.on('pageerror', lambda err: errors.append(str(err)))
+    page.clock.install(time=NOW)
+    page.goto(origin, wait_until='networkidle')
+    seed = {
+        'meta': {'snapshot': 'synthetic-3.6.3', 'timezone': 'Asia/Dhaka', 'version': '3.6.3', 'updated': ''},
+        'subs': [
+            dict(id='h1', provider='Claude', plan='Claude Pro', emails='Test Account H', status='keep',
+                 renewDay='15', cancelDate='', endDate='', credit='', memo=''),
+        ],
+        'quotas': [
+            dict(id='hq1', subId='h1', model='Weekly limit', scope='synthetic', window='weekly', used='25',
+                 nextReset='2026-12-16 09:00', behavior='manual', cycleHours='', project=False, verified=True,
+                 note='', usageReading=dict(source='manual', recordedAt=RECENT)),
+        ],
+        'milestones': [
+            dict(id='hm1', title='Synthetic target', date='2026-12-15 10:00', kind='quota-target', note=''),
+        ],
+    }
+    paste_import(page, seed)
+    baseline = storage(page)
+
+    # D-01 (R2/R6): non-string/non-number used, array meta, blank plan, invalid renewDay, numeric milestone title must reject.
+    for mutate in [
+        lambda c: c['quotas'][0].__setitem__('used', False),
+        lambda c: c['quotas'][0].__setitem__('used', True),
+        lambda c: c['quotas'][0].__setitem__('used', []),
+        lambda c: c['quotas'][0].__setitem__('used', [50]),
+        lambda c: c.__setitem__('meta', []),
+        lambda c: c['subs'][0].__setitem__('plan', '   '),
+        lambda c: c['subs'][0].__setitem__('renewDay', 'abc'),
+        lambda c: c['milestones'][0].__setitem__('title', 12345),
+    ]:
+        cand = json.loads(json.dumps(seed))
+        mutate(cand)
+        dialogs.clear()
+        page.locator('[data-tab="backup"]').first.click()
+        page.locator('#pasteJSON').fill(json.dumps(cand))
+        page.locator('button[data-action="pasteImport"]').click()
+        assert storage(page) == baseline, f'invalid import mutated storage: {cand}'
+        assert not any(t == 'confirm' for t, _ in dialogs), f'confirm fired on invalid import: {dialogs}'
+
+    # D-03 (R8): malformed secret/userinfo URL must not echo into alert() via paste or file import.
+    secret = 'https://alice:SYNTH_SECRET_9876@example.test/api?token=LEAK_CHECK_42'
+    dialogs.clear()
+    page.locator('#pasteJSON').fill(secret)
+    page.locator('button[data-action="pasteImport"]').click()
+    assert len(dialogs) == 1 and dialogs[0][0] == 'alert', dialogs
+    for marker in ('alice', 'SYNTH_SECRET', 'LEAK_CHECK', 'https://'):
+        assert marker not in dialogs[0][1], f'secret leaked in paste alert: {dialogs[0][1]}'
+    dialogs.clear()
+    page.locator('#filePicker').set_input_files(
+        files={'name': 'bad.json', 'mimeType': 'application/json', 'buffer': secret.encode()}
+    )
+    page.wait_for_timeout(150)
+    assert len(dialogs) == 1 and dialogs[0][0] == 'alert', dialogs
+    for marker in ('alice', 'SYNTH_SECRET', 'LEAK_CHECK', 'https://'):
+        assert marker not in dialogs[0][1], f'secret leaked in file alert: {dialogs[0][1]}'
+
+    # D-02 (R3/R7): stale tab Reset and Paste Import must refuse BEFORE confirm() and preserve Tab B bytes.
+    tab_b = json.loads(baseline)
+    tab_b['meta']['revision'] = int(tab_b['meta'].get('revision', 0)) + 1
+    tab_b['quotas'][0]['used'] = '66'
+    tab_b_raw = json.dumps(tab_b)
+    page.evaluate('(raw) => localStorage.setItem("ai-quota-control-center-v1", raw)', tab_b_raw)
+    dialogs.clear()
+    page.locator('button[data-action="reset"]').click()
+    assert dialogs == [('alert', 'Saved data changed in another tab. Reopen the app before updating.')], dialogs
+    assert storage(page) == tab_b_raw
+    dialogs.clear()
+    page.locator('#pasteJSON').fill(json.dumps(seed))
+    page.locator('button[data-action="pasteImport"]').click()
+    assert dialogs == [('alert', 'Saved data changed in another tab. Reopen the app before updating.')], dialogs
+    assert storage(page) == tab_b_raw
+
+    # D-04 (M3), D-05 (M6), D-06 (M7), D-07 (M6): CSP meta, 44px hit targets, footer outside main, word-spacing.
+    page.reload(wait_until='networkidle')
+    csp = page.evaluate('() => document.querySelector(\'meta[http-equiv="Content-Security-Policy"]\')?.content || ""')
+    assert "default-src 'self'" in csp and "object-src 'none'" in csp, csp
+    assert page.evaluate('() => { const f=document.querySelector("footer"), m=document.querySelector("main"); return Boolean(f && m && !m.contains(f) && getComputedStyle(f).display !== "none"); }')
+    ws = page.evaluate('() => parseFloat(getComputedStyle(document.body).wordSpacing) || 0')
+    assert ws >= 1.2, f'word-spacing too small: {ws}'
+    chip_box = page.locator('#versionChip').bounding_box()
+    assert chip_box and chip_box['height'] >= 43.5 and chip_box['width'] >= 43.5, chip_box
+    page.locator('[data-tab="backup"]').first.click()
+    sum_box = page.locator('#appview details summary').first.bounding_box()
+    assert sum_box and sum_box['height'] >= 43.5, sum_box
+    page.locator('[data-tab="deadlines"]').first.click()
+    page.locator('[data-public-resets-box] summary').click()
+    ref_box = page.locator('button[data-public-resets]').bounding_box()
+    assert ref_box and ref_box['height'] >= 43.5, ref_box
+    fits(page)
+    context.close()
+
+    # D-02 (R7): recoveryRequired blocks #filePicker BEFORE confirm() and preserves corrupt raw bytes.
+    ctx2 = browser.new_context(viewport={'width': width, 'height': height})
+    p2 = ctx2.new_page()
+    d2, e2 = [], []
+    p2.on('dialog', lambda d: (d2.append((d.type, d.message)), d.accept()))
+    p2.on('pageerror', lambda err: e2.append(str(err)))
+    p2.goto(origin, wait_until='networkidle')
+    p2.evaluate('() => localStorage.setItem("ai-quota-control-center-v1", "{CORRUPT_RAW")')
+    p2.reload(wait_until='networkidle')
+    p2.locator('#filePicker').set_input_files(
+        files={'name': 'seed.json', 'mimeType': 'application/json', 'buffer': json.dumps(seed).encode()}
+    )
+    p2.wait_for_timeout(150)
+    assert not any(t == 'confirm' for t, _ in d2), d2
+    assert storage(p2) == '{CORRUPT_RAW'
+    ctx2.close()
+
+    # D-02 (R7): sharedGitHubOrigin blocks Reset and Duplicate BEFORE confirm() or STORAGE WARNING.
+    ctx3 = browser.new_context(viewport={'width': width, 'height': height})
+    p3 = ctx3.new_page()
+    d3, e3 = [], []
+    p3.on('dialog', lambda d: (d3.append((d.type, d.message)), d.accept()))
+    p3.on('pageerror', lambda err: e3.append(str(err)))
+    dist_html = (ROOT / 'dist' / 'index.html').read_bytes()
+    def gh_route(route):
+        if route.request.url.endswith('/test/'):
+            route.fulfill(status=200, content_type='text/html; charset=utf-8', body=dist_html)
+        else:
+            route.abort()
+    p3.route('https://refat247.github.io/**', gh_route)
+    p3.goto('https://refat247.github.io/test/', wait_until='domcontentloaded')
+    p3.evaluate('(raw) => localStorage.setItem("ai-quota-control-center-v1", raw)', json.dumps(seed))
+    p3.reload(wait_until='domcontentloaded')
+    p3.locator('[data-tab="backup"]').first.click()
+    d3.clear()
+    p3.locator('button[data-action="reset"]').click()
+    assert d3 == [('alert', 'Editing is disabled on this shared GitHub Pages host. Use the dedicated Firebase web.app site.')], d3
+    assert 'STORAGE WARNING' not in p3.locator('#footerVersion').inner_text()
+    p3.locator('[data-tab="quotas"]').first.click()
+    p3.locator('button[data-quota-list="list"]').click()
+    p3.locator('details.mini-details summary').first.click()
+    d3.clear()
+    p3.locator('button[data-copy]').first.click()
+    assert d3 == [('alert', 'Editing is disabled on this shared GitHub Pages host. Use the dedicated Firebase web.app site.')], d3
+    assert 'STORAGE WARNING' not in p3.locator('#footerVersion').inner_text()
+    ctx3.close()
+    assert not errors and not e2 and not e3, (errors, e2, e3)
+    print(f'PASS v363-hardening {width}x{height}: R2/R3/R6/R7/R8 guards, safe errors, CSP, 44px targets, footer landmark, word-spacing')
+
+
 def main():
     evidence = Path(sys.argv[1] if len(sys.argv) > 1 else 'use-before-evidence').resolve()
     assert ROOT not in evidence.parents and evidence != ROOT, 'keep screenshots outside the repository'
@@ -1910,6 +2059,7 @@ def main():
             run_rubric_edge(browser, origin, width, height)
             run_hierarchy(browser, origin, width, height)
             run_plan_delete_ux(browser, origin, width, height)
+            run_v363_hardening(browser, origin, width, height)
         browser.close()
 
 
