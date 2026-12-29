@@ -1097,10 +1097,16 @@ function ubBoardRows(data,now){
  });
 }
 /*USE-BEFORE-END*/
+function optStr(v){return v===undefined||v===null||typeof v==='string';}
+function validRenewDayStrict(v){
+ if(v===undefined||v===null||v==='')return true;
+ if(typeof v==='string'){const t=v.trim();if(!t)return true;return /^\d{1,2}$/.test(t)&&Number(t)>=1&&Number(t)<=31;}
+ return false;
+}
 function validRenewDay(v){
  if(v===undefined||v===null||v==='')return true;
  if(typeof v==='number')return Number.isInteger(v)&&v>=1&&v<=31;
- if(typeof v==='string'){const t=v.trim();if(!t)return true;return /^\d{1,2}$/.test(t)&&Number(t)>=1&&Number(t)<=31;}
+ if(typeof v==='string'){const t=v.trim();if(!t)return true;const n=Number(t);return Number.isInteger(n)&&n>=1&&n<=31;}
  return false;
 }
 function validRevision(v){
@@ -1109,12 +1115,12 @@ function validRevision(v){
 function validDataset(x){
  if(!x||typeof x!=='object'||Array.isArray(x)||!x.meta||typeof x.meta!=='object'||Array.isArray(x.meta)||!validRevision(x.meta.revision))return false;
  if(!Array.isArray(x.quotas)||!Array.isArray(x.subs)||!Array.isArray(x.milestones))return false;
- if(!x.subs.every(s=>s&&typeof s.id==='string'&&s.id.length>0&&typeof s.plan==='string'&&s.plan.trim().length>0&&typeof s.provider==='string'&&validRenewDay(s.renewDay)&&validDuet(s)&&ubValidResets(s.fullResets)&&ubValidCredits(s.creditPools)))return false;
- if(!x.milestones.every(m=>m&&typeof m.id==='string'&&m.id.length>0&&(m.title===undefined||typeof m.title==='string')))return false;
+ if(!x.subs.every(s=>s&&typeof s.id==='string'&&s.id.length>0&&typeof s.plan==='string'&&s.plan.trim().length>0&&typeof s.provider==='string'&&[s.emails,s.credit,s.memo,s.status,s.cancelDate,s.endDate].every(optStr)&&validRenewDay(s.renewDay)&&validDuet(s)&&ubValidResets(s.fullResets)&&ubValidCredits(s.creditPools)))return false;
+ if(!x.milestones.every(m=>m&&typeof m.id==='string'&&m.id.length>0&&[m.title,m.date,m.kind,m.note].every(optStr)))return false;
  const ids=[...x.subs.map(s=>s.id),...x.quotas.map(q=>q?.id),...x.milestones.map(m=>m.id)];
  if(new Set(ids).size!==ids.length)return false;
  const subs=new Map(x.subs.map(s=>[s.id,s]));
- return x.quotas.every(q=>q&&typeof q.id==='string'&&q.id.length>0&&typeof q.subId==='string'&&subs.has(q.subId)&&typeof q.model==='string'&&q.model.trim()&&['5h','weekly','custom'].includes(q.window)&& (q.used===''||q.used===null||typeof q.used==='string'&&q.used.trim()===''||(typeof q.used==='number'||typeof q.used==='string')&&Number.isFinite(Number(q.used))&&Number(q.used)>=0&&Number(q.used)<=100)&& !(isGrokProvider(subs.get(q.subId).provider)&&q.window==='5h'));
+ return x.quotas.every(q=>q&&typeof q.id==='string'&&q.id.length>0&&typeof q.subId==='string'&&subs.has(q.subId)&&typeof q.model==='string'&&q.model.trim()&&[q.scope,q.note,q.behavior,q.nextReset].every(optStr)&&['5h','weekly','custom'].includes(q.window)&& (q.used===''||q.used===null||typeof q.used==='string'&&q.used.trim()===''||(typeof q.used==='number'||typeof q.used==='string')&&Number.isFinite(Number(q.used))&&Number(q.used)>=0&&Number(q.used)<=100)&& !(isGrokProvider(subs.get(q.subId).provider)&&q.window==='5h'));
 }
 const statusNames={keep:'Keep','conditional-keep':'Keep while possible','cancel-planned':'Cancel planned',trial:'Trial',cancelled:'Cancelled',unknown:'Unknown'};
 const tabs=[['overview','Home','home'],['quotas','Quotas','sliders'],['subscriptions','Plans','wallet'],['deadlines','Dates','calendar'],['backup','Backup','download']];
@@ -1350,9 +1356,11 @@ function save(){
   candidate.meta.version=VERSION;
   candidate.meta.changedAtISO=new Date().toISOString();
   const curRev=Number.isSafeInteger(candidate.meta.revision)&&candidate.meta.revision>=0?candidate.meta.revision:0;
+  if(curRev>=Number.MAX_SAFE_INTEGER){storageFailed=true;lastSaved=false;render();return false;}
   candidate.meta.revision=curRev+1;
   try {
     if(!stableStorage)throw new Error('Persistent storage unavailable');
+    if(!validDataset(candidate))throw new Error('Final dataset invalid');
     const raw=JSON.stringify(candidate);
     localStorage.setItem(STORE,raw);
     if(localStorage.getItem(STORE)!==raw)throw new Error('Save verification failed');
@@ -1376,7 +1384,8 @@ function guardWriteEntry(kind='edit'){
   if(stableStorage&&!storeIsCurrent()){alert(STALE_TAB_MESSAGE);return false;}
   return true;
 }
-function commitCore(next){
+function commitCore(next,expectedSnapshot=null){
+  if(expectedSnapshot!==null&&JSON.stringify(data)!==expectedSnapshot)return 'stale';
   if(stableStorage&&!storeIsCurrent())return 'stale';
   if(recoveryRequired||!validDataset(next))return 'invalid';
   const prior=data;
@@ -1398,19 +1407,33 @@ function commit(next){
 }
 const WRITE_LOCK='ai-quota-control-center-v1-write';
 let localWriteQueue=Promise.resolve();
-function runSerializedWrite(fn){
-  if(typeof navigator!=='undefined'&&navigator.locks&&typeof navigator.locks.request==='function'){
-    return navigator.locks.request(WRITE_LOCK,()=>fn());
+async function runSerializedWrite(fn){
+  try{
+    if(typeof navigator!=='undefined'&&navigator.locks&&typeof navigator.locks.request==='function'){
+      return await navigator.locks.request(WRITE_LOCK,()=>fn());
+    }
+    const queued=localWriteQueue.then(()=>fn(),()=>fn());
+    localWriteQueue=queued.then(()=>{},()=>{});
+    return await queued;
+  }catch(_){
+    return 'lock_failed';
   }
-  const queued=localWriteQueue.then(()=>fn(),()=>fn());
-  localWriteQueue=queued.then(()=>{},()=>{});
-  return queued;
 }
-async function commitLocked(next){
-  const res=await runSerializedWrite(()=>commitCore(next));
+async function commitLocked(next,stillOwned=null){
+  const expectedSnapshot=JSON.stringify(data);
+  const res=await runSerializedWrite(()=>{
+    if(stillOwned&&!stillOwned())return 'cancelled';
+    return commitCore(next,expectedSnapshot);
+  });
+  if(res==='cancelled'||(stillOwned&&!stillOwned()))return false;
   if(res==='stale'){alert(STALE_TAB_MESSAGE);return false;}
   if(res==='invalid'){
     alert('Change rejected: it would make your saved quota data inconsistent. Reassign incompatible linked quotas before changing a provider.');
+    return false;
+  }
+  if(res==='lock_failed'){
+    storageFailed=true;lastSaved=false;updateSaveStatus();
+    alert('Could not save right now. Browser storage lock is unavailable; your previous data is unchanged.');
     return false;
   }
   return res==='ok';
@@ -1729,20 +1752,26 @@ function nextWeeklyMarkup(now=Date.now()){
  const {earliestWeekly}=weeklyPriority(now);
  if(!earliestWeekly)return '<div class="weekly-next"><h3>Next weekly reset</h3><p>No upcoming weekly reset time recorded for active access.</p></div>';
  const {q,s,reset,remaining,uncertain}=earliestWeekly;
+ const day=new Date(now+21600000).toISOString().slice(0,10);
+ const stale=Number.isFinite(remaining)&&quotaLastSaved(q,now,day);
  const plan=planDisplayName(s);
  const account=[s.emails===s.plan?'':s.emails,q.model===s.plan?'':q.model].filter(Boolean).join(' · ');
  const when=`${fullFmt.format(new Date(reset.ms))} Dhaka${uncertain?' · access also ends on this date':''}`;
- const warning=Number.isFinite(remaining)?quotaWarning(100-remaining,reset,now):'';
- return `<div class="weekly-next"><h3>Next weekly reset</h3><button type="button" data-open-provider="${escapeHTML(s.id)}"><strong>${escapeHTML(plan)}</strong><span class="priority-left">${Number.isFinite(remaining)?quotaPercent(remaining)+' Left':'Left unknown'}</span>${warning}<small class="priority-deadline">${escapeHTML(when)}</small>${account?`<small class="priority-account">${escapeHTML(account)}</small>`:''}</button></div>`;
+ const warning=stale?'<span class="hx-chip hx-old">Last saved</span>':Number.isFinite(remaining)?quotaWarning(100-remaining,reset,now):'';
+ const leftText=Number.isFinite(remaining)?(stale?'Last saved: ':'')+quotaPercent(remaining)+' Left':'Left unknown';
+ return `<div class="weekly-next"><h3>Next weekly reset</h3><button type="button" data-open-provider="${escapeHTML(s.id)}"><strong>${escapeHTML(plan)}</strong><span class="priority-left${stale?' quota-last-saved':''}">${leftText}</span>${warning}<small class="priority-deadline">${escapeHTML(when)}</small>${account?`<small class="priority-account">${escapeHTML(account)}</small>`:''}</button></div>`;
 }
 function weeklyPriorityMarkup(now=Date.now()){
  const {rows,unchecked,cancelSoon}=weeklyPriority(now);
+ const day=new Date(now+21600000).toISOString().slice(0,10);
  const rowButton=({q,s,remaining,reset},when)=>{
+  const stale=Number.isFinite(remaining)&&quotaLastSaved(q,now,day);
   const windowName={weekly:'Weekly','5h':'5-hour',custom:'Custom'}[q.window]||q.window;
   const plan=planDisplayName(s);
   const account=[s.emails===s.plan?'':s.emails,q.model===s.plan?'':q.model,windowName].filter(Boolean).join(' · ');
-  const warning=quotaWarning(100-remaining,q.window==='weekly'?reset:null,now);
-  return `<button type="button" data-open-provider="${escapeHTML(s.id)}" data-row-key="w:${escapeHTML(q.id)}"><strong>${escapeHTML(plan)}</strong><span class="priority-left">${Number.isFinite(remaining)?quotaPercent(remaining)+' left':'Left unknown'}</span>${warning}<small class="priority-deadline">${escapeHTML(when)}</small><small class="priority-account">${escapeHTML(account)}</small></button>`;
+  const warning=stale?'<span class="hx-chip hx-old">Last saved</span>':quotaWarning(100-remaining,q.window==='weekly'?reset:null,now);
+  const leftText=Number.isFinite(remaining)?(stale?'Last saved: ':'')+quotaPercent(remaining)+' left':'Left unknown';
+  return `<button type="button" data-open-provider="${escapeHTML(s.id)}" data-row-key="w:${escapeHTML(q.id)}"><strong>${escapeHTML(plan)}</strong><span class="priority-left${stale?' quota-last-saved':''}">${leftText}</span>${warning}<small class="priority-deadline">${escapeHTML(when)}</small><small class="priority-account">${escapeHTML(account)}</small></button>`;
  };
  const items=rows.slice(0,3).map(row=>{
   const {expiryFirst,deadline}=row;
@@ -2316,7 +2345,7 @@ function edit(kind,id,quick=false,itemId=null){
  $('#editForm').querySelector('input,select,textarea')?.focus();
 }
 function closeSheet(after=null){if(overlayMode==='editor'){releaseOverlay(()=>{returnToProvider=null;if(typeof after==='function')after()});return;}closeSheetCore();returnToProvider=null;if(typeof after==='function')after()}
-function validateItem(kind,item){if(kind==='quota'){if(!item.model.trim())return 'Model name is required.';if(item.used!==''&&(!Number.isFinite(+item.used)||+item.used<0||+item.used>100))return 'Usage must be 0–100 or blank.';if(item.nextReset&&!parseBD(item.nextReset))return 'Invalid reset date. Use YYYY-MM-DD or YYYY-MM-DD HH:mm.';if(item.behavior==='usage-triggered')item.project=false;const hours=item.cycleHours;if(hours!==''&&(!Number.isFinite(+hours)||+hours<=0))return 'Projection interval must be a positive number.';if(!data.subs.some(s=>s.id===item.subId))return 'Select a valid subscription first.';if(isGrokProvider(subFor(item).provider)&&item.window==='5h')return 'No Grok 5-hour quota is tracked; choose Weekly or Custom.'}if(kind==='sub'){if(!item.endDate)item.endDateVerified=false;if(!item.plan.trim())return 'Plan name is required.';if([item.cancelDate,item.endDate].some(x=>x&&!parseBD(x)))return 'Invalid subscription date.';if(!validRenewDay(item.renewDay))return 'Renewal day must be 1–31.'}if(kind==='milestone'&&item.date&&!parseBD(item.date))return 'Invalid deadline date.';if(kind==='milestone'&&!item.title.trim())return 'Deadline title required.';return ''}
+function validateItem(kind,item){if(kind==='quota'){if(!item.model.trim())return 'Model name is required.';if(item.used!==''&&(!Number.isFinite(+item.used)||+item.used<0||+item.used>100))return 'Usage must be 0–100 or blank.';if(item.nextReset&&!parseBD(item.nextReset))return 'Invalid reset date. Use YYYY-MM-DD or YYYY-MM-DD HH:mm.';if(item.behavior==='usage-triggered')item.project=false;const hours=item.cycleHours;if(hours!==''&&(!Number.isFinite(+hours)||+hours<=0))return 'Projection interval must be a positive number.';if(!data.subs.some(s=>s.id===item.subId))return 'Select a valid subscription first.';if(isGrokProvider(subFor(item).provider)&&item.window==='5h')return 'No Grok 5-hour quota is tracked; choose Weekly or Custom.'}if(kind==='sub'){if(!item.endDate)item.endDateVerified=false;if(!item.plan.trim())return 'Plan name is required.';if([item.cancelDate,item.endDate].some(x=>x&&!parseBD(x)))return 'Invalid subscription date.';if(!validRenewDayStrict(item.renewDay))return 'Renewal day must be 1–31.'}if(kind==='milestone'&&item.date&&!parseBD(item.date))return 'Invalid deadline date.';if(kind==='milestone'&&!item.title.trim())return 'Deadline title required.';return ''}
 function otherPercent(value){
  return value===''?'':String(Number((100-Number(value)).toFixed(10)));
 }
@@ -2412,10 +2441,11 @@ $('#editForm').addEventListener('input',event=>{
 });
 async function submitEditor(event){
   event.preventDefault();if(!editor||recoveryRequired||editor.saving)return;
-  const obj=editor.item,frm=new FormData(event.currentTarget),fields=editor.quick?[['used',null,'number'],['nextReset',null,'date-text'],['verified',null,'checkbox']]:defs[editor.kind];
-  if(!storeIsCurrent()){
+  if(sharedGitHubOrigin){alert('Editing is disabled on this shared GitHub Pages host. Use the dedicated Firebase web.app site.');return;}
+  if(stableStorage&&!storeIsCurrent()){
    const box=$('#sheetError');box.textContent=STALE_TAB_MESSAGE;box.hidden=false;return;
   }
+  const obj=editor.item,frm=new FormData(event.currentTarget),fields=editor.quick?[['used',null,'number'],['nextReset',null,'date-text'],['verified',null,'checkbox']]:defs[editor.kind];
   if(editor.quick||['duet','reset','credit'].includes(editor.kind)){
    const input=editor.quick?event.currentTarget.elements[editor.percentMode||'used']:null;
    if(input&&!input.validity.valid){
@@ -2485,9 +2515,9 @@ async function submitEditor(event){
   const continueQuota=editor.kind==='sub'&&quotaOnboarding;
   const resumeProvider=['quota','reset','credit'].includes(editor.kind)?returnToProvider:null;
   const curEditor=editor;curEditor.saving=true;
-  const savedOk=await commitLocked(next);
+  const savedOk=await commitLocked(next,()=>editor===curEditor);
   curEditor.saving=false;
-  if(!savedOk)return;
+  if(!savedOk||editor!==curEditor)return;
   closeSheet(()=>{if(continueQuota){changeTab('quotas');edit('quota');$('#sheetHint').textContent='Step 2 of 2: Choose the new Plan, enter a model and save the quota.';}else if(resumeProvider&&data.subs.some(s=>s.id===resumeProvider)){visualDialog('provider',resumeProvider);}});
 }
 function exportFile(name,contents,type){
@@ -2517,19 +2547,25 @@ function importDateError(dataset){
  return '';
 }
 function safeInputError(message){const e=new Error(message);e.safeMessage=message;return e;}
-async function importDataset(x){
+async function importDataset(x,stillOwned=null){
+ if(stillOwned&&!stillOwned())return false;
  if(!guardWriteEntry('import'))return false;
  if(Array.isArray(x?.subs)&&x.subs.some(s=>s?.duet!==undefined&&!validDuet(s))){alert('Import stopped. Check the Claude Duet credit amounts, windows and dates.');return false;}
  if(Array.isArray(x?.subs)&&x.subs.some(s=>s&&(!ubValidResets(s.fullResets)||!ubValidCredits(s.creditPools)))){alert('Import stopped. Check the Full reset inventory and credit pool entries.');return false;}
  if(!validDataset(x)){alert('Invalid JSON dataset. Check that all quotas reference subscriptions, there are no duplicate IDs, usage/renewal/metadata fields are valid, and Grok has no 5-hour entries.');return false;}
+ if(typeof x.meta.revision==='number'&&x.meta.revision>=Number.MAX_SAFE_INTEGER){alert('Import stopped. Metadata revision is out of range.');return false;}
  const dateError=importDateError(x);
  if(dateError){alert('Import stopped. '+dateError);return false;}
  // A supplied projection interval must be a positive, finite number of hours, as the editor requires (review 8, V4). Blank stays allowed;
  // only import is checked, so stored data never becomes newly locked on load.
  const badCycleIndex=x.quotas.findIndex(q=>!(q.cycleHours===undefined||q.cycleHours===null||q.cycleHours===''||(typeof q.cycleHours==='number'||typeof q.cycleHours==='string'&&q.cycleHours.trim()!=='')&&Number.isFinite(Number(q.cycleHours))&&Number(q.cycleHours)>0));
  if(badCycleIndex>=0){alert('Import stopped. Quotas, row '+(badCycleIndex+1)+' — projection interval (hours) must be a positive number of hours or blank.');return false;}
+ if(stillOwned&&!stillOwned())return false;
  if(!confirm('Import replaces all currently saved entries. Export your existing JSON backup first if you need it. Proceed?'))return false;
- if(!(await commitLocked(copy(x)))){alert('Import not saved. Your prior browser records remain unchanged.');return false;}
+ if(stillOwned&&!stillOwned())return false;
+ const ok=await commitLocked(copy(x),stillOwned);
+ if(stillOwned&&!stillOwned())return false;
+ if(!ok){alert('Import not saved. Your prior browser records remain unchanged.');return false;}
  alert('Import saved. Reopen the same HTTPS address to verify persistence.');return true;
 }
 async function doAction(which){
@@ -2542,11 +2578,14 @@ async function doAction(which){
    $('#filePicker').click();
  }
  else if(which==='pasteImport'){
+   if(!guardWriteEntry('import'))return;
    const area=$('#pasteJSON');if(!area)return;
    const raw=area.value;
    area.value='';
-   try {if(!guardWriteEntry('import'))return;if(raw.length>5000000)throw safeInputError('File exceeds 5 MB.');const x=JSON.parse(raw);await importDataset(x);}
-   catch(e){alert('Paste import failed: '+(e&&e.safeMessage?e.safeMessage:'input is not valid JSON.'))}
+   let x;
+   try {if(raw.length>5000000)throw safeInputError('File exceeds 5 MB.');x=JSON.parse(raw);}
+   catch(e){alert('Paste import failed: '+(e&&e.safeMessage?e.safeMessage:'input is not valid JSON.'));return;}
+   await importDataset(x);
  }
  else if(which==='reset'){if(!guardWriteEntry('edit'))return;if(confirm('Clear all personal quota data from this browser? Export JSON backup first if you may need it later.')){await commitLocked(copy(original))}}
 }
@@ -2773,8 +2812,8 @@ $('#appview').addEventListener('click',e=>{
   if(b.dataset.ubToggle){ubShowAll=!ubShowAll;const el=$('#useBeforeBoard');if(el){ubLastMarkup=useBeforeMarkup();replaceKeepingFocus(el,ubLastMarkup);}return;}
   if(b.dataset.openProvider){visualDialog('provider',b.dataset.openProvider);focusSheetPool(b);}
    else if(b.dataset.openPlan)visualDialog('plan',b.dataset.openPlan);
-   else if(b.dataset.quotaList){cockpitQuotaMode=b.dataset.quotaList;render()}
-   else if(b.dataset.dateMode){cockpitDateMode=b.dataset.dateMode;render()}
+   else if(b.dataset.quotaList){cockpitQuotaMode=b.dataset.quotaList;render();const t=$('#appview [data-quota-list]');if(t)t.focus();else focusSectionHeading($('#appview'));}
+   else if(b.dataset.dateMode){cockpitDateMode=b.dataset.dateMode;render();const t=$(`#appview [data-date-mode="${CSS.escape(cockpitDateMode)}"]`);if(t)t.focus();else focusSectionHeading($('#appview'));}
    else if(b.dataset.openEvents)visualDialog('events',b.dataset.openEvents);
    else if(b.dataset.openMilestones)visualDialog('milestones','all');
    else if(b.dataset.tab)changeTab(b.dataset.tab);
@@ -2805,7 +2844,7 @@ $('#appview').addEventListener('click',e=>{
     const article=b.closest('.provider-row'),details=article?.querySelector('details');
     if(details){details.open=true;details.querySelector('summary')?.focus();}
   }
-  else if(b.dataset.category){category=b.dataset.category;render();}
+  else if(b.dataset.category){category=b.dataset.category;render();const t=$(`#appview [data-category="${CSS.escape(category)}"]`);if(t)t.focus();else focusSectionHeading($('#appview'));}
   else if(b.dataset.quick)edit('quota',b.dataset.quick,true);
   else if(b.dataset.edit)edit(b.dataset.edit,b.dataset.id);
   else if(b.dataset.new){edit(b.dataset.new,null);const subId=b.dataset.subId;if(b.dataset.new==='quota'&&subId){const select=$('#sheetFields select[name="subId"]');if(select&&Array.from(select.options).some(o=>o.value===subId))select.value=subId;}}
@@ -2820,8 +2859,8 @@ $('#appview').addEventListener('click',e=>{
     if(b.dataset.delete==='sub'){const n=data.quotas.filter(q=>q.subId===b.dataset.id).length;if(n){alert(`Reassign or delete the ${n} linked ${n===1?'quota':'quotas'} first.`);return;}}
     if(!storeIsCurrent()){alert(STALE_TAB_MESSAGE);return}
     if(confirm('Delete this entry from your local dashboard?')){const next=copy(data);next[key]=next[key].filter(x=>x.id!==b.dataset.id);void commitLocked(next);}
-  } else if(b.dataset.expandDates){allDeadlines=!allDeadlines;render();}
-  else if(b.dataset.expandProviders){showAllProviders=!showAllProviders;render();}
+  } else if(b.dataset.expandDates){allDeadlines=!allDeadlines;render();const t=$('#appview [data-expand-dates]');if(t)t.focus();else focusSectionHeading($('#appview'));}
+  else if(b.dataset.expandProviders){showAllProviders=!showAllProviders;render();const t=$('#homeExpand');if(t&&!t.hidden)t.focus();else focusSectionHeading($('#appview'));}
   else if(b.dataset.action)doAction(b.dataset.action);
 });
 $('#appview').addEventListener('input',e=>{if(e.target.id==='quotaSearch'){query=e.target.value;renderQuotaList()}else if(e.target.id==='homeSearch'){homeQuery=e.target.value;showAllProviders=false;refreshHomeResults()}});
@@ -2848,7 +2887,7 @@ const cockpitDialog=$('#cockpitDialog');
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&editor)closeSheet();if(e.key==='Tab'&&editor){const focusables=$$('#sheetback input:not([disabled]),#sheetback select:not([disabled]),#sheetback textarea:not([disabled]),#sheetback button:not([disabled])');if(!focusables.length)return;const first=focusables[0],last=focusables[focusables.length-1];if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus()}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus()}}});
 let fileImportSeq=0;
 $('#filePicker').addEventListener('cancel',()=>{++fileImportSeq;});
-$('#filePicker').addEventListener('change',async e=>{const input=e.target,file=input.files?.[0];const seq=++fileImportSeq;if(!file)return;try{if(!guardWriteEntry('import'))return;if(file.size>5e6)throw safeInputError('Backup file exceeds 5 MB.');const text=await file.text();if(seq!==fileImportSeq)return;if(!guardWriteEntry('import'))return;const x=JSON.parse(text);await importDataset(x)}catch(err){if(seq===fileImportSeq)alert('Import failed: '+(err&&err.safeMessage?err.safeMessage:'file is not valid JSON.'))}finally{if(seq===fileImportSeq)input.value=''}});
+$('#filePicker').addEventListener('change',async e=>{const input=e.target,file=input.files?.[0];const seq=++fileImportSeq;if(!file)return;const owned=()=>seq===fileImportSeq;let x;try{if(!guardWriteEntry('import'))return;if(file.size>5e6)throw safeInputError('Backup file exceeds 5 MB.');const text=await file.text();if(!owned())return;if(!guardWriteEntry('import'))return;x=JSON.parse(text);}catch(err){if(owned())alert('Import failed: '+(err&&err.safeMessage?err.safeMessage:'file is not valid JSON.'));return;}finally{if(owned())input.value=''}await importDataset(x,owned);});
 $('#pwaUpdateRefresh')?.addEventListener('click',()=>{location.reload()});
 document.addEventListener('toggle',e=>{if(e.target?.matches?.('[data-public-resets-box]'))publicResetsOpen=e.target.open;},true);
 // Visible version (3.4.1): the chip opens Build version and release history; after an update the app says so once.

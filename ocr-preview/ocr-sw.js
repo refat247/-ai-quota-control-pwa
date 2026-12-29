@@ -13,6 +13,7 @@ self.addEventListener('activate',event=>{
   keys.filter(key=>key!==CACHE&&(key.startsWith(CACHE_PREFIX)||key.startsWith(LEGACY_PREFIX))).map(key=>caches.delete(key))
  )).then(()=>self.clients.claim()));
 });
+const appUrl=new URL('./',scope).href;
 const indexUrl=new URL('./index.html',scope).href;
 const scopePath=new URL(scope).pathname;
 function isAppDocument(url){
@@ -23,7 +24,7 @@ self.addEventListener('fetch',event=>{
  if(request.method!=='GET')return;
  const reqUrl=new URL(request.url);
  if(request.mode==='navigate'&&isAppDocument(reqUrl)){
-  event.respondWith(caches.open(CACHE).then(async cache=>(await cache.match(indexUrl))||fetch(request)));
+  event.respondWith(caches.open(CACHE).then(async cache=>(await cache.match(appUrl))||(await cache.match(indexUrl))||fetch(request)));
   return;
  }
  if(!urls.has(request.url))return;

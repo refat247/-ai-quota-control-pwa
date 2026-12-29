@@ -1912,7 +1912,7 @@ def run_v363_hardening(browser, origin, width, height):
     paste_import(page, seed)
     baseline = storage(page)
 
-    # D-01 (R2/R6) + D01/D02: invalid used, array meta, invalid meta.revision, blank plan, invalid renewDay (abc, true, 1e1), numeric milestone title must reject.
+    # D-01 (R2/R6) + D01/D02 + F04/F06: invalid used, array meta, invalid/overflow meta.revision, blank plan, invalid renewDay (abc, true), non-string emails/title must reject.
     for mutate in [
         lambda c: c['quotas'][0].__setitem__('used', False),
         lambda c: c['quotas'][0].__setitem__('used', True),
@@ -1920,10 +1920,11 @@ def run_v363_hardening(browser, origin, width, height):
         lambda c: c['quotas'][0].__setitem__('used', [50]),
         lambda c: c.__setitem__('meta', []),
         lambda c: c['meta'].__setitem__('revision', 'invalid revision'),
+        lambda c: c['meta'].__setitem__('revision', 9007199254740991),
         lambda c: c['subs'][0].__setitem__('plan', '   '),
+        lambda c: c['subs'][0].__setitem__('emails', 42),
         lambda c: c['subs'][0].__setitem__('renewDay', 'abc'),
         lambda c: c['subs'][0].__setitem__('renewDay', True),
-        lambda c: c['subs'][0].__setitem__('renewDay', '1e1'),
         lambda c: c['milestones'][0].__setitem__('title', 12345),
     ]:
         cand = json.loads(json.dumps(seed))
@@ -1935,11 +1936,15 @@ def run_v363_hardening(browser, origin, width, height):
         assert storage(page) == baseline, f'invalid import mutated storage: {cand}'
         assert not any(t == 'confirm' for t, _ in dialogs), f'confirm fired on invalid import: {dialogs}'
 
-    # D01 (I3/R5): older backup with omitted optional milestone.title still imports cleanly, and editor rejects "1e1" renewDay.
+    # D01 + F05 (I3/R5): older backup with omitted optional milestone.title and legacy renewDay "1e1" still imports & reloads cleanly, while editor rejects "1e1".
     legacy = json.loads(json.dumps(seed))
     del legacy['milestones'][0]['title']
+    legacy['subs'][0]['renewDay'] = '1e1'
     paste_import(page, legacy)
     assert 'title' not in json.loads(storage(page))['milestones'][0]
+    assert json.loads(storage(page))['subs'][0]['renewDay'] == '1e1'
+    page.reload(wait_until='networkidle')
+    assert 'Read-only recovery' not in page.locator('#appview').inner_text()
     paste_import(page, seed)
     baseline = storage(page)
     page.locator('[data-tab="subscriptions"]').first.click()
@@ -1951,11 +1956,24 @@ def run_v363_hardening(browser, origin, width, height):
     page.locator('#sheetCancel').click()
     expect(page.locator('#sheetback')).not_to_have_class(re.compile(r'\bopen\b'))
 
-    # D08 (M7/I5): activating a focused nav tab button via keyboard keeps focus on that button (never document.body).
+    # F07 (M1/R6): >24h old weekly reading with future reset shows "Last saved" on Next weekly reset tile.
+    stale_seed = json.loads(json.dumps(seed))
+    stale_seed['quotas'][0]['usageReading'] = dict(source='manual', recordedAt='2026-12-10T00:00:00.000Z')
+    paste_import(page, stale_seed)
+    page.locator('[data-tab="overview"]').first.click()
+    expect(page.locator('#homeNextWeekly .weekly-next')).to_contain_text('Last saved')
+    paste_import(page, seed)
+    baseline = storage(page)
+
+    # D08 + F08 (M7/I5): keyboard nav tab switch keeps focus on nav button; Quotas "Open detailed list" keeps focus off body.
     qtab = page.locator('#navigation button[data-tab="quotas"]')
     qtab.focus()
     page.keyboard.press('Enter')
     assert page.evaluate('() => document.activeElement?.dataset?.tab') == 'quotas'
+    list_btn = page.locator('#appview [data-quota-list="list"]')
+    list_btn.focus()
+    page.keyboard.press('Enter')
+    assert page.evaluate('() => document.activeElement && document.activeElement !== document.body && document.querySelector("#appview").contains(document.activeElement)')
     btab = page.locator('#navigation button[data-tab="backup"]')
     btab.focus()
     page.keyboard.press('Enter')
@@ -1993,6 +2011,8 @@ def run_v363_hardening(browser, origin, width, height):
     page.locator('button[data-action="pasteImport"]').click()
     assert dialogs == [('alert', 'Saved data changed in another tab. Reopen the app before updating.')], dialogs
     assert storage(page) == tab_b_raw
+    # F10 (R7): denied stale paste keeps textarea intact for retry.
+    assert page.locator('#pasteJSON').input_value() == json.dumps(seed)
 
     # D-04 (M3), D-05 (M6), D-06 (M7), D-07 (M6): CSP meta, 44px hit targets, footer outside main, word-spacing.
     page.reload(wait_until='networkidle')
