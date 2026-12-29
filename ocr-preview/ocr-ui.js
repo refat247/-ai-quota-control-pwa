@@ -5,7 +5,7 @@ const BASE=new URL('ocr/',document.baseURI);
 const modes=[6,11,11];
 const escape=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const $=id=>document.getElementById(id);
-let barcode=null,catalog=null,generation=0,saveToken=0,preview=null;
+let barcode=null,catalog=null,generation=0,saveToken=0,preview=null,returnFocusEl=null;
 const template=`
 <dialog id="ocr-review" aria-labelledby="ocr-heading">
  <div class="ocr-top"><h2 id="ocr-heading">Scan quota screenshot</h2><button class="btn" id="ocr-close" type="button">Close</button></div>
@@ -58,8 +58,8 @@ function mount(){
   button.type='button';button.className+=' ocr-launch';button.textContent='Scan screenshot';
   button.addEventListener('click',()=>{
    const target=slot.dataset.ocrEntry;
-   if(target)window.quotaOcrReview.fromEditor(target,open);
-   else open();
+   if(target)window.quotaOcrReview.fromEditor(target,t=>open(t,button));
+   else open(undefined,button);
   });
   slot.append(button);
  });
@@ -68,8 +68,10 @@ function mount(){
 function safeStatusText(error,fallback){
  return error&&typeof error.safeOcrMessage==='string'?error.safeOcrMessage:fallback;
 }
-function open(target){
+function open(target,opener=null){
  if($('ocr-review').open)return;
+ if(window.quotaOcrReview.guardOpen&&!window.quotaOcrReview.guardOpen())return;
+ returnFocusEl=opener||document.activeElement;
  clear();
  try{catalog=window.quotaOcrReview.choices(target);}
  catch(error){catalog=null;$('ocr-status').textContent=safeStatusText(error,'Saved data could not be opened. Close this review and reload the app.');}
@@ -203,6 +205,7 @@ function timeLimit(task,ms){
 async function scan(file){
  if(!catalog||!$('ocr-review').open)return;
  const current=++generation;
+ saveToken++;
  stopPreview();
  $('ocr-fields').hidden=true;
  $('ocr-confirm').checked=false;
@@ -224,7 +227,7 @@ async function scan(file){
    gzip:true,workerBlobURL:false,cacheMethod:'none'
   });
   try{worker=await timeLimit(startup,18000);}
-  catch(error){startup.then(late=>late.terminate(),()=>{});throw error;}
+  catch(error){startup.then(late=>Promise.resolve(late.terminate()).catch(()=>{}),()=>{});throw error;}
   const passes=[];
   canvas=document.createElement('canvas');
   for(const [index,mode] of modes.entries()){
@@ -250,7 +253,7 @@ async function scan(file){
  }finally{
   if(canvas)canvas.width=canvas.height=1;
   if(bitmap)bitmap.close();
-  if(worker)await worker.terminate();
+  if(worker){try{await worker.terminate();}catch(_){}}
   if(current===generation)$('ocr-file').value='';
  }
 }
@@ -265,15 +268,18 @@ $('ocr-review').addEventListener('cancel',event=>{
 $('ocr-review').addEventListener('close',()=>{
  clear();
  mount();
- document.querySelector('.ocr-launch')?.focus();
+ const target=returnFocusEl&&returnFocusEl.isConnected?returnFocusEl:document.querySelector('.ocr-launch');
+ returnFocusEl=null;
+ if(target)target.focus();
+ else{const h=document.querySelector('#appview h1, #appview h2');if(h){if(!h.hasAttribute('tabindex'))h.setAttribute('tabindex','-1');h.focus({preventScroll:true});}}
 });
-$('ocr-file').addEventListener('change',e=>{if(e.target.files[0])void scan(e.target.files[0]);});
+$('ocr-file').addEventListener('change',e=>{if(e.target.files[0])void scan(e.target.files[0]).catch(()=>{});});
 $('ocr-account').addEventListener('change',()=>{
  $('ocr-quotas').querySelectorAll('select').forEach(poolOptions);reviewedChange();
 });
 $('ocr-add-quota').addEventListener('click',()=>{addQuota();reviewedChange();});
 $('ocr-add-grant').addEventListener('click',()=>{addGrant();reviewedChange();});
-$('ocr-confirm').addEventListener('change',updateForm);
+$('ocr-confirm').addEventListener('change',()=>{if(!$('ocr-confirm').checked)saveToken++;updateForm();});
 $('ocr-fields').addEventListener('input',event=>{if(event.target.id!=='ocr-confirm')reviewedChange();});
 $('ocr-save').addEventListener('click',save);
 new MutationObserver(mount).observe(document.body,{childList:true,subtree:true});

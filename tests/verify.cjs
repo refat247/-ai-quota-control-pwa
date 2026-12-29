@@ -43,7 +43,7 @@ assert.ok(html.includes('id="cockpitDialog"'));
 assert.ok(html.includes('data-open-provider'));
 assert.ok(html.includes('data-quota-list'));
 assert.ok(html.includes('data-date-mode'));
-assert.ok(html.includes('commitLocked(next)'));
+assert.match(html,/commitLocked\(next(?:,|\))/);
 
 assert.ok(html.includes('function isGrokProvider(provider)'));
 assert.match(html,/function validDataset\(x\)/);
@@ -518,24 +518,29 @@ for(const phrase of ['function rankedQuotas(', 'function compactQuotaCard(', 'da
  as.ok(html.includes('function guardWriteEntry('),'R7 centralized entry guard');
  as.ok(!html.includes("alert('Paste import failed: '+e.message)")&&!html.includes("alert('Import failed: '+err.message)"),'R8 no raw JSON.parse error echo');
  as.ok(read('ocr-preview/ocr-ui.js').includes('safeOcrMessage')&&!read('ocr-preview/ocr-ui.js').includes('+error.message')&&!read('ocr-preview/ocr-ui.js').includes('=error.message')&&!read('ocr-preview/ocr-ui.js').includes('announceSave(error.message)'),'R8 OCR UI safe error messages');
- as.ok(read('ocr-preview/ocr-bridge.js').includes('safeBridgeError')&&read('ocr-preview/ocr-bridge.js').includes('await commitLocked(next,stillOwned)'),'R8/R3/R1 OCR bridge safe errors, Web Lock commit, and ownership');
- as.ok(read('ocr-preview/ocr-ui.js').includes('saveToken++')&&read('ocr-preview/ocr-ui.js').includes('stillOwned'),'R1 OCR UI ownership token across save/close/change');
- as.ok(read('ocr-preview/ocr-sw.js').includes("const appUrl=new URL('./',scope).href")&&read('ocr-preview/ocr-sw.js').includes("request.mode==='navigate'&&isAppDocument(reqUrl)")&&read('ocr-preview/ocr-sw.js').includes('(await cache.match(appUrl))'),'R4 OCR SW caches and serves appUrl ./ offline while scoping navigate');
- as.ok(sw.includes('function isAppDocument(url)')&&sw.includes("req.mode==='navigate'&&isAppDocument(url)"),'R4 manual sw.js scopes navigate cache updates to app document');
- as.ok(html.includes('const hasWebLocks=')&&html.includes("const WRITE_LOCK='ai-quota-control-center-v1-write'")&&html.includes('navigator.locks.request(WRITE_LOCK')&&html.includes('const expectedSnapshot=JSON.stringify(data)')&&html.includes("if(stillOwned&&!stillOwned())return 'cancelled'"),'R1/R3 fail-closed Web Locks + same-tab snapshot + ownership checks');
- as.ok(html.includes('function validRenewDayStrict(')&&html.includes('function validRenewDay(')&&html.includes('function validRevision(')&&html.includes('function optStr(')&&html.includes('function validCycleHours(')&&html.includes('function validUsageReading('),'R2/R5 strict editor renewDay, legacy-compatible load/import renewDay, revision, cycleHours, provenance, optional strings');
+ as.ok(read('ocr-preview/ocr-bridge.js').includes('safeBridgeError')&&read('ocr-preview/ocr-bridge.js').includes('await commitLocked(next,stillOwned,snap)')&&read('ocr-preview/ocr-bridge.js').includes('function guardOpen()'),'R8/R3/R1/R7 OCR bridge safe errors, Web Lock commit with base snapshot, open guard, and ownership');
+ as.ok(read('ocr-preview/ocr-ui.js').includes('saveToken++')&&read('ocr-preview/ocr-ui.js').includes('stillOwned')&&read('ocr-preview/ocr-ui.js').includes('try{await worker.terminate();}catch(_){}')&&read('ocr-preview/ocr-ui.js').includes('returnFocusEl'),'R1/R7/R8/I5 OCR UI ownership token, safe worker teardown, and opener focus return');
+ as.ok(read('ocr-preview/ocr-sw.js').includes("const appUrl=new URL('./',scope).href")&&read('ocr-preview/ocr-sw.js').includes('if(isAppDocument(reqUrl))')&&read('ocr-preview/ocr-sw.js').includes('(await cache.match(appUrl))'),'R4 OCR SW caches and serves appUrl ./ offline while scoping app document');
+ as.ok(sw.includes('function isAppDocument(url)')&&sw.includes("const ASSETS=['./','./manifest.webmanifest','./icon-192.png','./icon-512.png']")&&sw.includes("if(isAppDocument(url))"),'R4/M5 manual sw.js precaches single canonical ./ entry and scopes app document');
+ as.ok(html.includes('const hasWebLocks=')&&html.includes("const WRITE_LOCK='ai-quota-control-center-v1-write'")&&html.includes('navigator.locks.request(WRITE_LOCK')&&html.includes('const expectedSnapshot=baseSnapshot!==null?baseSnapshot:JSON.stringify(data)')&&html.includes("if(stillOwned&&!stillOwned())return 'cancelled'"),'R1/R3 fail-closed Web Locks + base snapshot + ownership checks');
+ as.ok(html.includes('function validRenewDayStrict(')&&html.includes('function validRenewDay(')&&html.includes('function validRevision(')&&html.includes('function optStr(')&&html.includes('function optBool(')&&html.includes('function validCycleHours(')&&html.includes('function validCycleHoursLegacy(')&&html.includes('function validUsageReading('),'R2/R5 strict editor renewDay/cycleHours, legacy-compatible load/import, revision, meta/bool, provenance, optional strings');
  as.ok(html.includes('curRev>=Number.MAX_SAFE_INTEGER?1:curRev+1')&&html.includes('if(!validDataset(candidate))throw new Error'),'R2/R5 safe revision wrap and final candidate validation');
  as.ok(html.includes("res==='lock_unavailable'||res==='lock_failed'")&&html.includes("return 'lock_unavailable'"),'R8 isolated lock failure/unavailable handling');
  as.ok(html.includes("$('#filePicker').addEventListener('cancel'")&&html.includes("if(owned())input.value=''"),'R1/R7 filePicker cancel & owner-only clear');
- as.ok(html.includes("if(!root.querySelector('button[data-tab]'))")&&html.includes("const t=$('#appview [data-quota-list]')")&&html.includes("else if(b.dataset.tab){changeTab(b.dataset.tab);focusSectionHeading($('#appview'));}"),'I5 nav, Quotas toggle, and content tab shortcuts preserve focus');
+ as.ok(html.includes("if(!root.querySelector('button[data-tab]'))")&&html.includes("const t=$('#appview [data-quota-list]')")&&html.includes("else if(b.dataset.tab){changeTab(b.dataset.tab);focusSectionHeading($('#appview'));}")&&html.includes('replaceKeepingFocus(el,usagePanelHTML())'),'I5 nav, Quotas toggle, content tab shortcuts, and Paste Usage preserve focus');
  as.ok(html.includes('const stale=Number.isFinite(remaining)&&quotaLastSaved(q,now,day);')&&html.includes('function ubReadingMs(q)')&&html.includes('renderQuotaList(true)'),'R6 unified provenance/freshness across board, weekly tiles, startCheck, and detailed list tick');
- as.ok(html.includes('if(editor)editor.cancelled=true;')&&html.includes('const seq=++usageSeq,owned='),'R1 immediate closeSheet and usageDraft cancel ownership');
+ as.ok(html.includes('if(editor)editor.cancelled=true;')&&html.includes('if(editor)editor.editToken++;')&&html.includes('const seq=++usageSeq,owned='),'R1 immediate closeSheet, editor input/change, and usageDraft cancel/change ownership');
+ as.ok(html.includes("return row.duet?'d:'+row.subId+':'+row.key:'c:'+row.subId+':'+(row.c?row.c.id:'');"),'I5 nested board row keys include plan ID');
+ as.ok(html.includes('input::placeholder,textarea::placeholder{color:#486169;opacity:1}'),'M7 explicit >=4.5:1 placeholder color and opacity');
+ as.ok(!html.includes('[data-quota-view="overview"] .home-filter-chips .chip{white-space:normal;min-height:40px'),'M6 Home filter chips >=44px');
  as.ok(!html.includes('timezone "')&&!html.includes('not understood: "'),'R8 no raw timezone/reset interpolation');
- // D06/D07 unit tests: provenance source filtering & cycleHours bounds.
+ // D03/D06/D07 unit tests: provenance source filtering, stale pace suppression, & cycleHours legacy vs out-of-range bounds.
  as.equal(U.ubReadingMs({usageReading:{recordedAt:iso,source:'bogus'}}),null,'D06 ubReadingMs rejects unknown source');
  as.ok(Number.isFinite(U.ubReadingMs({usageReading:{recordedAt:iso,source:'manual'}})),'D06 ubReadingMs accepts manual source');
  as.ok(Number.isFinite(U.ubReadingMs({usageReading:{recordedAt:iso}})),'D06 ubReadingMs keeps compatibility with undated-source fixtures');
  as.equal(U.ubResetValue([{window:'weekly',used:'95',nextReset:'2026-12-17 16:00',usageReading:{recordedAt:iso,source:'unknown'}}],NOW).blocked,false,'D06 bogus provenance source cannot prove blocked');
+ as.equal(U.ubBoardRows({subs:[{id:'s1',provider:'Claude',plan:'P',emails:'',status:'keep'}],quotas:[{id:'q1',subId:'s1',model:'M',window:'weekly',used:'20',nextReset:'2026-12-17 16:00',usageReading:{recordedAt:new Date(NOW-48*H).toISOString(),source:'manual'}}],milestones:[]},NOW)[0].pace,null,'D06 stale weekly reading suppresses pace estimate');
+ as.ok(U.ubBoardRows({subs:[{id:'s1',provider:'Claude',plan:'P',emails:'',status:'keep'}],quotas:[{id:'q1',subId:'s1',model:'M',window:'custom',cycleHours:'9000',used:'10',nextReset:'2026-12-17 16:00',usageReading:{recordedAt:iso,source:'manual'}}],milestones:[]},NOW)[0].pace!==null,'D03 legacy 9000h cycleHours keeps pace compatibility');
  as.equal(U.ubBoardRows({subs:[{id:'s1',provider:'Claude',plan:'P',emails:'',status:'keep'}],quotas:[{id:'q1',subId:'s1',model:'M',window:'custom',cycleHours:'99999999999999',used:'10',nextReset:'2026-12-17 16:00',usageReading:{recordedAt:iso,source:'manual'}}],milestones:[]},NOW)[0].pace,null,'D07 out-of-range huge cycleHours produces no pace');
  as.equal(U.ubBoardRows({subs:[{id:'s1',provider:'Claude',plan:'P',emails:'',status:'keep'}],quotas:[{id:'q1',subId:'s1',model:'M',window:'custom',cycleHours:'0.001',used:'10',nextReset:'2026-12-17 16:00',usageReading:{recordedAt:iso,source:'manual'}}],milestones:[]},NOW)[0].pace,null,'D07 out-of-range tiny cycleHours produces no pace');
  as.ok(!html.includes('min-height:42px'),'M6 base .btn minimum height >= 44px');

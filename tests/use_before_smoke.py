@@ -2151,8 +2151,201 @@ def run_v363_hardening(browser, origin, width, height):
     assert dA == [], dA
     assert dB == [('alert', 'Saved data changed in another tab. Reopen the app before updating.')], dB
     ctx4.close()
-    assert not errors and not e2 and not e3 and not e4, (errors, e2, e3, e4)
-    print(f'PASS v363-hardening {width}x{height}: D01-D09 / R1-R8 guards, two-tab Web Locks, safe errors, CSP, 44px targets, nav focus, footer landmark, word-spacing')
+
+    # Round-5 D01-D15 browser regressions (same-tab overlay snapshot, Paste/Editor ownership, legacy cycleHours=9000,
+    # non-boolean verified/project, malformed meta.updated recovery, no-lock zero writes, 44px filter chips, Plans disambiguation,
+    # Paste select focus preservation, Duet row key disambiguation).
+    ctx5 = browser.new_context(viewport={'width': width, 'height': height})
+    p5 = ctx5.new_page()
+    d5, e5 = [], []
+    p5.on('dialog', lambda d: (d5.append((d.type, d.message)), d.accept()))
+    p5.on('pageerror', lambda err: e5.append(str(err)))
+    r5_seed = {
+        'meta': {'snapshot': 'synthetic', 'version': '3.6.2', 'updated': '2026-12-12 15:00', 'revision': 5},
+        'subs': [
+            {
+                'id': 'sA', 'provider': 'Claude', 'plan': 'Pro', 'emails': '', 'status': 'keep',
+                'renewDay': '', 'cancelDate': '', 'endDate': '', 'credit': '', 'memo': '',
+                'fullResets': [{'id': 'fr1', 'kind': 'full', 'expires': '2026-12-25 12:00', 'status': 'unused'}],
+                'duet': {'weekly': {'limit': 5000, 'used': 500, 'reset': '2026-12-20 12:00', 'recordedAt': RECENT}, 'daily': None, 'expires': ''}
+            },
+            {
+                'id': 'sB', 'provider': 'Claude', 'plan': 'Pro', 'emails': '', 'status': 'keep',
+                'renewDay': '', 'cancelDate': '', 'endDate': '', 'credit': '', 'memo': '',
+                'duet': {'weekly': {'limit': 5000, 'used': 1000, 'reset': '2026-12-21 12:00', 'recordedAt': RECENT}, 'daily': None, 'expires': ''}
+            }
+        ],
+        'quotas': [
+            {'id': 'qA', 'subId': 'sA', 'model': 'Weekly A', 'scope': 'all', 'window': 'weekly', 'used': '20',
+             'nextReset': '2026-12-20 12:00', 'behavior': 'manual', 'cycleHours': '', 'project': False, 'verified': False, 'note': '',
+             'usageReading': {'source': 'manual', 'recordedAt': RECENT}},
+            {'id': 'qB', 'subId': 'sB', 'model': 'Weekly B', 'scope': 'all', 'window': 'weekly', 'used': '30',
+             'nextReset': '2026-12-21 12:00', 'behavior': 'manual', 'cycleHours': '9000', 'project': False, 'verified': False, 'note': '',
+             'usageReading': {'source': 'manual', 'recordedAt': RECENT}}
+        ],
+        'milestones': []
+    }
+    p5.goto(origin, wait_until='networkidle')
+    p5.evaluate('(raw) => localStorage.setItem("ai-quota-control-center-v1", raw)', json.dumps(r5_seed))
+    p5.reload(wait_until='networkidle')
+    # D13: Home filter chips >= 44px even when filters disclosed.
+    p5.locator('#cockpitFilters summary').click()
+    for i in range(p5.locator('.home-filter-chips .chip').count()):
+        box = p5.locator('.home-filter-chips .chip').nth(i).bounding_box()
+        assert box and box['height'] >= 43.5, f'Home filter chip {i} < 44px: {box}'
+    # D14: Two accounts with Duet have distinct data-row-key values on the board.
+    duet_keys = p5.locator('#useBeforeBoard li[data-row-key^="d:"]').evaluate_all('els => els.map(e => e.getAttribute("data-row-key"))')
+    assert len(duet_keys) == 2 and len(set(duet_keys)) == 2, f'Duet row keys collided: {duet_keys}'
+    # D13: Plans tab distinguishes two identical provider+plan+status accounts.
+    p5.locator('[data-tab="subscriptions"]').first.click()
+    plan_texts = p5.locator('.cockpit-plan-tile').all_inner_texts()
+    assert len(plan_texts) == 2 and plan_texts[0] != plan_texts[1], f'Plans tiles identical: {plan_texts}'
+    # D03: Legacy cycleHours: "9000" round-trips cleanly through Backup pasteImport.
+    p5.locator('[data-tab="backup"]').first.click()
+    d5.clear()
+    p5.locator('#pasteJSON').fill(json.dumps(r5_seed))
+    p5.locator('button[data-action="pasteImport"]').click()
+    p5.evaluate("() => navigator.locks.request('ai-quota-control-center-v1-write', () => true)")
+    p5.wait_for_timeout(50)
+    assert any('Import saved' in m for _, m in d5), d5
+    # D04: Non-boolean verified/project ("false") rejected on import without changing storage.
+    bad_bool = deepcopy(r5_seed)
+    bad_bool['quotas'][0]['verified'] = 'false'
+    before_bad = storage(p5)
+    d5.clear()
+    p5.locator('#pasteJSON').fill(json.dumps(bad_bool))
+    p5.locator('button[data-action="pasteImport"]').click()
+    p5.wait_for_timeout(50)
+    assert any('Invalid JSON dataset' in m for _, m in d5), d5
+    assert storage(p5) == before_bad
+    # D14 + D02: Paste Usage select keeps focus on change AND changing target cancels queued Confirm save.
+    p5.locator('[data-tab="quotas"]').first.click()
+    p5.locator('#usagePanel summary').click()
+    p5.locator('#usagePaste').fill('Current week (all models)\n71% used\n')
+    p5.locator('[data-usage-action="preview"]').click()
+    sel = p5.locator('#usageRow0')
+    sel.focus()
+    sel.select_option('qA')
+    assert p5.evaluate('document.activeElement && document.activeElement.id') == 'usageRow0', 'Paste select lost focus'
+    p5.evaluate("""() => {
+        window.__lockReady2 = new Promise(r => {
+            window.__releaseLock2 = null;
+            navigator.locks.request('ai-quota-control-center-v1-write', () => new Promise(done => { window.__releaseLock2 = done; r(true); }));
+        });
+    }""")
+    p5.evaluate('() => window.__lockReady2')
+    p5.locator('[data-usage-action="confirm"]').click()
+    p5.locator('#usageRow0').select_option('qB')
+    p5.evaluate('() => window.__releaseLock2 && window.__releaseLock2()')
+    p5.wait_for_timeout(120)
+    after_cancel = {q['id']: q['used'] for q in json.loads(storage(p5))['quotas']}
+    assert after_cancel['qA'] == '20', f'Queued Paste Usage save mutated old target qA: {after_cancel}'
+    ctx5.close()
+
+    # D05: Malformed cached meta.updated ({"toString": null}) enters Read-only recovery with zero pageerrors.
+    ctx6 = browser.new_context(viewport={'width': width, 'height': height})
+    p6 = ctx6.new_page()
+    e6 = []
+    p6.on('pageerror', lambda err: e6.append(str(err)))
+    p6.goto(origin, wait_until='networkidle')
+    bad_meta = deepcopy(r5_seed)
+    bad_meta['meta']['updated'] = {'toString': None}
+    p6.evaluate('(raw) => localStorage.setItem("ai-quota-control-center-v1", raw)', json.dumps(bad_meta))
+    p6.reload(wait_until='networkidle')
+    assert 'READ-ONLY RECOVERY' in p6.locator('#saveStatus').inner_text()
+    assert not e6, e6
+    ctx6.close()
+
+    # D09: Without navigator.locks, app performs ZERO localStorage.setItem writes at startup or UI clicks.
+    ctx7 = browser.new_context(viewport={'width': width, 'height': height})
+    ctx7.add_init_script("""
+        Object.defineProperty(navigator, 'locks', {configurable: true, value: undefined});
+        window.__lsWrites = [];
+        const origSet = Storage.prototype.setItem;
+        Storage.prototype.setItem = function(k, v) { window.__lsWrites.push(k); return origSet.call(this, k, v); };
+    """)
+    p7 = ctx7.new_page()
+    p7.goto(origin, wait_until='networkidle')
+    p7.locator('#cockpitFilters summary').click()
+    p7.locator('[data-home-density="comfortable"]').click()
+    assert p7.evaluate('window.__lsWrites') == [], f'No-lock read-only mode wrote to localStorage: {p7.evaluate("window.__lsWrites")}'
+    ctx7.close()
+
+    assert not errors and not e2 and not e3 and not e4 and not e5 and not e6, (errors, e2, e3, e4, e5, e6)
+    print(f'PASS v363-hardening {width}x{height}: D01-D15 / R1-R8 guards, two-tab Web Locks, overlay/paste ownership, legacy cycleHours, safe errors, CSP, 44px targets, nav/paste focus, footer landmark, word-spacing')
+
+
+def run_sw_upgrade_smoke(browser):
+    """D16 (M8/R4): real populated baseline (v3.6.2 SW) -> candidate (v3.6.3 dist/) SW upgrade + offline reload."""
+    import shutil, tempfile
+    dist = ROOT / 'dist'
+    stage = Path(tempfile.mkdtemp(prefix='ai-quota-sw-upgrade-'))
+    try:
+        for f in ('index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'):
+            shutil.copy2(dist / f, stage / f)
+        # Seed baseline v3.6.2 SW first.
+        (stage / 'sw.js').write_text(
+            "const CACHE='ai-quota-shell-v3-6-2';\n"
+            "const ASSETS=['./','./index.html','./manifest.webmanifest','./icon-192.png','./icon-512.png'];\n"
+            "self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(ASSETS)).then(()=>self.skipWaiting()))});\n"
+            "self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k.startsWith('ai-quota-shell-')&&k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});\n"
+            "self.addEventListener('fetch',e=>{e.respondWith(caches.match(e.request).then(v=>v||fetch(e.request)))});\n",
+            encoding='utf-8'
+        )
+        with serve(stage) as origin:
+            ctx = browser.new_context(viewport={'width': 390, 'height': 844})
+            page = ctx.new_page()
+            errs = []
+            page.on('pageerror', lambda err: errs.append(str(err)))
+            page.goto(origin, wait_until='networkidle')
+            # Populate user data under baseline v3.6.2 SW and register baseline SW.
+            populated = json.dumps({
+                'meta': {'snapshot': 'synthetic', 'version': '3.6.2', 'updated': '2026-12-12 15:00', 'revision': 12},
+                'subs': [{'id': 'up1', 'provider': 'Claude', 'plan': 'Upgrade Test Plan', 'emails': 'u@example.test',
+                          'status': 'keep', 'renewDay': '10', 'cancelDate': '', 'endDate': '', 'credit': '', 'memo': ''}],
+                'quotas': [{'id': 'uq1', 'subId': 'up1', 'model': 'Upgrade Pool', 'scope': 'all', 'window': 'weekly',
+                            'used': '33', 'nextReset': '2026-12-20 12:00', 'behavior': 'manual', 'cycleHours': '',
+                            'project': False, 'verified': False, 'note': '', 'usageReading': {'source': 'manual', 'recordedAt': RECENT}}],
+                'milestones': []
+            })
+            page.evaluate('(raw) => localStorage.setItem("ai-quota-control-center-v1", raw)', populated)
+            assert page.evaluate("""async () => {
+                await navigator.serviceWorker.register('./sw.js', {updateViaCache: 'none'});
+                await navigator.serviceWorker.ready;
+                const keys = await caches.keys();
+                return keys.includes('ai-quota-shell-v3-6-2');
+            }"""), 'baseline v3.6.2 SW did not install'
+            # Swap to exact built candidate dist/sw.js (fresh bytes/mtime) and trigger SW update.
+            (stage / 'sw.js').write_bytes((dist / 'sw.js').read_bytes())
+            upgraded = page.evaluate("""async () => {
+                const reg = await navigator.serviceWorker.getRegistration();
+                await reg.update();
+                for (let i = 0; i < 60; i++) {
+                    const keys = await caches.keys();
+                    if (keys.includes('ai-quota-shell-v3-6-3') && !keys.includes('ai-quota-shell-v3-6-2')) {
+                        const c = await caches.open('ai-quota-shell-v3-6-3');
+                        const cachedUrls = (await c.keys()).map(r => new URL(r.url).pathname);
+                        return {keys, cachedUrls};
+                    }
+                    await new Promise(r => setTimeout(r, 100));
+                }
+                return {keys: await caches.keys(), cachedUrls: [], state: reg.installing?.state || reg.waiting?.state || reg.active?.state};
+            }""")
+            assert 'ai-quota-shell-v3-6-3' in upgraded['keys'] and 'ai-quota-shell-v3-6-2' not in upgraded['keys'], upgraded
+            assert '/index.html' not in upgraded['cachedUrls'] and '/' in upgraded['cachedUrls'], f'duplicate HTML precache alias: {upgraded}'
+            # Verify data preserved byte-for-byte and offline reload works for both / and /index.html.
+            assert storage(page) == populated, 'SW upgrade mutated stored data'
+            ctx.set_offline(True)
+            page.reload(wait_until='domcontentloaded')
+            assert 'Upgrade Test Plan' in page.locator('#appview').inner_text()
+            assert storage(page) == populated
+            page.goto(origin + 'index.html', wait_until='domcontentloaded')
+            assert 'Upgrade Test Plan' in page.locator('#appview').inner_text()
+            assert not errs, errs
+            ctx.close()
+        print('PASS D16 populated SW upgrade: v3.6.2 -> v3.6.3 activated, old cache purged, single canonical ./ precache, data preserved offline')
+    finally:
+        shutil.rmtree(stage, ignore_errors=True)
 
 
 def main():
@@ -2183,6 +2376,7 @@ def main():
             run_hierarchy(browser, origin, width, height)
             run_plan_delete_ux(browser, origin, width, height)
             run_v363_hardening(browser, origin, width, height)
+        run_sw_upgrade_smoke(browser)
         browser.close()
 
 

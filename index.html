@@ -7,7 +7,7 @@
 <meta content="Privacy-safe AI quota PWA shell. Personal data saved locally in browser after one-time import." name="description"/>
 <title>AI Quota Control · Mobile PWA v3.6.3</title>
 <style>:root{color-scheme:light;--canvas:#E3FDFD;--paper:#FFFFFF;--paper2:#F7FBFB;--ink:#0B3B45;--muted:#265C66;--soft:#486169;--line:#A6E3E9;--accent:#085463;--accent-soft:#CBF1F5;--mint:#0E6B78;--mint-soft:#F3FAFA;--amber:#78490A;--amber-soft:#FDF5E6;--red:#742A2A;--red-soft:#FDF2F2;--radius:14px;--shadow:0 1px 3px rgba(16,42,67,.06),0 8px 24px rgba(16,42,67,.04)}
-*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;min-width:280px;background:var(--canvas);color:#144B56;font:14px/1.55 system-ui,-apple-system,'Segoe UI','Noto Sans Bengali',sans-serif;word-spacing:.10em;-webkit-font-smoothing:antialiased}button,input,select,textarea{font:inherit}button{cursor:pointer}button:disabled{opacity:.48;cursor:not-allowed}button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid #064552;outline-offset:2px}button,input,select,textarea{font-size:16px}a{color:var(--accent)}.hide{display:none!important}.sr-only{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap}
+*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;min-width:280px;background:var(--canvas);color:#144B56;font:14px/1.55 system-ui,-apple-system,'Segoe UI','Noto Sans Bengali',sans-serif;word-spacing:.10em;-webkit-font-smoothing:antialiased}button,input,select,textarea{font:inherit}button{cursor:pointer}button:disabled{opacity:.48;cursor:not-allowed}button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid #064552;outline-offset:2px}button,input,select,textarea{font-size:16px}input::placeholder,textarea::placeholder{color:#486169;opacity:1}a{color:var(--accent)}.hide{display:none!important}.sr-only{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap}
 .layout{max-width:1470px;margin:auto;min-height:100dvh}.main-content{min-width:0;padding:20px 15px calc(105px + env(safe-area-inset-bottom,0px));max-width:1170px;margin:0 auto}.side-nav{position:fixed;z-index:20;left:12px;right:12px;bottom:calc(8px + env(safe-area-inset-bottom,0px));display:grid;grid-template-columns:repeat(5,minmax(0,1fr));background:rgba(247,251,251,.96);backdrop-filter:blur(16px);box-shadow:0 4px 22px rgba(11,59,69,.14);border:1px solid #A6E3E9;border-radius:18px;padding:6px 4px;max-width:640px;margin:auto}.nav-brand{display:none}.navitem{color:var(--muted);min-height:52px;border:0;background:none;border-radius:12px;padding:6px 3px;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:3px;font-size:10px;line-height:1.1;letter-spacing:-.01em;font-weight:660}.navitem svg{width:20px;height:20px;stroke:currentColor;stroke-width:1.85;fill:none;stroke-linejoin:round;stroke-linecap:round}.navitem.active{color:#085463;background:#CBF1F5}.nav-footer{display:none}
 .topbar{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;margin-bottom:20px}.brand-icon{width:35px;height:35px;background:var(--accent);color:#fff;border-radius:11px;display:grid;place-items:center;font-weight:850;font-size:18px;flex:none}.brand-line{display:flex;align-items:center;gap:10px}.brand-title{font-size:16px;font-weight:850;letter-spacing:-.035em;line-height:1.2}.eyebrow{color:var(--soft);font-size:11px;font-weight:650}.top-date{font-size:11px;color:var(--muted);text-align:right;line-height:1.4;white-space:nowrap}.top-date strong{display:block;color:var(--ink);font-size:12px;font-variant-numeric:tabular-nums}.page-head{margin-bottom:15px}.page-head h1{font-size:clamp(24px,4.5vw,38px);line-height:1.15;letter-spacing:-.043em;margin:0 0 6px;font-weight:820}.page-head p{color:var(--muted);margin:0;max-width:680px;font-size:13px}.page-actions{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:15px}.section-label{display:flex;align-items:baseline;gap:9px}.section-label h2{font-size:17px;margin:0;letter-spacing:-.025em;font-weight:800}.section-label small{font-size:11px;color:var(--soft)}.section-sub{font-size:12px;color:var(--muted);margin:4px 0 0}.section-block{margin:23px 0}.btn{border-radius:11px;padding:11px 13px;min-height:44px;border:1px solid #cfd9e8;background:var(--paper);color:var(--ink);font-size:12px;font-weight:750;display:inline-flex;align-items:center;justify-content:center;gap:7px;white-space:nowrap;transition:background .12s}.btn:hover{background:var(--paper2)}.btn.primary{background:var(--accent);color:#fff;border-color:var(--accent)}.btn.primary:hover{background:#064552}.btn.quiet{border:0;background:var(--accent-soft);color:var(--accent)}.btn.soft{background:transparent;border:1px solid var(--line)}.btn.danger{color:var(--red);border:1px solid #f1c6ca;background:var(--red-soft)}.btn.sm{min-height:36px;padding:7px 11px}.btn.full{width:100%}.btn svg,.icon-inline{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .card{background:var(--paper);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);min-width:0}.pad{padding:16px}.notice{padding:11px 13px;border:1px solid #A6E3E9;background:#F3FAFA;color:#144B56;border-radius:12px;font-size:12px;line-height:1.5;margin:13px 0}.notice strong{color:var(--ink)}.notice.warn{border-color:#f1ddba;background:#fff8ea;color:#785728}.micro{font-size:11px;color:var(--soft)}.inline-tag{font-size:10px;font-weight:760;border-radius:7px;padding:4px 7px;color:var(--muted);background:#eff2f7;display:inline-block;white-space:nowrap}.inline-tag.weekly{color:#315fc1;background:#eaf2ff}.inline-tag.h5{color:#7353ad;background:#f2ebff}.inline-tag.custom{color:#a1642d;background:#fff0e5}.inline-tag.good{background:var(--mint-soft);color:var(--mint)}.inline-tag.warn{background:var(--amber-soft);color:var(--amber)}.inline-tag.red{background:var(--red-soft);color:var(--red)}
@@ -83,7 +83,7 @@
 .home-filter-chips{display:flex;gap:6px;overflow-x:auto;scrollbar-width:thin;padding:1px 0 8px}
 .home-filter-chips .chip{min-height:44px;padding:9px 11px}
 .home-density-controls{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin:0 0 8px;color:var(--muted);font-size:11px}
-.density-btn{border:1px solid var(--line);background:var(--paper);padding:7px 12px;border-radius:12px;min-height:40px;color:var(--muted);font-weight:700}
+.density-btn{border:1px solid var(--line);background:var(--paper);padding:7px 12px;border-radius:12px;min-height:44px;color:var(--muted);font-weight:700}
 .density-btn.selected{border-color:var(--accent);color:var(--accent);background:var(--accent-soft)}
 .home-results-count,.home-preference-note{color:var(--muted);font-size:11px;margin:4px 0 6px}
 .provider-row-actions{display:flex;gap:8px;justify-content:space-between;align-items:center;margin:-1px 0 9px}
@@ -113,13 +113,13 @@
 [data-quota-view="overview"] .home-actions{margin:6px 0 4px}
 [data-quota-view="overview"] .home-search-controls{margin:5px 0}
 [data-quota-view="overview"] .home-filter-chips{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;overflow:visible;padding:0 0 6px}
-[data-quota-view="overview"] .home-filter-chips .chip{white-space:normal;min-height:40px;font-size:11px;line-height:1.2;padding:6px 2px}
+[data-quota-view="overview"] .home-filter-chips .chip{white-space:normal;min-height:44px;font-size:11px;line-height:1.2;padding:6px 2px}
 [data-quota-view="overview"] .home-density-controls{margin:0 0 4px}
 [data-quota-view="overview"] .provider-list{gap:6px;margin-top:5px}
 [data-quota-view="overview"] .provider-row{padding:8px 9px}
 [data-quota-view="overview"] .provider-row-header{margin-bottom:4px}
 [data-quota-view="overview"] .provider-row-actions{margin:4px 0}
-[data-quota-view="overview"] .pin-provider-btn,[data-quota-view="overview"] .home-quick-action{min-height:36px;padding:5px 9px;font-size:11px}
+[data-quota-view="overview"] .pin-provider-btn,[data-quota-view="overview"] .home-quick-action{min-height:44px;padding:5px 9px;font-size:11px}
 [data-quota-view="overview"][data-quota-density="quick"] .provider-windows{display:none}
 [data-quota-view="overview"][data-quota-density="comfortable"] .home-quick-pools{display:none}
 [data-quota-view="overview"] .home-quick-pools{display:flex;flex-wrap:wrap;gap:4px}
@@ -742,9 +742,9 @@ try {
 // cached data if it is genuinely newer than that file's snapshot.
 function stamp(x){
  const m=x?.meta||{};
- const iso=Date.parse(String(m.changedAtISO||''));
+ const iso=typeof m.changedAtISO==='string'?Date.parse(m.changedAtISO):NaN;
  if(Number.isFinite(iso))return iso;
- const match=String(m.updated||'').match(/^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})/);
+ const match=typeof m.updated==='string'?m.updated.match(/^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})/):null;
  if(match)return Date.UTC(+match[1],+match[2]-1,+match[3],+match[4]-6,+match[5]);
  return -Infinity;
 }
@@ -1068,10 +1068,11 @@ function ubBoardRows(data,now){
    let deadline=resetMs!==null?{ms:resetMs,what:'Resets',dateOnly:false}:r&&r.dateOnly&&!passed?{ms:r.ms,what:'Resets',dateOnly:true}:null;
    // A passed reset is shown as passed (sorted with undated rows), never masked by a later access end.
    deadline=passed&&!deadline?{ms:r.ms,what:'Reset passed',dateOnly:r.dateOnly}:capDeadline(deadline);
-   const windowMs=q.window==='weekly'?7*DAY:q.window==='5h'?5*3600000:Number.isFinite(Number(q.cycleHours))&&Number(q.cycleHours)>=1/60&&Number(q.cycleHours)<=8760?Number(q.cycleHours)*3600000:null;
+   const ch=(typeof q.cycleHours==='number'||typeof q.cycleHours==='string'&&q.cycleHours.trim()!=='')?Number(q.cycleHours):NaN;
+   const windowMs=q.window==='weekly'?7*DAY:q.window==='5h'?5*3600000:Number.isFinite(ch)&&ch>=1/60&&ch<=876000?ch*3600000:null;
    const readingMs=ubReadingMs(q);
    let st=ubQuotaState({window:q.window,used,resetMs,passed,readingAgeMs:readingMs===null?NaN:now-readingMs,windowMs,now,endMs});
-   const pace=q.window!=='5h'&&resetMs!==null?ubPace(used,resetMs,windowMs,now,endMs):null;
+   const pace=st.state!=='stale'&&q.window!=='5h'&&resetMs!==null?ubPace(used,resetMs,windowMs,now,endMs):null;
    // A date-only reset with a known window: every possible reset minute of that day is judged (review 8, V1).
    const dayState=st.state==='ok'&&q.window!=='5h'&&resetMs===null&&r&&r.dateOnly&&!passed?ubDayState(used,r,windowMs,now,endMs,'access end'):null;
    if(dayState)st=dayState;
@@ -1103,14 +1104,18 @@ function ubBoardRows(data,now){
  });
 }
 /*USE-BEFORE-END*/
-const MIN_CYCLE_HOURS=1/60,MAX_CYCLE_HOURS=8760;
+const MIN_CYCLE_HOURS=1/60,MAX_CYCLE_HOURS=8760,MAX_LEGACY_CYCLE_HOURS=876000;
 function validCycleHours(v){
  return v===undefined||v===null||v===''||((typeof v==='number'||typeof v==='string'&&v.trim()!=='')&&Number.isFinite(Number(v))&&Number(v)>=MIN_CYCLE_HOURS&&Number(v)<=MAX_CYCLE_HOURS);
+}
+function validCycleHoursLegacy(v){
+ return v===undefined||v===null||v===''||((typeof v==='number'||typeof v==='string'&&v.trim()!=='')&&Number.isFinite(Number(v))&&Number(v)>=MIN_CYCLE_HOURS&&Number(v)<=MAX_LEGACY_CYCLE_HOURS);
 }
 function validUsageReading(r){
  return r===undefined||(r&&typeof r==='object'&&!Array.isArray(r)&&typeof r.source==='string'&&['manual','screenshot','paste'].includes(r.source)&&ubIso(r.recordedAt)!==null);
 }
 function optStr(v){return v===undefined||v===null||typeof v==='string';}
+function optBool(v){return v===undefined||typeof v==='boolean';}
 function validRenewDayStrict(v){
  if(v===undefined||v===null||v==='')return true;
  if(typeof v==='string'){const t=v.trim();if(!t)return true;return /^\d{1,2}$/.test(t)&&Number(t)>=1&&Number(t)<=31;}
@@ -1126,14 +1131,14 @@ function validRevision(v){
  return v===undefined||v===null||v===''||(typeof v==='number'&&Number.isSafeInteger(v)&&v>=0);
 }
 function validDataset(x){
- if(!x||typeof x!=='object'||Array.isArray(x)||!x.meta||typeof x.meta!=='object'||Array.isArray(x.meta)||!validRevision(x.meta.revision))return false;
+ if(!x||typeof x!=='object'||Array.isArray(x)||!x.meta||typeof x.meta!=='object'||Array.isArray(x.meta)||!validRevision(x.meta.revision)||![x.meta.updated,x.meta.version,x.meta.schema,x.meta.owner,x.meta.changedAtISO].every(optStr))return false;
  if(!Array.isArray(x.quotas)||!Array.isArray(x.subs)||!Array.isArray(x.milestones))return false;
- if(!x.subs.every(s=>s&&typeof s.id==='string'&&s.id.length>0&&typeof s.plan==='string'&&s.plan.trim().length>0&&typeof s.provider==='string'&&[s.emails,s.credit,s.memo,s.status,s.cancelDate,s.endDate].every(optStr)&&validRenewDay(s.renewDay)&&validDuet(s)&&ubValidResets(s.fullResets)&&ubValidCredits(s.creditPools)))return false;
+ if(!x.subs.every(s=>s&&typeof s.id==='string'&&s.id.length>0&&typeof s.plan==='string'&&s.plan.trim().length>0&&typeof s.provider==='string'&&[s.emails,s.credit,s.memo,s.status,s.cancelDate,s.endDate].every(optStr)&&optBool(s.endDateVerified)&&validRenewDay(s.renewDay)&&validDuet(s)&&ubValidResets(s.fullResets)&&ubValidCredits(s.creditPools)))return false;
  if(!x.milestones.every(m=>m&&typeof m.id==='string'&&m.id.length>0&&[m.title,m.date,m.kind,m.note].every(optStr)))return false;
  const ids=[...x.subs.map(s=>s.id),...x.quotas.map(q=>q?.id),...x.milestones.map(m=>m.id)];
  if(new Set(ids).size!==ids.length)return false;
  const subs=new Map(x.subs.map(s=>[s.id,s]));
- return x.quotas.every(q=>q&&typeof q.id==='string'&&q.id.length>0&&typeof q.subId==='string'&&subs.has(q.subId)&&typeof q.model==='string'&&q.model.trim()&&[q.scope,q.note,q.behavior,q.nextReset].every(optStr)&&validUsageReading(q.usageReading)&&['5h','weekly','custom'].includes(q.window)&& (q.used===''||q.used===null||typeof q.used==='string'&&q.used.trim()===''||(typeof q.used==='number'||typeof q.used==='string')&&Number.isFinite(Number(q.used))&&Number(q.used)>=0&&Number(q.used)<=100)&& !(isGrokProvider(subs.get(q.subId).provider)&&q.window==='5h'));
+ return x.quotas.every(q=>q&&typeof q.id==='string'&&q.id.length>0&&typeof q.subId==='string'&&subs.has(q.subId)&&typeof q.model==='string'&&q.model.trim()&&[q.scope,q.note,q.behavior,q.nextReset].every(optStr)&&optBool(q.verified)&&optBool(q.project)&&validUsageReading(q.usageReading)&&['5h','weekly','custom'].includes(q.window)&& (q.used===''||q.used===null||typeof q.used==='string'&&q.used.trim()===''||(typeof q.used==='number'||typeof q.used==='string')&&Number.isFinite(Number(q.used))&&Number(q.used)>=0&&Number(q.used)<=100)&& !(isGrokProvider(subs.get(q.subId).provider)&&q.window==='5h'));
 }
 const statusNames={keep:'Keep','conditional-keep':'Keep while possible','cancel-planned':'Cancel planned',trial:'Trial',cancelled:'Cancelled',unknown:'Unknown'};
 const tabs=[['overview','Home','home'],['quotas','Quotas','sliders'],['subscriptions','Plans','wallet'],['deadlines','Dates','calendar'],['backup','Backup','download']];
@@ -1146,7 +1151,7 @@ let usageDraft=null,usageNotice='',usageSeq=0;
 // 3.5.0 review 1 (#1, #9): live sections are rebuilt on the tick even under focus, so they never show a stale balance.
 // Focus is found again by what the control points at (pool, credit, plan, action), never by position; when that item
 // has gone, focus goes to the section's heading instead of jumping to another pool or to the page body.
-const FOCUS_KEYS=['data-focus-pool','data-focus-credit','data-focus-duet','data-focus-reset','data-open-provider','data-open-plan','data-new','data-sub-id','data-ub-toggle','data-home-filter','data-tab','data-quick','data-edit','data-id'];
+const FOCUS_KEYS=['data-focus-pool','data-focus-credit','data-focus-duet','data-focus-reset','data-open-provider','data-open-plan','data-new','data-sub-id','data-ub-toggle','data-home-filter','data-tab','data-quick','data-edit','data-id','data-usage-provider','data-usage-row','data-usage-resetpool','data-usage-invsub','data-usage-inventory','data-usage-verify','data-usage-action'];
 function focusSelector(el){
  if(!el||!el.getAttribute)return null;
  const parts=FOCUS_KEYS.filter(k=>el.hasAttribute(k)).map(k=>`[${k}="${CSS.escape(el.getAttribute(k))}"]`);
@@ -1173,6 +1178,8 @@ function morphNode(a,b){
  for(const at of Array.from(a.attributes))if(at.name!=='tabindex'&&!b.hasAttribute(at.name))a.removeAttribute(at.name);
  for(const at of Array.from(b.attributes))if(a.getAttribute(at.name)!==at.value)a.setAttribute(at.name,at.value);
  morphChildren(a,b);
+ if(a.tagName==='SELECT'&&a!==document.activeElement&&a.value!==b.value)a.value=b.value;
+ if(a.tagName==='INPUT'&&a.type==='checkbox'&&a!==document.activeElement)a.checked=b.hasAttribute('checked');
 }
 function morphChildren(oldP,newP){
  const o=Array.from(oldP.childNodes),n=Array.from(newP.childNodes);
@@ -1252,10 +1259,12 @@ window.addEventListener('popstate',()=>{
 
 
 const HOME_PREF_STORE='ai-quota-ui-preferences-v1';
-let homeQuery='',homeFilter='all',uiPrefsPersisted=true;
+const hasWebLocks=typeof navigator!=='undefined'&&Boolean(navigator.locks&&typeof navigator.locks.request==='function');
+const LOCK_UNAVAILABLE_MESSAGE='Saving is disabled in this browser because cross-tab Web Locks are unavailable. Open this app in a current browser to edit safely.';
+let homeQuery='',homeFilter='all',uiPrefsPersisted=hasWebLocks;
 function loadHomePreferences(){
   try {
-    if(sharedGitHubOrigin || fileMode) return {pins:[],density:'quick'};
+    if(sharedGitHubOrigin || fileMode || !hasWebLocks) { uiPrefsPersisted=false; return {pins:[],density:'quick'}; }
     const value=JSON.parse(localStorage.getItem(HOME_PREF_STORE)||'null');
     if(!value||typeof value!=='object'||Array.isArray(value))return {pins:[],density:'quick'};
     const pins=Array.isArray(value.pins)?value.pins.filter(x=>typeof x==='string'&&x.length<=128).slice(0,60):[];
@@ -1264,7 +1273,7 @@ function loadHomePreferences(){
 }
 let homePrefs=loadHomePreferences();
 function saveHomePreferences(){
-  if(sharedGitHubOrigin||fileMode){uiPrefsPersisted=false;return false}
+  if(sharedGitHubOrigin||fileMode||!hasWebLocks){uiPrefsPersisted=false;return false}
   try {
     const str=JSON.stringify({pins:homePrefs.pins,density:homePrefs.density});
     localStorage.setItem(HOME_PREF_STORE,str);
@@ -1333,7 +1342,7 @@ function today(){return inputNow().slice(0,10)}
 function parseBD(s){if(!s)return null;const x=String(s).trim().match(/^(\d{4})-(\d{2})-(\d{2})(?:[ T](\d{2}):(\d{2}))?$/);if(!x)return null;const y=+x[1],m=+x[2],d=+x[3],h=x[4]===undefined?0:+x[4],minute=x[5]===undefined?0:+x[5];const ms=Date.UTC(y,m-1,d,h-6,minute),test=new Date(ms+21600000);if(test.getUTCFullYear()!==y||test.getUTCMonth()!==m-1||test.getUTCDate()!==d||h>23||minute>59)return null;return {ms,dateOnly:x[4]===undefined,ymd:`${x[1]}-${x[2]}-${x[3]}`}}
 function fmtDate(s){const d=parseBD(s);return d?d.dateOnly?dayFmt.format(new Date(d.ms)):fullFmt.format(new Date(d.ms)):'Not set'}
 function difference(date){const p=parseBD(date);if(!p)return {text:'Not set',state:'unknown'};if(p.dateOnly){const a=Date.parse(today()+'T00:00:00Z'),b=Date.parse(p.ymd+'T00:00:00Z');const days=Math.round((b-a)/86400000);return {text:days<0?'Review date':days===0?'Today · time unknown':`${days}d left`,state:days<0?'expired':days<2?'soon':'future'}}const diff=p.ms-Date.now();if(diff<0)return {text:'Past · verify',state:'expired'};const t=Math.floor(diff/60000),d=Math.floor(t/1440),h=Math.floor((t%1440)/60),m=t%60;return {text:`${d?d+'d ':''}${h}h ${m}m`,state:diff<86400000?'soon':'future'}}
-function nextReset(q){const p=parseBD(q.nextReset);if(!p||p.dateOnly||!q.project||!q.cycleHours||q.behavior==='usage-triggered'||!validCycleHours(q.cycleHours))return {date:q.nextReset||'',estimated:false};const cycle=Number(q.cycleHours)*3600000;if(cycle<=0||!Number.isFinite(cycle)||p.ms>Date.now())return {date:q.nextReset,estimated:false};const cycles=Math.floor((Date.now()-p.ms)/cycle)+1,targetMs=p.ms+cycles*cycle,dt=new Date(targetMs);if(!Number.isFinite(cycles)||!Number.isFinite(dt.getTime()))return {date:q.nextReset,estimated:false};const parts=new Intl.DateTimeFormat('en-CA',{timeZone:BD,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(dt);const r={};parts.forEach(x=>r[x.type]=x.value);return {date:`${r.year}-${r.month}-${r.day} ${r.hour}:${r.minute}`,estimated:true}}
+function nextReset(q){const p=parseBD(q.nextReset);if(!p||p.dateOnly||q.project!==true||!q.cycleHours||q.behavior==='usage-triggered'||!validCycleHoursLegacy(q.cycleHours))return {date:q.nextReset||'',estimated:false};const cycle=Number(q.cycleHours)*3600000;if(cycle<=0||!Number.isFinite(cycle)||p.ms>Date.now())return {date:q.nextReset,estimated:false};const cycles=Math.floor((Date.now()-p.ms)/cycle)+1,targetMs=p.ms+cycles*cycle,dt=new Date(targetMs);if(!Number.isFinite(cycles)||!Number.isFinite(dt.getTime()))return {date:q.nextReset,estimated:false};const parts=new Intl.DateTimeFormat('en-CA',{timeZone:BD,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(dt);const r={};parts.forEach(x=>r[x.type]=x.value);return {date:`${r.year}-${r.month}-${r.day} ${r.hour}:${r.minute}`,estimated:true}}
 // N6 (review 2): the account part of a plan's label. A saved account name if there is one; otherwise, when another
 // plan has the same name, "Account N" by saved order, so the same plan gets the same number on every screen.
 function planAccountText(s){
@@ -1359,14 +1368,12 @@ function nav(){
  });
 }
 function storageProbe(){
- if(fileMode)return false;
+ if(fileMode||!hasWebLocks)return false;
  try{const k='__quota_probe__';localStorage.setItem(k,'ok');const ok=localStorage.getItem(k)==='ok';localStorage.removeItem(k);return ok;}
  catch(_){return false;}
 }
 const stableStorage=storageProbe();
 if(!stableStorage)storageFailed=true;
-const hasWebLocks=typeof navigator!=='undefined'&&Boolean(navigator.locks&&typeof navigator.locks.request==='function');
-const LOCK_UNAVAILABLE_MESSAGE='Saving is disabled in this browser because cross-tab Web Locks are unavailable. Open this app in a current browser to edit safely.';
 function save(){
   // F1: never overwrite a malformed cached dataset or write an invalid in-memory dataset.
   if(sharedGitHubOrigin||recoveryRequired||!hasWebLocks||!validDataset(data)){
@@ -1403,6 +1410,7 @@ function guardWriteEntry(kind='edit'){
   if(recoveryRequired){alert('Read-only recovery: export the stored copy first. Edits are blocked.');return false;}
   if(sharedGitHubOrigin){alert(kind==='import'?'PRIVATE IMPORT HOLD: Use a dedicated Firebase Hosting hostname, not this shared GitHub Pages URL.':'Editing is disabled on this shared GitHub Pages host. Use the dedicated Firebase web.app site.');return false;}
   if(!hasWebLocks){alert(LOCK_UNAVAILABLE_MESSAGE);return false;}
+  if(!stableStorage){alert('Browser storage is unavailable. Your edits cannot be saved on this device.');return false;}
   if(stableStorage&&!storeIsCurrent()){alert(STALE_TAB_MESSAGE);return false;}
   return true;
 }
@@ -1438,13 +1446,13 @@ async function runSerializedWrite(fn){
     return 'lock_failed';
   }
 }
-async function commitLocked(next,stillOwned=null){
+async function commitLocked(next,stillOwned=null,baseSnapshot=null){
   if(!hasWebLocks){
     storageFailed=true;lastSaved=false;updateSaveStatus();
     alert(LOCK_UNAVAILABLE_MESSAGE);
     return false;
   }
-  const expectedSnapshot=JSON.stringify(data);
+  const expectedSnapshot=baseSnapshot!==null?baseSnapshot:JSON.stringify(data);
   const res=await runSerializedWrite(()=>{
     if(stillOwned&&!stillOwned())return 'cancelled';
     return commitCore(next,expectedSnapshot);
@@ -1480,7 +1488,7 @@ function changeTab(t){if(!tabs.some(x=>x[0]===t))return;if(t==='quotas'&&tab!=='
 function section(title,small){return `<div class="page-actions"><div class="section-label"><h2>${title}</h2>${small?`<small>${small}</small>`:''}</div></div>`}
 function pageHead(h,p){return `<div class="page-head"><h1>${h}</h1><p>${p}</p></div>`}
 function stat(label,num,detail,isWarn=false){return `<div class="card stat"><div class="label">${escapeHTML(label)}</div><div class="number ${isWarn?'warn':''}">${escapeHTML(num)}</div><div class="detail">${escapeHTML(detail)}</div></div>`}
-function quotaCard(q){const s=subFor(q),pr=providerStyle(s.provider),u=Number.isFinite(quotaUsed(q.used))?quotaUsed(q.used):null,reset=nextReset(q),rel=difference(reset.date),kind=q.window==='5h'?'5-hour':q.window==='weekly'?'Weekly':'Other';return `<article class="card quota-card" data-quota-id="${escapeHTML(q.id)}"><div class="quota-head"><div class="provider-dot ${pr[0]}" aria-hidden="true">${pr[1]}</div><div class="quota-main"><div class="quota-title">${escapeHTML(q.model)}</div><div class="quota-caption">${escapeHTML(s.plan)} · ${escapeHTML(q.scope)}</div></div><span class="inline-tag ${q.window==='5h'?'h5':q.window}">${kind}</span></div><div class="quota-usage"><div class="used">${u===null?'—':u+'%'} <span>used</span></div><div class="remaining ${u===null?'unknown':''}">${u===null?'Remaining unknown':(100-u)+'% remaining'}</div></div><div class="progress" role="meter" aria-label="Used allowance" aria-valuemin="0" aria-valuemax="100" ${u===null?'':'aria-valuenow="'+u+'"'}><div class="fill ${u!==null&&u>=90?'critical':u!==null&&u>=75?'high':''}" style="width:${u===null?0:u}%"></div></div><div class="quota-foot"><div class="reset-wrap"><div class="label">${reset.estimated?'Estimated reset':'Tracked reset'}</div><div class="time ${rel.state==='expired'?'muted':''}" data-countdown-date="${escapeHTML(reset.date)}">${escapeHTML(rel.text)}</div><div class="date">${escapeHTML(fmtDate(reset.date))}</div></div><button class="tiny-btn" data-quick="${escapeHTML(q.id)}" aria-label="Quick update ${escapeHTML(q.model)}">Update</button></div><details class="mini-details"><summary>Details & more actions</summary><div class="detail-content"><div class="details-row"><b>Behavior:</b> ${escapeHTML(q.behavior||'manual')} · ${q.verified?'Marked verified':'Owner-reported / unchecked'}</div><div class="details-row">${escapeHTML(q.note||'No additional notes')}</div><div class="detail-actions"><button class="btn sm" data-edit="quota" data-id="${escapeHTML(q.id)}">Full edit</button><button class="btn sm soft" data-copy="${escapeHTML(q.id)}">Duplicate</button><button class="btn sm danger" data-delete="quota" data-id="${escapeHTML(q.id)}">Delete</button></div></div></details></article>`}
+function quotaCard(q){const s=subFor(q),pr=providerStyle(s.provider),u=Number.isFinite(quotaUsed(q.used))?quotaUsed(q.used):null,reset=nextReset(q),rel=difference(reset.date),kind=q.window==='5h'?'5-hour':q.window==='weekly'?'Weekly':'Other';return `<article class="card quota-card" data-quota-id="${escapeHTML(q.id)}"><div class="quota-head"><div class="provider-dot ${pr[0]}" aria-hidden="true">${pr[1]}</div><div class="quota-main"><div class="quota-title">${escapeHTML(q.model)}</div><div class="quota-caption">${escapeHTML(s.plan)} · ${escapeHTML(q.scope)}</div></div><span class="inline-tag ${q.window==='5h'?'h5':q.window}">${kind}</span></div><div class="quota-usage"><div class="used">${u===null?'—':u+'%'} <span>used</span></div><div class="remaining ${u===null?'unknown':''}">${u===null?'Remaining unknown':(100-u)+'% remaining'}</div></div><div class="progress" role="meter" aria-label="Used allowance" aria-valuemin="0" aria-valuemax="100" ${u===null?'':'aria-valuenow="'+u+'"'}><div class="fill ${u!==null&&u>=90?'critical':u!==null&&u>=75?'high':''}" style="width:${u===null?0:u}%"></div></div><div class="quota-foot"><div class="reset-wrap"><div class="label">${reset.estimated?'Estimated reset':'Tracked reset'}</div><div class="time ${rel.state==='expired'?'muted':''}" data-countdown-date="${escapeHTML(reset.date)}">${escapeHTML(rel.text)}</div><div class="date">${escapeHTML(fmtDate(reset.date))}</div></div><button class="tiny-btn" data-quick="${escapeHTML(q.id)}" aria-label="Quick update ${escapeHTML(q.model)}">Update</button></div><details class="mini-details"><summary>Details & more actions</summary><div class="detail-content"><div class="details-row"><b>Behavior:</b> ${escapeHTML(q.behavior||'manual')} · ${q.verified===true?'Marked verified':'Owner-reported / unchecked'}</div><div class="details-row">${escapeHTML(q.note||'No additional notes')}</div><div class="detail-actions"><button class="btn sm" data-edit="quota" data-id="${escapeHTML(q.id)}">Full edit</button><button class="btn sm soft" data-copy="${escapeHTML(q.id)}">Duplicate</button><button class="btn sm danger" data-delete="quota" data-id="${escapeHTML(q.id)}">Delete</button></div></div></details></article>`}
 function upcomingItems(){const rows=[];data.milestones.forEach(m=>{if(parseBD(m.date))rows.push({group:'milestone',id:m.id,title:m.title,date:m.date,kind:m.kind,note:m.note})});data.subs.forEach(s=>{if(parseBD(s.cancelDate))rows.push({group:'sub',id:s.id,title:accountLabel(s),short:s.plan,acct:planAccountText(s),date:s.cancelDate,kind:'Planned cancel',note:s.memo});if(parseBD(s.endDate))rows.push({group:'sub',id:s.id,title:accountLabel(s),short:s.plan,acct:planAccountText(s),date:s.endDate,kind:(s.status==='trial'?'Trial ends':'Access ends')+(s.endDateVerified===true?'':' · verify date'),note:s.memo})});return rows.sort((a,b)=>parseBD(a.date).ms-parseBD(b.date).ms)}
 function monthly(day){if(!validRenewDay(day)||day===undefined||day===null||day==='')return '';const t=typeof day==='string'?day.trim():day;if(t==='')return '';const n=Number(t);if(!Number.isInteger(n)||n<1||n>31)return '';let [y,m]=today().split('-').map(Number);for(let i=0;i<15;i++){const yy=y+Math.floor((m-1+i)/12),mm=(m-1+i)%12+1,last=new Date(Date.UTC(yy,mm,0)).getUTCDate(),d=`${yy}-${String(mm).padStart(2,'0')}-${String(Math.min(n,last)).padStart(2,'0')}`;if(d>=today())return d}return ''}
 function allEvents(){const rows=upcomingItems();data.quotas.forEach(q=>{const reset=nextReset(q),rp=parseBD(reset.date),end=ubAccessEnd(subFor(q));if(end&&rp&&((end.dateOnly||rp.dateOnly)?rp.ymd>end.ymd:rp.ms>end.ms))return;if(rp)rows.push({group:'quota',id:q.id,title:`${subFor(q).plan} · ${q.model} (${q.window})`,date:reset.date,kind:reset.estimated?'Estimated quota reset':'Tracked quota reset',note:q.note})});data.subs.forEach(s=>{const dt=monthly(s.renewDay);if(dt&&s.status!=='cancelled')rows.push({group:'sub',id:s.id,title:`${s.plan} · expected renewal day`,date:dt,kind:'Renewal · exact time unknown',note:'Derived monthly day; charge/date unverified'})});return rows.sort((a,b)=>parseBD(a.date).ms-parseBD(b.date).ms)}
@@ -1505,7 +1513,7 @@ function windowCell(sub,quotaRows,window,label){
   }
   const q=rows[0],known=Number.isFinite(quotaUsed(q.used)),used=known?Number(q.used):null,reset=nextReset(q),count=reset.date?difference(reset.date).text:'Reset not entered';
   return `<div class="provider-window pool-${window}" aria-label="${escapeHTML(label)} quota for ${escapeHTML(q.model)}">
-    <div class="provider-window-title">${escapeHTML(label)}<span>${q.verified?'Checked':'Manual'}</span></div>
+    <div class="provider-window-title">${escapeHTML(label)}<span>${q.verified===true?'Checked':'Manual'}</span></div>
     <div class="provider-window-value">${known?used+'% used':'Unknown'}</div>
     <div class="provider-window-remaining">${known?100-used+'% remaining':escapeHTML(q.model)}</div>
     <div class="provider-mini-track" role="meter" aria-label="${escapeHTML(label)} used percentage" aria-valuemin="0" aria-valuemax="100" ${known?'aria-valuenow="'+used+'"':''}><div class="provider-mini-fill" style="width:${known?used:0}%"></div></div>
@@ -1906,8 +1914,8 @@ function hxLeftText(d,now){
 }
 function hxRowKey(row){
  if(row.type==='quota')return 'q:'+row.q.id;
- if(row.type==='reset')return 'r:'+row.f.id;
- return row.duet?'d:'+row.key:'c:'+(row.c?row.c.id:'');
+ if(row.type==='reset')return 'r:'+row.subId+':'+row.f.id;
+ return row.duet?'d:'+row.subId+':'+row.key:'c:'+row.subId+':'+(row.c?row.c.id:'');
 }
 function ubRowMarkup(row,now){
  const {s,state,deadline}=row,plan=planDisplayName(s);
@@ -2043,7 +2051,8 @@ function planTile(s){
  const renewal=s.status==='cancelled'?'':monthly(s.renewDay);
  const timing=s.status==='cancelled'?cancelledAccessLabel(s):renewal?difference(renewal).text:'Unknown renewal';
  const tone=s.status==='cancelled'||s.status==='unknown'?'old':s.status==='cancel-planned'||s.status==='conditional-keep'?'use':'ok';
- return `<button class="cockpit-plan-tile hx-row" data-open-plan="${escapeHTML(s.id)}"><span class="cockpit-avatar ${cl}">${av}</span><strong class="hx-title">${escapeHTML(s.plan)}</strong><span class="inline-tag hx-chip hx-${tone}">${escapeHTML(status)}</span><span class="hx-main plan-timing">${escapeHTML(timing)}</span><small class="hx-detail">${escapeHTML(s.provider)}</small></button>`;
+ const detail=[s.provider,planAccountText(s)].filter(Boolean).join(' · ');
+ return `<button class="cockpit-plan-tile hx-row" data-open-plan="${escapeHTML(s.id)}"><span class="cockpit-avatar ${cl}">${av}</span><strong class="hx-title">${escapeHTML(s.plan)}</strong><span class="inline-tag hx-chip hx-${tone}">${escapeHTML(status)}</span><span class="hx-main plan-timing">${escapeHTML(timing)}</span><small class="hx-detail">${escapeHTML(detail)}</small></button>`;
 }
 function visualPlans(){
  const active=data.subs.filter(s=>s.status!=='cancelled'),cancelled=data.subs.filter(s=>s.status==='cancelled');
@@ -2249,7 +2258,7 @@ function render(){
   updateSaveStatus();
   refreshLive();
 }
-function refreshLive(){$('#localClock').textContent=new Intl.DateTimeFormat('en-GB',{timeZone:BD,day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit',hour12:true}).format(new Date());$('#lastEdit').textContent='Last edit '+(data.meta.updated||'not yet edited');$$('[data-countdown-date]').forEach(n=>n.textContent=difference(n.getAttribute('data-countdown-date')).text);
+function refreshLive(){$('#localClock').textContent=new Intl.DateTimeFormat('en-GB',{timeZone:BD,day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit',hour12:true}).format(new Date());$('#lastEdit').textContent='Last edit '+(typeof data.meta?.updated==='string'&&data.meta.updated?data.meta.updated:'not yet edited');$$('[data-countdown-date]').forEach(n=>n.textContent=difference(n.getAttribute('data-countdown-date')).text);
  const nextWeekly=$('#homeNextWeekly');
  if(nextWeekly){
   const nw=nextWeeklyMarkup();
@@ -2350,7 +2359,7 @@ function refreshOpenSheetStatus(now=Date.now()){
  });
 }
 const defs={quota:[['subId','Subscription','select-sub'],['model','Model / quota name','text'],['scope','Account / tracked scope','text'],['window','Window type','select-window'],['used','Used % (blank if unknown)','number'],['nextReset','Next reset (Dhaka)','date-text'],['behavior','Reset behavior','select-behavior'],['cycleHours','Projection interval (hours)','number'],['project','Enable estimated projection','checkbox'],['verified','Personally verified in provider UI','checkbox'],['note','Notes','textarea']],sub:[['provider','Provider','text'],['plan','Plan name','text'],['emails','Accounts / members','textarea'],['status','Decision','select-status'],['renewDay','Renewal day (1–31)','number'],['cancelDate','Planned cancel (date)','date-text'],['endDate','Access ends','date-text'],['endDateVerified','Access end verified in provider UI','checkbox'],['credit','Credit notes','textarea'],['memo','Other notes','textarea']],milestone:[['title','Title','text'],['date','Due date','date-text'],['kind','Category','text'],['note','Notes','textarea']]};
-function field(name,label,type,value){const rawV=value??'',v=name==='renewDay'&&rawV!==''&&validRenewDay(rawV)?String(Number(String(rawV).trim())):rawV,safe=escapeHTML(v);let control='';if(type==='checkbox')return `<label class="inline-check full"><input name="${name}" type="checkbox" ${v?'checked':''}> ${escapeHTML(label)}</label>`;if(type==='textarea')control=`<textarea name="${name}" rows="3">${safe}</textarea>`;else if(type==='select-sub')control=`<select name="${name}">${data.subs.map(s=>`<option value="${escapeHTML(s.id)}" ${v===s.id?'selected':''}>${escapeHTML(accountLabel(s))}</option>`).join('')}</select>`;else if(type==='select-window')control=`<select name="${name}">${[['weekly','Weekly'],['5h','5-hour'],['custom','Custom / Bot']].map(([k,l])=>`<option value="${k}" ${k===v?'selected':''}>${l}</option>`).join('')}</select>`;else if(type==='select-behavior')control=`<select name="${name}">${[['usage-triggered','Usage-triggered / manual'],['time-driven','Time-driven / optional projection'],['weekly-scheduled','Weekly schedule'],['manual','Manual only']].map(([k,l])=>`<option value="${k}" ${v===k?'selected':''}>${l}</option>`).join('')}</select>`;else if(type==='select-status')control=`<select name="${name}">${Object.entries(statusNames).map(([k,l])=>`<option value="${k}" ${v===k?'selected':''}>${escapeHTML(l)}</option>`).join('')}</select>`;else control=`<input type="${type==='number'?'number':'text'}" name="${name}" value="${safe}" ${type==='number'?(['used','remaining'].includes(name)?'step="any" min="0" max="100" inputmode="decimal"':'step="any" inputmode="decimal"'):type==='date-text'?'placeholder="2026-11-18 09:00" inputmode="text"':''}>`;return `<label class="formlabel ${['model','scope','note','emails','memo','credit','plan','title'].includes(name)?'full':''}">${escapeHTML(label)}${control}${type==='date-text'?`<span class="date-chip-row"><button type="button" data-date-shift="5" data-date-target="${name}">Now +5h</button><button type="button" data-date-shift="24" data-date-target="${name}">Now +1d</button><button type="button" data-date-shift="168" data-date-target="${name}">Now +7d</button></span>`:''}</label>`}
+function field(name,label,type,value){const rawV=value??'',v=name==='renewDay'&&rawV!==''&&validRenewDay(rawV)?String(Number(String(rawV).trim())):rawV,safe=escapeHTML(v);let control='';if(type==='checkbox')return `<label class="inline-check full"><input name="${name}" type="checkbox" ${v===true?'checked':''}> ${escapeHTML(label)}</label>`;if(type==='textarea')control=`<textarea name="${name}" rows="3">${safe}</textarea>`;else if(type==='select-sub')control=`<select name="${name}">${data.subs.map(s=>`<option value="${escapeHTML(s.id)}" ${v===s.id?'selected':''}>${escapeHTML(accountLabel(s))}</option>`).join('')}</select>`;else if(type==='select-window')control=`<select name="${name}">${[['weekly','Weekly'],['5h','5-hour'],['custom','Custom / Bot']].map(([k,l])=>`<option value="${k}" ${k===v?'selected':''}>${l}</option>`).join('')}</select>`;else if(type==='select-behavior')control=`<select name="${name}">${[['usage-triggered','Usage-triggered / manual'],['time-driven','Time-driven / optional projection'],['weekly-scheduled','Weekly schedule'],['manual','Manual only']].map(([k,l])=>`<option value="${k}" ${v===k?'selected':''}>${l}</option>`).join('')}</select>`;else if(type==='select-status')control=`<select name="${name}">${Object.entries(statusNames).map(([k,l])=>`<option value="${k}" ${v===k?'selected':''}>${escapeHTML(l)}</option>`).join('')}</select>`;else control=`<input type="${type==='number'?'number':'text'}" name="${name}" value="${safe}" ${type==='number'?(['used','remaining'].includes(name)?'step="any" min="0" max="100" inputmode="decimal"':'step="any" inputmode="decimal"'):type==='date-text'?'placeholder="2026-11-18 09:00" inputmode="text"':''}>`;return `<label class="formlabel ${['model','scope','note','emails','memo','credit','plan','title'].includes(name)?'full':''}">${escapeHTML(label)}${control}${type==='date-text'?`<span class="date-chip-row"><button type="button" data-date-shift="5" data-date-target="${name}">Now +5h</button><button type="button" data-date-shift="24" data-date-target="${name}">Now +1d</button><button type="button" data-date-shift="168" data-date-target="${name}">Now +7d</button></span>`:''}</label>`}
 function newItem(kind){if(kind==='quota')return {id:'quota-'+Date.now(),subId:data.subs[0]?.id||'',scope:'',model:'',window:'weekly',used:'',nextReset:'',behavior:'manual',cycleHours:'',project:false,verified:false,note:''};if(kind==='sub')return {id:'sub-'+Date.now(),provider:'',plan:'',emails:'',status:'unknown',renewDay:'',cancelDate:'',endDate:'',credit:'',memo:''};return {id:'milestone-'+Date.now(),title:'',date:'',kind:'quota-target',note:''}}
 function duetFields(promo){
  const dateField=(name,label,value)=>`<label class="formlabel">${label}<input name="${name}" value="${escapeHTML(value??'')}" placeholder="YYYY-MM-DD or YYYY-MM-DD HH:MM"></label>`;
@@ -2374,7 +2383,7 @@ function edit(kind,id,quick=false,itemId=null){
  const entry=nested&&itemId?(Array.isArray(orig[listKey])?orig[listKey]:[]).find(x=>x.id===itemId):null;
  if(nested&&itemId&&!entry)return;
  const item=orig?copy(orig):newItem(kind),label={quota:'quota',sub:'plan',milestone:'deadline'}[kind];
- editor={kind,key,id,item,quick,itemId:nested?itemId:null,cancelled:false};restoreFocus=document.activeElement;restoreFocusSelector=focusSelector(restoreFocus);
+ editor={kind,key,id,item,quick,itemId:nested?itemId:null,cancelled:false,editToken:0};restoreFocus=document.activeElement;restoreFocusSelector=focusSelector(restoreFocus);
  $('#sheetTitle').textContent=kind==='reset'?(entry?'Edit full reset':'Add full reset'):kind==='credit'?(entry?'Edit credit pool':'Add credit pool'):kind==='duet'?'Claude Duet promo credit':quick?'Quick update · '+item.model+' · '+accountLabel(subFor(item))+' · '+({weekly:'Weekly','5h':'5-hour',custom:'Custom'}[item.window]||''):`${id?'Edit':'Add'} ${label}`;
  $('#sheetHint').textContent=nested?`${accountLabel(item)}. Manual entry from the provider screen; dates in Dhaka time.`:kind==='duet'?`${accountLabel(item)}. Enter the provider readings in USD. Leave dates blank until confirmed and use Dhaka time when known.`:'Save updates this dashboard in your current browser. No download needed.';
  $('#sheetFields').innerHTML=kind==='reset'?resetFields(entry):kind==='credit'?creditFields(entry):kind==='duet'?duetFields(item.duet):quick?quickEditorFields(item):defs[kind].map(([n,l,t])=>field(n,l,t,item[n])).join('');
@@ -2470,8 +2479,10 @@ function quickEditorFields(item){
   ${field('used','Used %','number',item.used)}
   <details class="quick-update-details"><summary>Reset and verification</summary>${resets}${verified}</details>`;
 }
+$('#editForm').addEventListener('change',()=>{if(editor)editor.editToken++;});
 $('#editForm').addEventListener('input',event=>{
  const input=event.target;
+ if(editor)editor.editToken++;
  if(editor?.kind==='sub'&&input.name==='endDate')event.currentTarget.elements.endDateVerified.checked=false;
  if(editor?.kind==='quota'&&['remaining','used'].includes(input.name))editor.usageTouched=true;
  if(!editor?.quick||!['remaining','used'].includes(input.name))return;
@@ -2544,7 +2555,7 @@ async function submitEditor(event){
    if(!editor.quick||(type==='checkbox'?Boolean(obj[n]):String(obj[n]??''))!==value)obj[n]=value;
   }
   const error=validateItem(editor.kind,obj);if(error){const box=$('#sheetError');box.textContent=error;box.hidden=false;const key=/usage/i.test(error)?'used':/reset/i.test(error)?'nextReset':/model/i.test(error)?'model':/plan/i.test(error)?'plan':/date/i.test(error)?'date':null;const field=key?event.currentTarget.elements[key]:null;if(field){field.setAttribute('aria-invalid','true');field.focus()}return;}$('#sheetError').hidden=true;event.currentTarget.querySelectorAll('[aria-invalid]').forEach(n=>n.removeAttribute('aria-invalid'));
-  const next=copy(data),list=next[editor.key],i=list.findIndex(x=>x.id===editor.id);
+  const snap=JSON.stringify(data),next=copy(data),list=next[editor.key],i=list.findIndex(x=>x.id===editor.id);
   if(editor.kind==='quota'){
    const previous=list[i];
    const identityChanged=previous&&['subId','model','scope','window'].some(key=>String(previous[key]??'')!==String(obj[key]??''));
@@ -2554,10 +2565,12 @@ async function submitEditor(event){
   if(i>=0)list[i]=obj;else list.push(obj);
   const continueQuota=editor.kind==='sub'&&quotaOnboarding;
   const resumeProvider=['quota','reset','credit'].includes(editor.kind)?returnToProvider:null;
-  const curEditor=editor;curEditor.saving=true;
-  const savedOk=await commitLocked(next,()=>editor===curEditor&&!curEditor.cancelled);
+  const curEditor=editor,token=curEditor.editToken;
+  const stillOwned=()=>editor===curEditor&&!curEditor.cancelled&&curEditor.editToken===token;
+  curEditor.saving=true;
+  const savedOk=await commitLocked(next,stillOwned,snap);
   curEditor.saving=false;
-  if(!savedOk||editor!==curEditor||curEditor.cancelled)return;
+  if(!savedOk||!stillOwned())return;
   closeSheet(()=>{if(continueQuota){changeTab('quotas');edit('quota');$('#sheetHint').textContent='Step 2 of 2: Choose the new Plan, enter a model and save the quota.';}else if(resumeProvider&&data.subs.some(s=>s.id===resumeProvider)){visualDialog('provider',resumeProvider);}});
 }
 function exportFile(name,contents,type){
@@ -2597,12 +2610,13 @@ async function importDataset(x,stillOwned=null){
  if(dateError){alert('Import stopped. '+dateError);return false;}
  // A supplied projection interval must be within a safe finite range of hours, as the editor requires (review 8, V4 / D07). Blank stays allowed;
  // only import is checked, so stored data never becomes newly locked on load.
- const badCycleIndex=x.quotas.findIndex(q=>!validCycleHours(q.cycleHours));
+ const badCycleIndex=x.quotas.findIndex(q=>!validCycleHoursLegacy(q.cycleHours));
  if(badCycleIndex>=0){alert('Import stopped. Quotas, row '+(badCycleIndex+1)+' — projection interval (hours) must be a positive number of hours or blank.');return false;}
  if(stillOwned&&!stillOwned())return false;
+ const snap=JSON.stringify(data);
  if(!confirm('Import replaces all currently saved entries. Export your existing JSON backup first if you need it. Proceed?'))return false;
  if(stillOwned&&!stillOwned())return false;
- const ok=await commitLocked(copy(x),stillOwned);
+ const ok=await commitLocked(copy(x),stillOwned,snap);
  if(stillOwned&&!stillOwned())return false;
  if(!ok){alert('Import not saved. Your prior browser records remain unchanged.');return false;}
  alert('Import saved. Reopen the same HTTPS address to verify persistence.');return true;
@@ -2801,13 +2815,13 @@ function usagePanelHTML(){
   const rpool=hasR?data.quotas.find(q=>q.id===d.rsel):null;
   const resetHtml=hasR?`<div class="usage-row"><strong>Full resets available: ${p.resets.items.length}</strong> <span class="inline-tag">${d.rsel==='skip'?'No note line':d.rsel===''?'Choose a pool':'Will be saved in the pool note'}</span>${p.resets.avail!==null&&p.resets.avail!==p.resets.items.length?`<div class="help-note">The screen says ${p.resets.avail} available but ${p.resets.items.length} could be read.</div>`:''}<div class="help-note">${p.resets.items.map(i=>escapeHTML(i.kind+' · expires '+i.expires)).join('<br>')}</div><label class="sr-only" for="usageResetPool">Pool whose note stores the full resets</label><select id="usageResetPool" data-usage-resetpool><option value="" ${d.rsel===''?'selected':''}>Choose pool…</option><option value="skip" ${d.rsel==='skip'?'selected':''}>Do not save a note line</option>${(d.rmatch&&d.rmatch.candidates.length?data.quotas.filter(q=>d.rmatch.candidates.includes(q.id)):data.quotas.filter(q=>data.subs.some(s=>s.id===q.subId&&s.status!=='cancelled'))).map(q=>`<option value="${escapeHTML(q.id)}" ${d.rsel===q.id?'selected':''}>${label(q)}</option>`).join('')}</select><div class="help-note">Saved as one line in that pool's note. Your other note text is kept; the quota numbers are not changed.${rpool?' Old note: '+escapeHTML(rpool.note?String(rpool.note).slice(0,80):'empty'):''}</div><label class="inline-check"><input type="checkbox" data-usage-inventory ${invOn?'checked':''}> <span>Add to an account's Full reset inventory (already-listed resets are skipped)</span></label>${invOn?`<label class="paste-label" for="usageInvSub">Account for the Full reset inventory</label><select id="usageInvSub" data-usage-invsub><option value="" ${invSub===''?'selected':''}>Choose account…</option>${data.subs.filter(s=>s.status!=='cancelled').map(s=>`<option value="${escapeHTML(s.id)}" ${invSub===s.id?'selected':''}>${escapeHTML([s.provider,accountLabel(s)].join(' · '))}</option>`).join('')}</select>`:'<div class="help-note">Inventory: not saved.</div>'}${p.resets.notes.map(n=>`<div class="help-note">${escapeHTML(n)}</div>`).join('')}</div>`:'';
   const skipped=p.skipped.length?`<p class="help-note">Not used: ${p.skipped.map(s=>escapeHTML(s.label+' ('+s.reason+')')).join('; ')}</p>`:'';
-  const prov=`<label for="usageProvider" class="paste-label">Provider</label><select id="usageProvider"><option value="" ${d.providerChoice===''?'selected':''}>Auto${p.detected?' ('+UP_PROV_NAME[p.detected]+')':' — not detected'}</option>${['claude','codex','gemini','antigravity','grok'].map(k=>`<option value="${k}" ${d.providerChoice===k?'selected':''}>${k==='codex'?'Codex / ChatGPT':UP_PROV_NAME[k]}</option>`).join('')}</select>`;
+  const prov=`<label for="usageProvider" class="paste-label">Provider</label><select id="usageProvider" data-usage-provider="true"><option value="" ${d.providerChoice===''?'selected':''}>Auto${p.detected?' ('+UP_PROV_NAME[p.detected]+')':' — not detected'}</option>${['claude','codex','gemini','antigravity','grok'].map(k=>`<option value="${k}" ${d.providerChoice===k?'selected':''}>${k==='codex'?'Codex / ChatGPT':UP_PROV_NAME[k]}</option>`).join('')}</select>`;
   const why=blocked?'Saving is blocked here (recovery mode or shared origin).':dups.length?'Two rows target the same pool: skip one.':unresolved?'Choose a pool or skip for every row.':invOn&&!invSub?'Choose an account for the Full reset inventory, or untick it.':!applied?'Nothing to apply: every row is skipped.':d.fromOcr&&!d.verified?'Tick the box to confirm you compared the numbers with your screen.':'';
   return `${notice}<div class="card help usage-preview"><h3>Preview — nothing saved yet</h3><p class="help-note">Manual paste, no provider sync. Each row updates one pool only; percentages are never averaged.</p>${prov}${rowsHtml}${resetHtml}${skipped}${d.fromOcr?`<label class="inline-check"><input type="checkbox" data-usage-verify ${d.verified?'checked':''}/> <span>Read by OCR, which can misread digits: I compared these numbers with my screen.</span></label>`:''}${why?`<div class="notice warn" role="status">${escapeHTML(why)}</div>`:''}<div class="button-row"><button class="btn primary" data-usage-action="confirm" ${why?'disabled':''}>Confirm &amp; save</button><button class="btn" data-usage-action="cancel">Cancel</button></div></div>`;
  }
  return `${notice}<details class="card help usage-paste" ${d&&d.error?'open':''}><summary>Paste usage text (Claude /usage · Codex /status)</summary><p class="help-note">Manual paste only. Nothing is sent anywhere and nothing is saved until you confirm a preview.</p><label for="usagePaste" class="paste-label">Paste text</label><textarea id="usagePaste" rows="6" maxlength="20000" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Paste the /usage or /status output here" ${blocked?'disabled':''}>${escapeHTML(d?d.text:'')}</textarea><div data-ocr-slot></div><div class="button-row"><button class="btn primary" data-usage-action="preview" ${blocked?'disabled':''}>Preview changes</button></div><div class="notice warn" role="alert" ${d&&d.error?'':'hidden'}>${escapeHTML(d?d.error:'')}</div></details>`;
 }
-function usageRefresh(){const el=$('#usagePanel');if(el)el.innerHTML=usagePanelHTML();}
+function usageRefresh(){const el=$('#usagePanel');if(el)replaceKeepingFocus(el,usagePanelHTML());}
 function usageRun(text,choice,fromOcr){
  ++usageSeq;
  const parsed=parseUsageText(text,inputNow(),choice||null);
@@ -2818,16 +2832,16 @@ function usageRun(text,choice,fromOcr){
  usageRefresh();
 }
 async function doUsageAction(which){
- if(which==='preview'){if(recoveryRequired){alert('Read-only recovery: export the stored copy first. Edits are blocked.');return;}if(sharedGitHubOrigin){alert('PRIVATE IMPORT HOLD: Use a dedicated Firebase Hosting hostname, not this shared GitHub Pages URL.');return;}if(!hasWebLocks){alert(LOCK_UNAVAILABLE_MESSAGE);return;}const area=$('#usagePaste');usageNotice='';usageRun(area?area.value:'',usageDraft?usageDraft.providerChoice:'',!!(area&&area.dataset.ocr==='1'));return;}
+ if(which==='preview'){if(!guardWriteEntry('edit'))return;const area=$('#usagePaste');usageNotice='';usageRun(area?area.value:'',usageDraft?usageDraft.providerChoice:'',!!(area&&area.dataset.ocr==='1'));return;}
  if(which==='cancel'){++usageSeq;usageDraft=null;usageNotice='';usageRefresh();return;}
  if(which!=='confirm'||!usageDraft||!usageDraft.parsed)return;
- if(recoveryRequired||sharedGitHubOrigin||!hasWebLocks){alert(!hasWebLocks?LOCK_UNAVAILABLE_MESSAGE:'Saving is blocked here.');return;}
+ if(recoveryRequired||sharedGitHubOrigin||!hasWebLocks||!stableStorage){alert(!hasWebLocks?LOCK_UNAVAILABLE_MESSAGE:'Saving is blocked here.');return;}
  const d=usageDraft,sel=d.sel;
  const hasR=d.parsed.resets&&d.parsed.resets.items.length>0,invOn=hasR&&d.rinv!==false,invSub=invOn?usageInvSub(d):'';
  if(sel.some(v=>v==='')||(hasR&&d.rsel==='')||(invOn&&!invSub)||usageConflicts(sel).length||!(sel.some(v=>v&&v!=='skip')||(hasR&&d.rsel!=='skip')||invSub)||(d.fromOcr&&!d.verified))return;
  if(!storeIsCurrent()){usageNotice='Not saved. '+STALE_TAB_MESSAGE;usageRefresh();return;}
  const seq=++usageSeq,owned=()=>seq===usageSeq&&usageDraft===d;
- const next=copy(data),applied=[];
+ const snap=JSON.stringify(data),next=copy(data),applied=[];
  let noteCheck=null,invCheck=null;
  if(hasR&&d.rsel!=='skip'){const q=next.quotas.find(x=>x.id===d.rsel);if(!q)return;const rest=String(q.note||'').split('\n').filter(l=>!/^Full resets available/.test(l)).join('\n').trim(),line='Full resets available: '+d.parsed.resets.items.length+' (read '+inputNow()+') — '+d.parsed.resets.items.map(i=>i.kind+' expires '+i.expires).join('; ');q.note=(rest?rest+'\n':'')+line;noteCheck={id:q.id,note:q.note};}
  if(invSub){const sub=next.subs.find(x=>x.id===invSub);if(!sub)return;const m=ubMergeResets(sub.fullResets,d.parsed.resets.items,i=>ubNewId('reset')+i);sub.fullResets=m.list;invCheck={subId:sub.id,count:m.list.length,added:m.added,known:m.known,dropped:m.dropped};}
@@ -2838,7 +2852,7 @@ async function doUsageAction(which){
   recordUsage(q,d.fromOcr?'screenshot':'paste');
   applied.push({id,used:q.used,reset:r.reset||''});
  });
- const committed=await commitLocked(next,owned);
+ const committed=await commitLocked(next,owned,snap);
  if(!owned())return;
  if(!committed){usageNotice='Not saved. Your existing records are unchanged.';usageRefresh();return;}
  let ok=false;
@@ -2894,21 +2908,23 @@ $('#appview').addEventListener('click',e=>{
   else if(b.dataset.copy){
     if(!guardWriteEntry('edit'))return;
     const q=data.quotas.find(x=>x.id===b.dataset.copy);
-    if(q){const next=copy(data),newq=copy(q);newq.id='copy-'+Date.now();newq.model+=' (copy)';delete newq.usageReading;next.quotas.push(newq);void commitLocked(next).then(ok=>{if(ok)edit('quota',newq.id);});}
+    if(q){const snap=JSON.stringify(data),next=copy(data),newq=copy(q);newq.id='copy-'+Date.now();newq.model+=' (copy)';delete newq.usageReading;next.quotas.push(newq);void commitLocked(next,null,snap).then(ok=>{if(ok)edit('quota',newq.id);});}
   } else if(b.dataset.delete){
     if(recoveryRequired)return;
     if(sharedGitHubOrigin){alert('Editing is disabled on this shared GitHub Pages host. Use the dedicated Firebase web.app site.');return;}
     if(!hasWebLocks){alert(LOCK_UNAVAILABLE_MESSAGE);return;}
+    if(!stableStorage){alert('Browser storage is unavailable. Your edits cannot be saved on this device.');return;}
     const key={quota:'quotas',sub:'subs',milestone:'milestones'}[b.dataset.delete];
     if(b.dataset.delete==='sub'){const n=data.quotas.filter(q=>q.subId===b.dataset.id).length;if(n){alert(`Reassign or delete the ${n} linked ${n===1?'quota':'quotas'} first.`);return;}}
     if(!storeIsCurrent()){alert(STALE_TAB_MESSAGE);return}
-    if(confirm('Delete this entry from your local dashboard?')){const next=copy(data);next[key]=next[key].filter(x=>x.id!==b.dataset.id);void commitLocked(next);}
+    const snap=JSON.stringify(data);
+    if(confirm('Delete this entry from your local dashboard?')){const next=copy(data);next[key]=next[key].filter(x=>x.id!==b.dataset.id);void commitLocked(next,null,snap);}
   } else if(b.dataset.expandDates){allDeadlines=!allDeadlines;render();const t=$('#appview [data-expand-dates]');if(t)t.focus();else focusSectionHeading($('#appview'));}
   else if(b.dataset.expandProviders){showAllProviders=!showAllProviders;render();const t=$('#homeExpand');if(t&&!t.hidden)t.focus();else focusSectionHeading($('#appview'));}
   else if(b.dataset.action)doAction(b.dataset.action);
 });
 $('#appview').addEventListener('input',e=>{if(e.target.id==='quotaSearch'){query=e.target.value;renderQuotaList()}else if(e.target.id==='homeSearch'){homeQuery=e.target.value;showAllProviders=false;refreshHomeResults()}});
-$('#appview').addEventListener('change',e=>{if(e.target.id==='usageProvider'){if(usageDraft)usageRun(usageDraft.text,e.target.value,usageDraft.fromOcr);return}if(e.target.dataset&&e.target.dataset.usageVerify!==undefined){if(usageDraft){usageDraft.verified=e.target.checked;usageRefresh()}return}if(e.target.dataset&&e.target.dataset.usageInventory!==undefined){if(usageDraft){usageDraft.rinv=e.target.checked;usageRefresh()}return}if(e.target.dataset&&e.target.dataset.usageInvsub!==undefined){if(usageDraft){usageDraft.rsub=e.target.value;usageRefresh()}return}if(e.target.dataset&&e.target.dataset.usageResetpool!==undefined){if(usageDraft){usageDraft.rsel=e.target.value;usageRefresh()}return}if(e.target.dataset&&e.target.dataset.usageRow!==undefined){if(usageDraft){usageDraft.sel[+e.target.dataset.usageRow]=e.target.value;usageRefresh()}return}if(e.target.id==='providerFilter'){provider=e.target.value;renderQuotaList()}else if(e.target.id==='sortFilter'){sort=e.target.value;renderQuotaList()}});
+$('#appview').addEventListener('change',e=>{if(e.target.id==='usageProvider'){if(usageDraft)usageRun(usageDraft.text,e.target.value,usageDraft.fromOcr);return}if(e.target.dataset&&e.target.dataset.usageVerify!==undefined){if(usageDraft){++usageSeq;usageDraft.verified=e.target.checked;usageRefresh()}return}if(e.target.dataset&&e.target.dataset.usageInventory!==undefined){if(usageDraft){++usageSeq;usageDraft.rinv=e.target.checked;usageRefresh()}return}if(e.target.dataset&&e.target.dataset.usageInvsub!==undefined){if(usageDraft){++usageSeq;usageDraft.rsub=e.target.value;usageRefresh()}return}if(e.target.dataset&&e.target.dataset.usageResetpool!==undefined){if(usageDraft){++usageSeq;usageDraft.rsel=e.target.value;usageRefresh()}return}if(e.target.dataset&&e.target.dataset.usageRow!==undefined){if(usageDraft){++usageSeq;usageDraft.sel[+e.target.dataset.usageRow]=e.target.value;usageRefresh()}return}if(e.target.id==='providerFilter'){provider=e.target.value;renderQuotaList()}else if(e.target.id==='sortFilter'){sort=e.target.value;renderQuotaList()}});
 const cockpitDialog=$('#cockpitDialog');
  cockpitDialog.addEventListener('cancel',e=>{if(overlayMode==='dialog'){e.preventDefault();releaseOverlay()}});
  cockpitDialog.addEventListener('click',e=>{
@@ -2920,13 +2936,14 @@ const cockpitDialog=$('#cockpitDialog');
    if((b.dataset.resetToggle||b.dataset.deleteNested)&&!recoveryRequired){
     if(sharedGitHubOrigin){alert('Editing is disabled on this shared GitHub Pages host. Use the dedicated Firebase web.app site.');return}
     if(!hasWebLocks){alert(LOCK_UNAVAILABLE_MESSAGE);return}
+    if(!stableStorage){alert('Browser storage is unavailable. Your edits cannot be saved on this device.');return}
     if(!storeIsCurrent()){alert(STALE_TAB_MESSAGE);return}
    }
-   if(b.dataset.resetToggle){const sid=b.dataset.resetToggle,iid=b.dataset.item,next=copy(data),f=next.subs.find(x=>x.id===sid)?.fullResets?.find(x=>x.id===iid);if(!f||recoveryRequired||!hasWebLocks)return;f.status=f.status==='used'?'unused':'used';releaseOverlay(async()=>{if(await commitLocked(next))visualDialog('provider',sid)});return}
-   if(b.dataset.deleteNested){const sid=b.dataset.id,iid=b.dataset.item,listKey=b.dataset.deleteNested==='reset'?'fullResets':'creditPools';if(recoveryRequired||!hasWebLocks)return;if(!confirm(b.dataset.deleteNested==='reset'?'Delete this full reset entry?':'Delete this credit pool?'))return;const next=copy(data),s=next.subs.find(x=>x.id===sid);if(!s||!Array.isArray(s[listKey]))return;s[listKey]=s[listKey].filter(x=>x.id!==iid);releaseOverlay(async()=>{if(await commitLocked(next))visualDialog('provider',sid)});return}
+   if(b.dataset.resetToggle){const sid=b.dataset.resetToggle,iid=b.dataset.item,snap=JSON.stringify(data),next=copy(data),f=next.subs.find(x=>x.id===sid)?.fullResets?.find(x=>x.id===iid);if(!f||recoveryRequired||!hasWebLocks||!stableStorage)return;f.status=f.status==='used'?'unused':'used';releaseOverlay(async()=>{if(await commitLocked(next,null,snap))visualDialog('provider',sid)});return}
+   if(b.dataset.deleteNested){const sid=b.dataset.id,iid=b.dataset.item,listKey=b.dataset.deleteNested==='reset'?'fullResets':'creditPools';if(recoveryRequired||!hasWebLocks||!stableStorage)return;if(!confirm(b.dataset.deleteNested==='reset'?'Delete this full reset entry?':'Delete this credit pool?'))return;const snap=JSON.stringify(data),next=copy(data),s=next.subs.find(x=>x.id===sid);if(!s||!Array.isArray(s[listKey]))return;s[listKey]=s[listKey].filter(x=>x.id!==iid);releaseOverlay(async()=>{if(await commitLocked(next,null,snap))visualDialog('provider',sid)});return}
    if(b.dataset.edit){const kind=b.dataset.edit,id=b.dataset.id,item=b.dataset.item||null;returnToProvider=kind==='quota'?data.quotas.find(q=>q.id===id)?.subId:kind==='reset'||kind==='credit'?id:null;releaseOverlay(()=>edit(kind,id,false,item));return}
    if(b.dataset.new){const kind=b.dataset.new,subId=b.dataset.subId;returnToProvider=kind==='quota'?subId:null;releaseOverlay(()=>{edit(kind);if(kind==='quota'&&subId){const select=$('#sheetFields select[name="subId"]');if(select&&Array.from(select.options).some(o=>o.value===subId))select.value=subId}});return}
-   if(b.dataset.delete){if(recoveryRequired)return;if(sharedGitHubOrigin){alert('Editing is disabled on this shared GitHub Pages host. Use the dedicated Firebase web.app site.');return}if(!hasWebLocks){alert(LOCK_UNAVAILABLE_MESSAGE);return}const kind=b.dataset.delete,id=b.dataset.id,key=kind==='sub'?'subs':kind==='quota'?'quotas':'milestones';if(kind==='sub'){const n=data.quotas.filter(q=>q.subId===id).length;if(n){alert(`Reassign or delete the ${n} linked ${n===1?'quota':'quotas'} first.`);return}}if(!storeIsCurrent()){alert(STALE_TAB_MESSAGE);return}const parentSubId=kind==='quota'?data.quotas.find(q=>q.id===id)?.subId||null:null;if(confirm('Delete this local record?')){const next=copy(data);next[key]=next[key].filter(x=>x.id!==id);releaseOverlay(async()=>{const ok=await commitLocked(next);if(ok&&kind==='quota'&&parentSubId&&data.subs.some(s=>s.id===parentSubId))visualDialog('provider',parentSubId);else restoreDialogOpener()})}}
+   if(b.dataset.delete){if(recoveryRequired)return;if(sharedGitHubOrigin){alert('Editing is disabled on this shared GitHub Pages host. Use the dedicated Firebase web.app site.');return}if(!hasWebLocks){alert(LOCK_UNAVAILABLE_MESSAGE);return}if(!stableStorage){alert('Browser storage is unavailable. Your edits cannot be saved on this device.');return}const kind=b.dataset.delete,id=b.dataset.id,key=kind==='sub'?'subs':kind==='quota'?'quotas':'milestones';if(kind==='sub'){const n=data.quotas.filter(q=>q.subId===id).length;if(n){alert(`Reassign or delete the ${n} linked ${n===1?'quota':'quotas'} first.`);return}}if(!storeIsCurrent()){alert(STALE_TAB_MESSAGE);return}const parentSubId=kind==='quota'?data.quotas.find(q=>q.id===id)?.subId||null:null;const snap=JSON.stringify(data);if(confirm('Delete this local record?')){const next=copy(data);next[key]=next[key].filter(x=>x.id!==id);releaseOverlay(async()=>{const ok=await commitLocked(next,null,snap);if(ok&&kind==='quota'&&parentSubId&&data.subs.some(s=>s.id===parentSubId))visualDialog('provider',parentSubId);else restoreDialogOpener()})}}
  });
  $('#sheetClose').addEventListener('click',closeSheet);$('#sheetCancel').addEventListener('click',closeSheet);$('#sheetback').addEventListener('click',e=>{if(e.target.id==='sheetback')closeSheet()});$('#editForm').addEventListener('submit',submitEditor);$('#editForm').addEventListener('input',e=>{const box=$('#sheetError');if(box&&!box.hidden){box.hidden=true;box.textContent=''}e.target.removeAttribute?.('aria-invalid')});$('#editForm').addEventListener('click',e=>{const b=e.target.closest('button[data-date-shift]');if(!b)return;const target=$('#sheetFields [name="'+b.dataset.dateTarget+'"]');if(!target)return;const future=new Date(Date.now()+Number(b.dataset.dateShift)*3600000);target.value=new Intl.DateTimeFormat('sv-SE',{timeZone:BD,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(future).replace(',','');target.dispatchEvent(new Event('input',{bubbles:true}));target.focus()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&editor)closeSheet();if(e.key==='Tab'&&editor){const focusables=$$('#sheetback input:not([disabled]),#sheetback select:not([disabled]),#sheetback textarea:not([disabled]),#sheetback button:not([disabled])');if(!focusables.length)return;const first=focusables[0],last=focusables[focusables.length-1];if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus()}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus()}}});
@@ -2944,7 +2961,7 @@ function initVersionNotice(){
  try{seen=localStorage.getItem(LAST_SEEN_VERSION_KEY);}catch(_){return;}
  const returning=seen!==null||data.subs.length>0||data.quotas.length>0;
  if(seen!==VERSION&&returning)$('#versionNotice').hidden=false;
- try{localStorage.setItem(LAST_SEEN_VERSION_KEY,VERSION);}catch(_){}
+ if(hasWebLocks&&!sharedGitHubOrigin&&!fileMode){try{localStorage.setItem(LAST_SEEN_VERSION_KEY,VERSION);}catch(_){}}
 }
 $('#versionChip')?.addEventListener('click',openReleaseHistory);
 $('#versionNoticeOpen')?.addEventListener('click',()=>{$('#versionNotice').hidden=true;openReleaseHistory();});

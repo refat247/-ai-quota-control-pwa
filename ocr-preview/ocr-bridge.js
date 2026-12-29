@@ -3,7 +3,11 @@
 const rawState=()=>localStorage.getItem(STORE);
 const safeBridgeError=message=>{const err=Error(message);err.safeOcrMessage=message;return err;};
 let revision,lockedPool;
+function guardOpen(){
+ return guardWriteEntry('edit');
+}
 function choices(target){
+ if(recoveryRequired||sharedGitHubOrigin||!stableStorage||!hasWebLocks)throw safeBridgeError('Saving is unavailable on this origin, browser, or while recovering data.');
  revision=rawState();
  let stored=null;
  if(revision!==null){
@@ -26,7 +30,7 @@ async function apply({plan,updates,grants,cancellation,stillOwned=null}){
  if(revision!==rawState())throw safeBridgeError('The saved data changed. Close this review and reload the app.');
  if(lockedPool&&(plan!==lockedPool.subId||updates.some(row=>row.id!==lockedPool.id)||grants.length||cancellation))
   throw safeBridgeError('This review can only update the selected quota.');
- const next=copy(data),subscription=next.subs.find(s=>s.id===plan);
+ const snap=JSON.stringify(data),next=copy(data),subscription=next.subs.find(s=>s.id===plan);
  if(!subscription)throw safeBridgeError('Choose the account from this screenshot.');
  if(new Set(updates.map(r=>r.id)).size!==updates.length)throw safeBridgeError('Choose each target quota once.');
  let count=0;
@@ -61,7 +65,7 @@ async function apply({plan,updates,grants,cancellation,stillOwned=null}){
  }
  if(!count)return {unchanged:true};
  if(stillOwned&&!stillOwned())return {cancelled:true};
- const ok=await commitLocked(next,stillOwned);
+ const ok=await commitLocked(next,stillOwned,snap);
  if(stillOwned&&!stillOwned())return {cancelled:true};
  if(!ok)throw safeBridgeError('Could not save. The app kept the previous data.');
  revision=rawState();
@@ -78,5 +82,5 @@ function closeOverlay(){if(overlayMode==='ocr')releaseOverlay();}
 function fromEditor(target,launch){
  if(editor?.quick&&editor.id===target)closeSheet(()=>launch(target));
 }
-window.quotaOcrReview={choices,apply,openOverlay,closeOverlay,fromEditor};
+window.quotaOcrReview={guardOpen,choices,apply,openOverlay,closeOverlay,fromEditor};
 })();

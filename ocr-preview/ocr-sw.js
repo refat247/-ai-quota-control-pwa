@@ -23,7 +23,11 @@ self.addEventListener('fetch',event=>{
  const request=event.request;
  if(request.method!=='GET')return;
  const reqUrl=new URL(request.url);
- if(request.mode==='navigate'&&isAppDocument(reqUrl)){
+ if(isAppDocument(reqUrl)){
+  if(request.mode==='navigate'){
+   event.respondWith(caches.open(CACHE).then(async cache=>(await cache.match(appUrl))||(await cache.match(indexUrl))||fetch(request)));
+   return;
+  }
   event.respondWith(caches.open(CACHE).then(async cache=>(await cache.match(appUrl))||(await cache.match(indexUrl))||fetch(request)));
   return;
  }
