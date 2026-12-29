@@ -64,11 +64,14 @@ function mount(){
  });
 }
 
+function safeStatusText(error,fallback){
+ return error&&typeof error.safeOcrMessage==='string'?error.safeOcrMessage:fallback;
+}
 function open(target){
  if($('ocr-review').open)return;
  clear();
  try{catalog=window.quotaOcrReview.choices(target);}
- catch(error){catalog=null;$('ocr-status').textContent=error.message;}
+ catch(error){catalog=null;$('ocr-status').textContent=safeStatusText(error,'Saved data could not be opened. Close this review and reload the app.');}
  if(!window.quotaOcrReview.openOverlay($('ocr-review')))return;
  $('ocr-intro').textContent=catalog?.target?
   `Updating ${[catalog.plans[0]?.plan,catalog.plans[0]?.account,catalog.pools[0].model].filter(Boolean).join(' · ')}. Match the screenshot to this quota before saving. The image stays on this device.`:
@@ -141,7 +144,7 @@ function reviewedChange(){
  $('ocr-confirm').checked=false;
  updateForm();
 }
-function save(){
+async function save(){
  const plan=$('ocr-account').value;
  if(!plan||!$('ocr-confirm').checked)return;
  const inputs=[...$('ocr-fields').querySelectorAll('input')];
@@ -158,10 +161,10 @@ function save(){
   announceSave('Select a quota with a confirmed value or enter a verified date.');return;
  }
  try{
-  const result=window.quotaOcrReview.apply({plan,updates,grants,cancellation});
+  const result=await window.quotaOcrReview.apply({plan,updates,grants,cancellation});
   $('ocr-confirm').checked=false; updateForm();
   announceSave(result.unchanged?'These fields already match the saved record.':'Saved and verified in this browser.');
- }catch(error){announceSave(error.message);}
+ }catch(error){announceSave(safeStatusText(error,'Could not save. The app kept the previous data.'));}
 }
 
 function announceSave(message){
@@ -234,8 +237,7 @@ async function scan(file){
   $('ocr-status').textContent='Read complete. Confirm the account and fields. Blank fields need verification.';
  }catch(error){
   if(current!==generation)return;
-  const safeMsg=error&&typeof error.safeOcrMessage==='string'?error.safeOcrMessage:'Try another screenshot or enter values manually.';
-  $('ocr-status').textContent='OCR could not complete. '+safeMsg;
+  $('ocr-status').textContent='OCR could not complete. '+safeStatusText(error,'Try another screenshot or enter values manually.');
   if(preview)renderSuggestions({rows:[],grants:[],cancellation:null},'');
  }finally{
   if(canvas)canvas.width=canvas.height=1;

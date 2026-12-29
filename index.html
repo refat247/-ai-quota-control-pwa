@@ -9,7 +9,7 @@
 <style>:root{color-scheme:light;--canvas:#E3FDFD;--paper:#FFFFFF;--paper2:#F7FBFB;--ink:#0B3B45;--muted:#265C66;--soft:#486169;--line:#A6E3E9;--accent:#085463;--accent-soft:#CBF1F5;--mint:#0E6B78;--mint-soft:#F3FAFA;--amber:#78490A;--amber-soft:#FDF5E6;--red:#742A2A;--red-soft:#FDF2F2;--radius:14px;--shadow:0 1px 3px rgba(16,42,67,.06),0 8px 24px rgba(16,42,67,.04)}
 *{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;min-width:280px;background:var(--canvas);color:#144B56;font:14px/1.55 system-ui,-apple-system,'Segoe UI','Noto Sans Bengali',sans-serif;word-spacing:.10em;-webkit-font-smoothing:antialiased}button,input,select,textarea{font:inherit}button{cursor:pointer}button:disabled{opacity:.48;cursor:not-allowed}button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid #064552;outline-offset:2px}button,input,select,textarea{font-size:16px}a{color:var(--accent)}.hide{display:none!important}.sr-only{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap}
 .layout{max-width:1470px;margin:auto;min-height:100dvh}.main-content{min-width:0;padding:20px 15px calc(105px + env(safe-area-inset-bottom,0px));max-width:1170px;margin:0 auto}.side-nav{position:fixed;z-index:20;left:12px;right:12px;bottom:calc(8px + env(safe-area-inset-bottom,0px));display:grid;grid-template-columns:repeat(5,minmax(0,1fr));background:rgba(247,251,251,.96);backdrop-filter:blur(16px);box-shadow:0 4px 22px rgba(11,59,69,.14);border:1px solid #A6E3E9;border-radius:18px;padding:6px 4px;max-width:640px;margin:auto}.nav-brand{display:none}.navitem{color:var(--muted);min-height:52px;border:0;background:none;border-radius:12px;padding:6px 3px;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:3px;font-size:10px;line-height:1.1;letter-spacing:-.01em;font-weight:660}.navitem svg{width:20px;height:20px;stroke:currentColor;stroke-width:1.85;fill:none;stroke-linejoin:round;stroke-linecap:round}.navitem.active{color:#085463;background:#CBF1F5}.nav-footer{display:none}
-.topbar{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;margin-bottom:20px}.brand-icon{width:35px;height:35px;background:var(--accent);color:#fff;border-radius:11px;display:grid;place-items:center;font-weight:850;font-size:18px;flex:none}.brand-line{display:flex;align-items:center;gap:10px}.brand-title{font-size:16px;font-weight:850;letter-spacing:-.035em;line-height:1.2}.eyebrow{color:var(--soft);font-size:11px;font-weight:650}.top-date{font-size:11px;color:var(--muted);text-align:right;line-height:1.4;white-space:nowrap}.top-date strong{display:block;color:var(--ink);font-size:12px;font-variant-numeric:tabular-nums}.page-head{margin-bottom:15px}.page-head h1{font-size:clamp(24px,4.5vw,38px);line-height:1.15;letter-spacing:-.043em;margin:0 0 6px;font-weight:820}.page-head p{color:var(--muted);margin:0;max-width:680px;font-size:13px}.page-actions{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:15px}.section-label{display:flex;align-items:baseline;gap:9px}.section-label h2{font-size:17px;margin:0;letter-spacing:-.025em;font-weight:800}.section-label small{font-size:11px;color:var(--soft)}.section-sub{font-size:12px;color:var(--muted);margin:4px 0 0}.section-block{margin:23px 0}.btn{border-radius:11px;padding:11px 13px;min-height:42px;border:1px solid #cfd9e8;background:var(--paper);color:var(--ink);font-size:12px;font-weight:750;display:inline-flex;align-items:center;justify-content:center;gap:7px;white-space:nowrap;transition:background .12s}.btn:hover{background:var(--paper2)}.btn.primary{background:var(--accent);color:#fff;border-color:var(--accent)}.btn.primary:hover{background:#064552}.btn.quiet{border:0;background:var(--accent-soft);color:var(--accent)}.btn.soft{background:transparent;border:1px solid var(--line)}.btn.danger{color:var(--red);border:1px solid #f1c6ca;background:var(--red-soft)}.btn.sm{min-height:36px;padding:7px 11px}.btn.full{width:100%}.btn svg,.icon-inline{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.topbar{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;margin-bottom:20px}.brand-icon{width:35px;height:35px;background:var(--accent);color:#fff;border-radius:11px;display:grid;place-items:center;font-weight:850;font-size:18px;flex:none}.brand-line{display:flex;align-items:center;gap:10px}.brand-title{font-size:16px;font-weight:850;letter-spacing:-.035em;line-height:1.2}.eyebrow{color:var(--soft);font-size:11px;font-weight:650}.top-date{font-size:11px;color:var(--muted);text-align:right;line-height:1.4;white-space:nowrap}.top-date strong{display:block;color:var(--ink);font-size:12px;font-variant-numeric:tabular-nums}.page-head{margin-bottom:15px}.page-head h1{font-size:clamp(24px,4.5vw,38px);line-height:1.15;letter-spacing:-.043em;margin:0 0 6px;font-weight:820}.page-head p{color:var(--muted);margin:0;max-width:680px;font-size:13px}.page-actions{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:15px}.section-label{display:flex;align-items:baseline;gap:9px}.section-label h2{font-size:17px;margin:0;letter-spacing:-.025em;font-weight:800}.section-label small{font-size:11px;color:var(--soft)}.section-sub{font-size:12px;color:var(--muted);margin:4px 0 0}.section-block{margin:23px 0}.btn{border-radius:11px;padding:11px 13px;min-height:44px;border:1px solid #cfd9e8;background:var(--paper);color:var(--ink);font-size:12px;font-weight:750;display:inline-flex;align-items:center;justify-content:center;gap:7px;white-space:nowrap;transition:background .12s}.btn:hover{background:var(--paper2)}.btn.primary{background:var(--accent);color:#fff;border-color:var(--accent)}.btn.primary:hover{background:#064552}.btn.quiet{border:0;background:var(--accent-soft);color:var(--accent)}.btn.soft{background:transparent;border:1px solid var(--line)}.btn.danger{color:var(--red);border:1px solid #f1c6ca;background:var(--red-soft)}.btn.sm{min-height:36px;padding:7px 11px}.btn.full{width:100%}.btn svg,.icon-inline{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .card{background:var(--paper);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);min-width:0}.pad{padding:16px}.notice{padding:11px 13px;border:1px solid #A6E3E9;background:#F3FAFA;color:#144B56;border-radius:12px;font-size:12px;line-height:1.5;margin:13px 0}.notice strong{color:var(--ink)}.notice.warn{border-color:#f1ddba;background:#fff8ea;color:#785728}.micro{font-size:11px;color:var(--soft)}.inline-tag{font-size:10px;font-weight:760;border-radius:7px;padding:4px 7px;color:var(--muted);background:#eff2f7;display:inline-block;white-space:nowrap}.inline-tag.weekly{color:#315fc1;background:#eaf2ff}.inline-tag.h5{color:#7353ad;background:#f2ebff}.inline-tag.custom{color:#a1642d;background:#fff0e5}.inline-tag.good{background:var(--mint-soft);color:var(--mint)}.inline-tag.warn{background:var(--amber-soft);color:var(--amber)}.inline-tag.red{background:var(--red-soft);color:var(--red)}
 .focus-banner{border-radius:21px;padding:21px 18px;background:linear-gradient(130deg,#263872,#4c62c3);color:#fff;position:relative;overflow:hidden;margin:10px 0 15px}.focus-banner::after{content:"";position:absolute;right:-45px;top:-75px;border:42px solid #ffffff12;width:180px;height:180px;border-radius:50%;pointer-events:none}.focus-banner .kicker{font-size:11px;opacity:.8;font-weight:720;letter-spacing:.06em;text-transform:uppercase}.focus-banner h2{margin:8px 0 6px;font-size:24px;line-height:1.16;max-width:410px;letter-spacing:-.038em}.focus-banner p{margin:0 0 14px;max-width:560px;font-size:12px;opacity:.88}.focus-banner .btn{background:#fff;color:#293d80;border:0;font-weight:800}.hero-footer{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.hero-stat{font-size:12px;opacity:.86}.hero-stat b{font-size:16px;color:#fff}
 .stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.stat{padding:14px 15px}.stat .label{color:var(--muted);font-size:11px;line-height:1.25}.stat .number{font-size:26px;letter-spacing:-.05em;font-weight:820;line-height:1.2;margin-top:7px;font-variant-numeric:tabular-nums}.stat .detail{font-size:10px;color:var(--soft);margin-top:4px}.stat .number.warn{color:var(--amber)}.quicklist{display:grid;gap:8px}.eventrow{display:flex;align-items:flex-start;gap:11px;padding:12px;border:1px solid var(--line);border-radius:13px;background:#fff;min-width:0}.eventdate{width:54px;min-width:54px;background:#f2f5fa;border-radius:9px;text-align:center;padding:7px 3px}.eventdate .month{font-size:9px;font-weight:780;color:var(--muted);text-transform:uppercase}.eventdate .day{font-size:19px;font-weight:850;line-height:1.1}.eventbody{flex:1;min-width:0}.eventbody strong{display:block;font-size:12px;line-height:1.45;overflow-wrap:anywhere}.eventbody .meta{color:var(--muted);font-size:11px;margin-top:3px}.eventend{text-align:right;font-size:11px;color:var(--accent);font-weight:780;max-width:100px;min-width:70px;font-variant-numeric:tabular-nums}.eventend.expired{color:var(--red)}.eventend.unknown{color:var(--soft)}
@@ -1097,10 +1097,19 @@ function ubBoardRows(data,now){
  });
 }
 /*USE-BEFORE-END*/
+function validRenewDay(v){
+ if(v===undefined||v===null||v==='')return true;
+ if(typeof v==='number')return Number.isInteger(v)&&v>=1&&v<=31;
+ if(typeof v==='string'){const t=v.trim();if(!t)return true;return /^\d{1,2}$/.test(t)&&Number(t)>=1&&Number(t)<=31;}
+ return false;
+}
+function validRevision(v){
+ return v===undefined||v===null||v===''||(typeof v==='number'&&Number.isSafeInteger(v)&&v>=0);
+}
 function validDataset(x){
- if(!x||typeof x!=='object'||Array.isArray(x)||!x.meta||typeof x.meta!=='object'||Array.isArray(x.meta))return false;
+ if(!x||typeof x!=='object'||Array.isArray(x)||!x.meta||typeof x.meta!=='object'||Array.isArray(x.meta)||!validRevision(x.meta.revision))return false;
  if(!Array.isArray(x.quotas)||!Array.isArray(x.subs)||!Array.isArray(x.milestones))return false;
- if(!x.subs.every(s=>s&&typeof s.id==='string'&&s.id.length>0&&typeof s.plan==='string'&&typeof s.provider==='string'&&validDuet(s)&&ubValidResets(s.fullResets)&&ubValidCredits(s.creditPools)))return false;
+ if(!x.subs.every(s=>s&&typeof s.id==='string'&&s.id.length>0&&typeof s.plan==='string'&&s.plan.trim().length>0&&typeof s.provider==='string'&&validRenewDay(s.renewDay)&&validDuet(s)&&ubValidResets(s.fullResets)&&ubValidCredits(s.creditPools)))return false;
  if(!x.milestones.every(m=>m&&typeof m.id==='string'&&m.id.length>0&&(m.title===undefined||typeof m.title==='string')))return false;
  const ids=[...x.subs.map(s=>s.id),...x.quotas.map(q=>q?.id),...x.milestones.map(m=>m.id)];
  if(new Set(ids).size!==ids.length)return false;
@@ -1310,7 +1319,19 @@ function accountLabel(s){return [s.plan,planAccountText(s)].filter(Boolean).join
 function subFor(q){return data.subs.find(s=>s.id===q.subId)||{plan:'Unlinked plan',provider:'Other',emails:''}}
 function providerStyle(p){return /claude/i.test(p)?['claude','C']:/chatgpt/i.test(p)?['chatgpt','G']:/grok/i.test(p)?['grok','X']:/google/i.test(p)?['google','G']:/notion/i.test(p)?['notion','N']:['','AI']}
 function badge(v){return `<span class="inline-tag ${escapeHTML(v)}">${escapeHTML(v)}</span>`}
-function nav(){const html=tabs.map(([id,label,icon])=>`<button class="navitem ${tab===id?'active':''}" data-tab="${id}" ${tab===id?'aria-current="page"':''}>${svg(icon)}<span>${label}</span></button>`).join('');$('#navigation').innerHTML=`<div class="nav-brand"><span class="brand-icon">Q</span><span>Quota Control</span></div>${html}<div class="nav-footer"><strong>Offline & private</strong><div>Manual tracking · Asia/Dhaka</div><div>v${VERSION}</div></div>`}
+function nav(){
+ const root=$('#navigation');if(!root)return;
+ if(!root.querySelector('button[data-tab]')){
+  const html=tabs.map(([id,label,icon])=>`<button class="navitem" type="button" data-tab="${id}">${svg(icon)}<span>${label}</span></button>`).join('');
+  root.innerHTML=`<div class="nav-brand"><span class="brand-icon">Q</span><span>Quota Control</span></div>${html}<div class="nav-footer"><strong>Offline & private</strong><div>Manual tracking · Asia/Dhaka</div><div>v${VERSION}</div></div>`;
+ }
+ root.querySelectorAll('button[data-tab]').forEach(btn=>{
+  const active=btn.dataset.tab===tab;
+  btn.classList.toggle('active',active);
+  if(active)btn.setAttribute('aria-current','page');
+  else btn.removeAttribute('aria-current');
+ });
+}
 function storageProbe(){
  if(fileMode)return false;
  try{const k='__quota_probe__';localStorage.setItem(k,'ok');const ok=localStorage.getItem(k)==='ok';localStorage.removeItem(k);return ok;}
@@ -1328,7 +1349,8 @@ function save(){
   candidate.meta.updated=inputNow();
   candidate.meta.version=VERSION;
   candidate.meta.changedAtISO=new Date().toISOString();
-  candidate.meta.revision=Number(candidate.meta.revision||0)+1;
+  const curRev=Number.isSafeInteger(candidate.meta.revision)&&candidate.meta.revision>=0?candidate.meta.revision:0;
+  candidate.meta.revision=curRev+1;
   try {
     if(!stableStorage)throw new Error('Persistent storage unavailable');
     const raw=JSON.stringify(candidate);
@@ -1354,18 +1376,44 @@ function guardWriteEntry(kind='edit'){
   if(stableStorage&&!storeIsCurrent()){alert(STALE_TAB_MESSAGE);return false;}
   return true;
 }
+function commitCore(next){
+  if(stableStorage&&!storeIsCurrent())return 'stale';
+  if(recoveryRequired||!validDataset(next))return 'invalid';
+  const prior=data;
+  data=next;
+  if(!save()){data=prior;render();return 'save_failed';}
+  return 'ok';
+}
 function commit(next){
   // Commit-time two-tab guard (M1, M2): every write path ends here, after any confirm() or overlay navigation, so a
   // newer save from another tab, or a stored copy that has become malformed, is never overwritten.
   if(stableStorage&&!storeIsCurrent()){alert(STALE_TAB_MESSAGE);return false;}
-  if(recoveryRequired||!validDataset(next)){
+  const res=commitCore(next);
+  if(res==='stale'){alert(STALE_TAB_MESSAGE);return false;}
+  if(res==='invalid'){
     alert('Change rejected: it would make your saved quota data inconsistent. Reassign incompatible linked quotas before changing a provider.');
     return false;
   }
-  const prior=data;
-  data=next;
-  if(!save()){data=prior;render();return false;}
-  return true;
+  return res==='ok';
+}
+const WRITE_LOCK='ai-quota-control-center-v1-write';
+let localWriteQueue=Promise.resolve();
+function runSerializedWrite(fn){
+  if(typeof navigator!=='undefined'&&navigator.locks&&typeof navigator.locks.request==='function'){
+    return navigator.locks.request(WRITE_LOCK,()=>fn());
+  }
+  const queued=localWriteQueue.then(()=>fn(),()=>fn());
+  localWriteQueue=queued.then(()=>{},()=>{});
+  return queued;
+}
+async function commitLocked(next){
+  const res=await runSerializedWrite(()=>commitCore(next));
+  if(res==='stale'){alert(STALE_TAB_MESSAGE);return false;}
+  if(res==='invalid'){
+    alert('Change rejected: it would make your saved quota data inconsistent. Reassign incompatible linked quotas before changing a provider.');
+    return false;
+  }
+  return res==='ok';
 }
 function recoveryPage(){
   return `${pageHead('Read-only recovery','Saved browser records failed integrity validation. No data has been cleared.')}
@@ -1387,7 +1435,7 @@ function pageHead(h,p){return `<div class="page-head"><h1>${h}</h1><p>${p}</p></
 function stat(label,num,detail,isWarn=false){return `<div class="card stat"><div class="label">${escapeHTML(label)}</div><div class="number ${isWarn?'warn':''}">${escapeHTML(num)}</div><div class="detail">${escapeHTML(detail)}</div></div>`}
 function quotaCard(q){const s=subFor(q),pr=providerStyle(s.provider),u=Number.isFinite(quotaUsed(q.used))?quotaUsed(q.used):null,reset=nextReset(q),rel=difference(reset.date),kind=q.window==='5h'?'5-hour':q.window==='weekly'?'Weekly':'Other';return `<article class="card quota-card" data-quota-id="${escapeHTML(q.id)}"><div class="quota-head"><div class="provider-dot ${pr[0]}" aria-hidden="true">${pr[1]}</div><div class="quota-main"><div class="quota-title">${escapeHTML(q.model)}</div><div class="quota-caption">${escapeHTML(s.plan)} · ${escapeHTML(q.scope)}</div></div><span class="inline-tag ${q.window==='5h'?'h5':q.window}">${kind}</span></div><div class="quota-usage"><div class="used">${u===null?'—':u+'%'} <span>used</span></div><div class="remaining ${u===null?'unknown':''}">${u===null?'Remaining unknown':(100-u)+'% remaining'}</div></div><div class="progress" role="meter" aria-label="Used allowance" aria-valuemin="0" aria-valuemax="100" ${u===null?'':'aria-valuenow="'+u+'"'}><div class="fill ${u!==null&&u>=90?'critical':u!==null&&u>=75?'high':''}" style="width:${u===null?0:u}%"></div></div><div class="quota-foot"><div class="reset-wrap"><div class="label">${reset.estimated?'Estimated reset':'Tracked reset'}</div><div class="time ${rel.state==='expired'?'muted':''}" data-countdown-date="${escapeHTML(reset.date)}">${escapeHTML(rel.text)}</div><div class="date">${escapeHTML(fmtDate(reset.date))}</div></div><button class="tiny-btn" data-quick="${escapeHTML(q.id)}" aria-label="Quick update ${escapeHTML(q.model)}">Update</button></div><details class="mini-details"><summary>Details & more actions</summary><div class="detail-content"><div class="details-row"><b>Behavior:</b> ${escapeHTML(q.behavior||'manual')} · ${q.verified?'Marked verified':'Owner-reported / unchecked'}</div><div class="details-row">${escapeHTML(q.note||'No additional notes')}</div><div class="detail-actions"><button class="btn sm" data-edit="quota" data-id="${escapeHTML(q.id)}">Full edit</button><button class="btn sm soft" data-copy="${escapeHTML(q.id)}">Duplicate</button><button class="btn sm danger" data-delete="quota" data-id="${escapeHTML(q.id)}">Delete</button></div></div></details></article>`}
 function upcomingItems(){const rows=[];data.milestones.forEach(m=>{if(parseBD(m.date))rows.push({group:'milestone',id:m.id,title:m.title,date:m.date,kind:m.kind,note:m.note})});data.subs.forEach(s=>{if(parseBD(s.cancelDate))rows.push({group:'sub',id:s.id,title:accountLabel(s),short:s.plan,acct:planAccountText(s),date:s.cancelDate,kind:'Planned cancel',note:s.memo});if(parseBD(s.endDate))rows.push({group:'sub',id:s.id,title:accountLabel(s),short:s.plan,acct:planAccountText(s),date:s.endDate,kind:(s.status==='trial'?'Trial ends':'Access ends')+(s.endDateVerified===true?'':' · verify date'),note:s.memo})});return rows.sort((a,b)=>parseBD(a.date).ms-parseBD(b.date).ms)}
-function monthly(day){let n=Number(day);if(!Number.isInteger(n)||n<1||n>31)return '';let [y,m]=today().split('-').map(Number);for(let i=0;i<15;i++){const yy=y+Math.floor((m-1+i)/12),mm=(m-1+i)%12+1,last=new Date(Date.UTC(yy,mm,0)).getUTCDate(),d=`${yy}-${String(mm).padStart(2,'0')}-${String(Math.min(n,last)).padStart(2,'0')}`;if(d>=today())return d}return ''}
+function monthly(day){if(!validRenewDay(day)||day===undefined||day===null||day==='')return '';const t=typeof day==='string'?day.trim():day;if(t==='')return '';const n=Number(t);if(!Number.isInteger(n)||n<1||n>31)return '';let [y,m]=today().split('-').map(Number);for(let i=0;i<15;i++){const yy=y+Math.floor((m-1+i)/12),mm=(m-1+i)%12+1,last=new Date(Date.UTC(yy,mm,0)).getUTCDate(),d=`${yy}-${String(mm).padStart(2,'0')}-${String(Math.min(n,last)).padStart(2,'0')}`;if(d>=today())return d}return ''}
 function allEvents(){const rows=upcomingItems();data.quotas.forEach(q=>{const reset=nextReset(q),rp=parseBD(reset.date),end=ubAccessEnd(subFor(q));if(end&&rp&&((end.dateOnly||rp.dateOnly)?rp.ymd>end.ymd:rp.ms>end.ms))return;if(rp)rows.push({group:'quota',id:q.id,title:`${subFor(q).plan} · ${q.model} (${q.window})`,date:reset.date,kind:reset.estimated?'Estimated quota reset':'Tracked quota reset',note:q.note})});data.subs.forEach(s=>{const dt=monthly(s.renewDay);if(dt&&s.status!=='cancelled')rows.push({group:'sub',id:s.id,title:`${s.plan} · expected renewal day`,date:dt,kind:'Renewal · exact time unknown',note:'Derived monthly day; charge/date unverified'})});return rows.sort((a,b)=>parseBD(a.date).ms-parseBD(b.date).ms)}
 function dateTile(s){const p=parseBD(s);if(!p)return {day:'?',month:'—'};const date=new Date(p.ms);return {day:new Intl.DateTimeFormat('en-GB',{timeZone:BD,day:'2-digit'}).format(date),month:new Intl.DateTimeFormat('en-GB',{timeZone:BD,month:'short'}).format(date)}}
 function eventRow(e){const t=dateTile(e.date),r=difference(e.date),tone=r.state==='expired'||r.state==='unknown'?'old':/ends|cancel/i.test(e.kind)?'use':'ok';return `<div class="eventrow hx-event"><div class="eventdate"><div class="month">${escapeHTML(t.month)}</div><div class="day">${escapeHTML(t.day)}</div></div><div class="eventbody"><strong class="hx-title">${escapeHTML(e.short||e.title)}</strong><span class="hx-chip hx-${tone} event-kind">${escapeHTML(e.kind)}</span><div class="meta hx-detail">${escapeHTML(fmtDate(e.date))}${parseBD(e.date)?.dateOnly?' · time unknown':''}${e.short&&e.acct?' · '+escapeHTML(e.acct):''}</div></div><div class="eventend ${r.state==='expired'?'expired':r.state==='unknown'?'unknown':''}" data-countdown-date="${escapeHTML(e.date)}">${escapeHTML(r.text)}</div></div>`}
@@ -2268,7 +2316,7 @@ function edit(kind,id,quick=false,itemId=null){
  $('#editForm').querySelector('input,select,textarea')?.focus();
 }
 function closeSheet(after=null){if(overlayMode==='editor'){releaseOverlay(()=>{returnToProvider=null;if(typeof after==='function')after()});return;}closeSheetCore();returnToProvider=null;if(typeof after==='function')after()}
-function validateItem(kind,item){if(kind==='quota'){if(!item.model.trim())return 'Model name is required.';if(item.used!==''&&(!Number.isFinite(+item.used)||+item.used<0||+item.used>100))return 'Usage must be 0–100 or blank.';if(item.nextReset&&!parseBD(item.nextReset))return 'Invalid reset date. Use YYYY-MM-DD or YYYY-MM-DD HH:mm.';if(item.behavior==='usage-triggered')item.project=false;const hours=item.cycleHours;if(hours!==''&&(!Number.isFinite(+hours)||+hours<=0))return 'Projection interval must be a positive number.';if(!data.subs.some(s=>s.id===item.subId))return 'Select a valid subscription first.';if(isGrokProvider(subFor(item).provider)&&item.window==='5h')return 'No Grok 5-hour quota is tracked; choose Weekly or Custom.'}if(kind==='sub'){if(!item.endDate)item.endDateVerified=false;if(!item.plan.trim())return 'Plan name is required.';if([item.cancelDate,item.endDate].some(x=>x&&!parseBD(x)))return 'Invalid subscription date.';if(item.renewDay!==''&&(!Number.isInteger(+item.renewDay)||+item.renewDay<1||+item.renewDay>31))return 'Renewal day must be 1–31.'}if(kind==='milestone'&&item.date&&!parseBD(item.date))return 'Invalid deadline date.';if(kind==='milestone'&&!item.title.trim())return 'Deadline title required.';return ''}
+function validateItem(kind,item){if(kind==='quota'){if(!item.model.trim())return 'Model name is required.';if(item.used!==''&&(!Number.isFinite(+item.used)||+item.used<0||+item.used>100))return 'Usage must be 0–100 or blank.';if(item.nextReset&&!parseBD(item.nextReset))return 'Invalid reset date. Use YYYY-MM-DD or YYYY-MM-DD HH:mm.';if(item.behavior==='usage-triggered')item.project=false;const hours=item.cycleHours;if(hours!==''&&(!Number.isFinite(+hours)||+hours<=0))return 'Projection interval must be a positive number.';if(!data.subs.some(s=>s.id===item.subId))return 'Select a valid subscription first.';if(isGrokProvider(subFor(item).provider)&&item.window==='5h')return 'No Grok 5-hour quota is tracked; choose Weekly or Custom.'}if(kind==='sub'){if(!item.endDate)item.endDateVerified=false;if(!item.plan.trim())return 'Plan name is required.';if([item.cancelDate,item.endDate].some(x=>x&&!parseBD(x)))return 'Invalid subscription date.';if(!validRenewDay(item.renewDay))return 'Renewal day must be 1–31.'}if(kind==='milestone'&&item.date&&!parseBD(item.date))return 'Invalid deadline date.';if(kind==='milestone'&&!item.title.trim())return 'Deadline title required.';return ''}
 function otherPercent(value){
  return value===''?'':String(Number((100-Number(value)).toFixed(10)));
 }
@@ -2362,8 +2410,8 @@ $('#editForm').addEventListener('input',event=>{
  const other=event.currentTarget.elements[input.name==='remaining'?'used':'remaining'];
  other.value=input.validity.valid?otherPercent(input.value):'';
 });
-function submitEditor(event){
-  event.preventDefault();if(!editor||recoveryRequired)return;
+async function submitEditor(event){
+  event.preventDefault();if(!editor||recoveryRequired||editor.saving)return;
   const obj=editor.item,frm=new FormData(event.currentTarget),fields=editor.quick?[['used',null,'number'],['nextReset',null,'date-text'],['verified',null,'checkbox']]:defs[editor.kind];
   if(!storeIsCurrent()){
    const box=$('#sheetError');box.textContent=STALE_TAB_MESSAGE;box.hidden=false;return;
@@ -2435,8 +2483,11 @@ function submitEditor(event){
   }
   if(i>=0)list[i]=obj;else list.push(obj);
   const continueQuota=editor.kind==='sub'&&quotaOnboarding;
-  if(!commit(next))return;
   const resumeProvider=['quota','reset','credit'].includes(editor.kind)?returnToProvider:null;
+  const curEditor=editor;curEditor.saving=true;
+  const savedOk=await commitLocked(next);
+  curEditor.saving=false;
+  if(!savedOk)return;
   closeSheet(()=>{if(continueQuota){changeTab('quotas');edit('quota');$('#sheetHint').textContent='Step 2 of 2: Choose the new Plan, enter a model and save the quota.';}else if(resumeProvider&&data.subs.some(s=>s.id===resumeProvider)){visualDialog('provider',resumeProvider);}});
 }
 function exportFile(name,contents,type){
@@ -2466,25 +2517,22 @@ function importDateError(dataset){
  return '';
 }
 function safeInputError(message){const e=new Error(message);e.safeMessage=message;return e;}
-function importDataset(x){
+async function importDataset(x){
  if(!guardWriteEntry('import'))return false;
  if(Array.isArray(x?.subs)&&x.subs.some(s=>s?.duet!==undefined&&!validDuet(s))){alert('Import stopped. Check the Claude Duet credit amounts, windows and dates.');return false;}
  if(Array.isArray(x?.subs)&&x.subs.some(s=>s&&(!ubValidResets(s.fullResets)||!ubValidCredits(s.creditPools)))){alert('Import stopped. Check the Full reset inventory and credit pool entries.');return false;}
- if(!validDataset(x)){alert('Invalid JSON dataset. Check that all quotas reference subscriptions, there are no duplicate IDs, usage values are valid numbers or blank, and Grok has no 5-hour entries.');return false;}
- if(x.subs.some(s=>!s.plan.trim())){alert('Import stopped. Every plan must have a non-empty plan name.');return false;}
- if(x.subs.some(s=>!(s.renewDay===undefined||s.renewDay===null||s.renewDay===''||((typeof s.renewDay==='number'||typeof s.renewDay==='string'&&/^\d{1,2}$/.test(s.renewDay.trim()))&&Number.isInteger(Number(s.renewDay))&&Number(s.renewDay)>=1&&Number(s.renewDay)<=31)))){alert('Import stopped. Renewal day must be an integer 1–31 or blank.');return false;}
- if(x.milestones.some(m=>typeof m.title!=='string'||!m.title.trim())){alert('Import stopped. Every milestone must have a text title.');return false;}
+ if(!validDataset(x)){alert('Invalid JSON dataset. Check that all quotas reference subscriptions, there are no duplicate IDs, usage/renewal/metadata fields are valid, and Grok has no 5-hour entries.');return false;}
  const dateError=importDateError(x);
  if(dateError){alert('Import stopped. '+dateError);return false;}
  // A supplied projection interval must be a positive, finite number of hours, as the editor requires (review 8, V4). Blank stays allowed;
  // only import is checked, so stored data never becomes newly locked on load.
- const badCycle=x.quotas.find(q=>!(q.cycleHours===undefined||q.cycleHours===null||q.cycleHours===''||(typeof q.cycleHours==='number'||typeof q.cycleHours==='string'&&q.cycleHours.trim()!=='')&&Number.isFinite(Number(q.cycleHours))&&Number(q.cycleHours)>0));
- if(badCycle){alert('Import stopped. Projection interval (hours) of "'+String(badCycle.model).slice(0,60)+'" must be a positive number of hours or blank.');return false;}
+ const badCycleIndex=x.quotas.findIndex(q=>!(q.cycleHours===undefined||q.cycleHours===null||q.cycleHours===''||(typeof q.cycleHours==='number'||typeof q.cycleHours==='string'&&q.cycleHours.trim()!=='')&&Number.isFinite(Number(q.cycleHours))&&Number(q.cycleHours)>0));
+ if(badCycleIndex>=0){alert('Import stopped. Quotas, row '+(badCycleIndex+1)+' — projection interval (hours) must be a positive number of hours or blank.');return false;}
  if(!confirm('Import replaces all currently saved entries. Export your existing JSON backup first if you need it. Proceed?'))return false;
- if(!commit(copy(x))){alert('Import not saved. Your prior browser records remain unchanged.');return false;}
+ if(!(await commitLocked(copy(x)))){alert('Import not saved. Your prior browser records remain unchanged.');return false;}
  alert('Import saved. Reopen the same HTTPS address to verify persistence.');return true;
 }
-function doAction(which){
+async function doAction(which){
  if(which==='checkUpdate'){checkForAppUpdate();return;}
  if(which==='exportRaw'){if(storedRaw!==null)exportFile('AI_Quota_READ_ONLY_RECOVERY_'+new Date().toISOString().replace(/[:.]/g,'-')+'.txt',storedRaw,'text/plain');return;}
  if(recoveryRequired){alert('Read-only recovery is active. Export the unmodified stored copy first.');return;}
@@ -2496,11 +2544,11 @@ function doAction(which){
  else if(which==='pasteImport'){
    const area=$('#pasteJSON');if(!area)return;
    const raw=area.value;
-   try {if(!guardWriteEntry('import'))return;if(raw.length>5000000)throw safeInputError('File exceeds 5 MB.');const x=JSON.parse(raw);importDataset(x);}
+   area.value='';
+   try {if(!guardWriteEntry('import'))return;if(raw.length>5000000)throw safeInputError('File exceeds 5 MB.');const x=JSON.parse(raw);await importDataset(x);}
    catch(e){alert('Paste import failed: '+(e&&e.safeMessage?e.safeMessage:'input is not valid JSON.'))}
-   finally {area.value='';}
  }
- else if(which==='reset'){if(!guardWriteEntry('edit'))return;if(confirm('Clear all personal quota data from this browser? Export JSON backup first if you may need it later.')){commit(copy(original))}}
+ else if(which==='reset'){if(!guardWriteEntry('edit'))return;if(confirm('Clear all personal quota data from this browser? Export JSON backup first if you may need it later.')){await commitLocked(copy(original))}}
 }
 
 /*USAGE-PARSER-START*/
@@ -2690,7 +2738,7 @@ function usageRun(text,choice,fromOcr){
  usageDraft={text,providerChoice:choice||'',parsed,error:'',match,sel:match.map(m=>m.poolId),rsel:rmatch?rmatch.poolId:'skip',rmatch,rinv:true,fromOcr:!!fromOcr,verified:false};
  usageRefresh();
 }
-function doUsageAction(which){
+async function doUsageAction(which){
  if(which==='preview'){const area=$('#usagePaste');usageNotice='';usageRun(area?area.value:'',usageDraft?usageDraft.providerChoice:'',!!(area&&area.dataset.ocr==='1'));return;}
  if(which==='cancel'){usageDraft=null;usageNotice='';usageRefresh();return;}
  if(which!=='confirm'||!usageDraft||!usageDraft.parsed)return;
@@ -2710,7 +2758,7 @@ function doUsageAction(which){
   recordUsage(q,d.fromOcr?'screenshot':'paste');
   applied.push({id,used:q.used,reset:r.reset||''});
  });
- if(!commit(next)){usageNotice='Not saved. Your existing records are unchanged.';usageRefresh();return;}
+ if(!(await commitLocked(next))){usageNotice='Not saved. Your existing records are unchanged.';usageRefresh();return;}
  let ok=false;
  try{const st=JSON.parse(localStorage.getItem(STORE));ok=applied.every(a=>{const q=st.quotas.find(x=>x.id===a.id);return q&&String(q.used)===a.used&&(!a.reset||q.nextReset===a.reset)})&&(!noteCheck||(st.quotas.find(x=>x.id===noteCheck.id)||{}).note===noteCheck.note)&&(!invCheck||((st.subs.find(x=>x.id===invCheck.subId)||{}).fullResets||[]).length===invCheck.count);}catch(_){ok=false}
  usageDraft=null;
@@ -2764,14 +2812,14 @@ $('#appview').addEventListener('click',e=>{
   else if(b.dataset.copy){
     if(!guardWriteEntry('edit'))return;
     const q=data.quotas.find(x=>x.id===b.dataset.copy);
-    if(q){const next=copy(data),newq=copy(q);newq.id='copy-'+Date.now();newq.model+=' (copy)';delete newq.usageReading;next.quotas.push(newq);if(commit(next))edit('quota',newq.id);}
+    if(q){const next=copy(data),newq=copy(q);newq.id='copy-'+Date.now();newq.model+=' (copy)';delete newq.usageReading;next.quotas.push(newq);void commitLocked(next).then(ok=>{if(ok)edit('quota',newq.id);});}
   } else if(b.dataset.delete){
     if(recoveryRequired)return;
     if(sharedGitHubOrigin){alert('Editing is disabled on this shared GitHub Pages host. Use the dedicated Firebase web.app site.');return;}
     const key={quota:'quotas',sub:'subs',milestone:'milestones'}[b.dataset.delete];
     if(b.dataset.delete==='sub'){const n=data.quotas.filter(q=>q.subId===b.dataset.id).length;if(n){alert(`Reassign or delete the ${n} linked ${n===1?'quota':'quotas'} first.`);return;}}
     if(!storeIsCurrent()){alert(STALE_TAB_MESSAGE);return}
-    if(confirm('Delete this entry from your local dashboard?')){const next=copy(data);next[key]=next[key].filter(x=>x.id!==b.dataset.id);commit(next);}
+    if(confirm('Delete this entry from your local dashboard?')){const next=copy(data);next[key]=next[key].filter(x=>x.id!==b.dataset.id);void commitLocked(next);}
   } else if(b.dataset.expandDates){allDeadlines=!allDeadlines;render();}
   else if(b.dataset.expandProviders){showAllProviders=!showAllProviders;render();}
   else if(b.dataset.action)doAction(b.dataset.action);
@@ -2790,16 +2838,17 @@ const cockpitDialog=$('#cockpitDialog');
     if(sharedGitHubOrigin){alert('Editing is disabled on this shared GitHub Pages host. Use the dedicated Firebase web.app site.');return}
     if(!storeIsCurrent()){alert(STALE_TAB_MESSAGE);return}
    }
-   if(b.dataset.resetToggle){const sid=b.dataset.resetToggle,iid=b.dataset.item,next=copy(data),f=next.subs.find(x=>x.id===sid)?.fullResets?.find(x=>x.id===iid);if(!f||recoveryRequired)return;f.status=f.status==='used'?'unused':'used';releaseOverlay(()=>{if(commit(next))visualDialog('provider',sid)});return}
-   if(b.dataset.deleteNested){const sid=b.dataset.id,iid=b.dataset.item,listKey=b.dataset.deleteNested==='reset'?'fullResets':'creditPools';if(recoveryRequired)return;if(!confirm(b.dataset.deleteNested==='reset'?'Delete this full reset entry?':'Delete this credit pool?'))return;const next=copy(data),s=next.subs.find(x=>x.id===sid);if(!s||!Array.isArray(s[listKey]))return;s[listKey]=s[listKey].filter(x=>x.id!==iid);releaseOverlay(()=>{if(commit(next))visualDialog('provider',sid)});return}
+   if(b.dataset.resetToggle){const sid=b.dataset.resetToggle,iid=b.dataset.item,next=copy(data),f=next.subs.find(x=>x.id===sid)?.fullResets?.find(x=>x.id===iid);if(!f||recoveryRequired)return;f.status=f.status==='used'?'unused':'used';releaseOverlay(async()=>{if(await commitLocked(next))visualDialog('provider',sid)});return}
+   if(b.dataset.deleteNested){const sid=b.dataset.id,iid=b.dataset.item,listKey=b.dataset.deleteNested==='reset'?'fullResets':'creditPools';if(recoveryRequired)return;if(!confirm(b.dataset.deleteNested==='reset'?'Delete this full reset entry?':'Delete this credit pool?'))return;const next=copy(data),s=next.subs.find(x=>x.id===sid);if(!s||!Array.isArray(s[listKey]))return;s[listKey]=s[listKey].filter(x=>x.id!==iid);releaseOverlay(async()=>{if(await commitLocked(next))visualDialog('provider',sid)});return}
    if(b.dataset.edit){const kind=b.dataset.edit,id=b.dataset.id,item=b.dataset.item||null;returnToProvider=kind==='quota'?data.quotas.find(q=>q.id===id)?.subId:kind==='reset'||kind==='credit'?id:null;releaseOverlay(()=>edit(kind,id,false,item));return}
    if(b.dataset.new){const kind=b.dataset.new,subId=b.dataset.subId;returnToProvider=kind==='quota'?subId:null;releaseOverlay(()=>{edit(kind);if(kind==='quota'&&subId){const select=$('#sheetFields select[name="subId"]');if(select&&Array.from(select.options).some(o=>o.value===subId))select.value=subId}});return}
-   if(b.dataset.delete){if(recoveryRequired)return;if(sharedGitHubOrigin){alert('Editing is disabled on this shared GitHub Pages host. Use the dedicated Firebase web.app site.');return}const kind=b.dataset.delete,id=b.dataset.id,key=kind==='sub'?'subs':kind==='quota'?'quotas':'milestones';if(kind==='sub'){const n=data.quotas.filter(q=>q.subId===id).length;if(n){alert(`Reassign or delete the ${n} linked ${n===1?'quota':'quotas'} first.`);return}}if(!storeIsCurrent()){alert(STALE_TAB_MESSAGE);return}const parentSubId=kind==='quota'?data.quotas.find(q=>q.id===id)?.subId||null:null;if(confirm('Delete this local record?')){const next=copy(data);next[key]=next[key].filter(x=>x.id!==id);releaseOverlay(()=>{const ok=commit(next);if(ok&&kind==='quota'&&parentSubId&&data.subs.some(s=>s.id===parentSubId))visualDialog('provider',parentSubId);else restoreDialogOpener()})}}
+   if(b.dataset.delete){if(recoveryRequired)return;if(sharedGitHubOrigin){alert('Editing is disabled on this shared GitHub Pages host. Use the dedicated Firebase web.app site.');return}const kind=b.dataset.delete,id=b.dataset.id,key=kind==='sub'?'subs':kind==='quota'?'quotas':'milestones';if(kind==='sub'){const n=data.quotas.filter(q=>q.subId===id).length;if(n){alert(`Reassign or delete the ${n} linked ${n===1?'quota':'quotas'} first.`);return}}if(!storeIsCurrent()){alert(STALE_TAB_MESSAGE);return}const parentSubId=kind==='quota'?data.quotas.find(q=>q.id===id)?.subId||null:null;if(confirm('Delete this local record?')){const next=copy(data);next[key]=next[key].filter(x=>x.id!==id);releaseOverlay(async()=>{const ok=await commitLocked(next);if(ok&&kind==='quota'&&parentSubId&&data.subs.some(s=>s.id===parentSubId))visualDialog('provider',parentSubId);else restoreDialogOpener()})}}
  });
  $('#sheetClose').addEventListener('click',closeSheet);$('#sheetCancel').addEventListener('click',closeSheet);$('#sheetback').addEventListener('click',e=>{if(e.target.id==='sheetback')closeSheet()});$('#editForm').addEventListener('submit',submitEditor);$('#editForm').addEventListener('input',e=>{const box=$('#sheetError');if(box&&!box.hidden){box.hidden=true;box.textContent=''}e.target.removeAttribute?.('aria-invalid')});$('#editForm').addEventListener('click',e=>{const b=e.target.closest('button[data-date-shift]');if(!b)return;const target=$('#sheetFields [name="'+b.dataset.dateTarget+'"]');if(!target)return;const future=new Date(Date.now()+Number(b.dataset.dateShift)*3600000);target.value=new Intl.DateTimeFormat('sv-SE',{timeZone:BD,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(future).replace(',','');target.dispatchEvent(new Event('input',{bubbles:true}));target.focus()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&editor)closeSheet();if(e.key==='Tab'&&editor){const focusables=$$('#sheetback input:not([disabled]),#sheetback select:not([disabled]),#sheetback textarea:not([disabled]),#sheetback button:not([disabled])');if(!focusables.length)return;const first=focusables[0],last=focusables[focusables.length-1];if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus()}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus()}}});
 let fileImportSeq=0;
-$('#filePicker').addEventListener('change',async e=>{const file=e.target.files[0];if(!file)return;const seq=++fileImportSeq;try{if(!guardWriteEntry('import'))return;if(file.size>5e6)throw safeInputError('Backup file exceeds 5 MB.');const text=await file.text();if(seq!==fileImportSeq)return;const x=JSON.parse(text);importDataset(x)}catch(err){if(seq===fileImportSeq)alert('Import failed: '+(err&&err.safeMessage?err.safeMessage:'file is not valid JSON.'))}finally{e.target.value=''}});
+$('#filePicker').addEventListener('cancel',()=>{++fileImportSeq;});
+$('#filePicker').addEventListener('change',async e=>{const input=e.target,file=input.files?.[0];const seq=++fileImportSeq;if(!file)return;try{if(!guardWriteEntry('import'))return;if(file.size>5e6)throw safeInputError('Backup file exceeds 5 MB.');const text=await file.text();if(seq!==fileImportSeq)return;if(!guardWriteEntry('import'))return;const x=JSON.parse(text);await importDataset(x)}catch(err){if(seq===fileImportSeq)alert('Import failed: '+(err&&err.safeMessage?err.safeMessage:'file is not valid JSON.'))}finally{if(seq===fileImportSeq)input.value=''}});
 $('#pwaUpdateRefresh')?.addEventListener('click',()=>{location.reload()});
 document.addEventListener('toggle',e=>{if(e.target?.matches?.('[data-public-resets-box]'))publicResetsOpen=e.target.open;},true);
 // Visible version (3.4.1): the chip opens Build version and release history; after an update the app says so once.

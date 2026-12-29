@@ -12,6 +12,8 @@ Bounded safety, security, validation, and accessibility bug-fix pack (no storage
 - **M6/M7 (D-05, D-06, D-07):** Raised `#versionChip`, mobile `.btn.sm`, and `.card.help details>summary` (including Backup release history) to `>= 44px` hit targets; moved `<footer>` outside `<main>` to expose the `contentinfo` landmark; strengthened `:focus-visible` outline contrast from `#8b9afa` to `#064552`; added `word-spacing: 0.10em` for comfortable Bangla legibility.
 - **M4/M8 (D-08):** Added offline `request.mode === 'navigate'` fallback to `./index.html` in `ocr-preview/ocr-sw.js` and updated `docs/LIFECYCLE.md` and `README.md` to v3.6.3 / Feature Freeze.
 
+- **R1–R8 & I3/I5 (D01–D09):** Unified `validRenewDay()` and `validRevision()` across editor, load, `monthly()`, and import while keeping older backups with optional milestone titles importable; serialized cross-tab writes via Web Locks (`commitLocked` / `navigator.locks`) with commit-time stale check inside the lock; hardened `#filePicker` async ownership (`cancel`/empty selection invalidation, owner-only clear, post-await guard before parse); wrapped `ocr-bridge.js`/`ocr-ui.js` open/save errors and row-indexed projection interval alerts without raw text echo; scoped `ocr-preview/ocr-sw.js` navigate fallback to the app document only; kept `#navigation` button nodes intact on tab switch to preserve keyboard focus (I5); raised base `.btn` minimum height to `44px` including the Read-only recovery screen.
+
 ## [3.6.2] · Clearer plan deletion (26 Dec 2026)
 
 Small UX and guard bug-fix pack from the 26 Dec 2026 independent audit:

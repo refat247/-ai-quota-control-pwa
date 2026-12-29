@@ -43,7 +43,7 @@ assert.ok(html.includes('id="cockpitDialog"'));
 assert.ok(html.includes('data-open-provider'));
 assert.ok(html.includes('data-quota-list'));
 assert.ok(html.includes('data-date-mode'));
-assert.ok(html.includes('if(!commit(next))return;'));
+assert.ok(html.includes('commitLocked(next)'));
 
 assert.ok(html.includes('function isGrokProvider(provider)'));
 assert.match(html,/function validDataset\(x\)/);
@@ -516,8 +516,15 @@ for(const phrase of ['function rankedQuotas(', 'function compactQuotaCard(', 'da
  as.ok(html.includes('http-equiv="Content-Security-Policy"'),'M3 base index.html has CSP meta');
  as.ok(html.includes('function guardWriteEntry('),'R7 centralized entry guard');
  as.ok(!html.includes("alert('Paste import failed: '+e.message)")&&!html.includes("alert('Import failed: '+err.message)"),'R8 no raw JSON.parse error echo');
- as.ok(read('ocr-preview/ocr-ui.js').includes('safeOcrMessage')&&!read('ocr-preview/ocr-ui.js').includes("+error.message"),'R8 OCR UI safe error messages');
- as.ok(read('ocr-preview/ocr-sw.js').includes("request.mode==='navigate'"),'R4 OCR SW offline navigate fallback');
+ as.ok(read('ocr-preview/ocr-ui.js').includes('safeOcrMessage')&&!read('ocr-preview/ocr-ui.js').includes('+error.message')&&!read('ocr-preview/ocr-ui.js').includes('=error.message')&&!read('ocr-preview/ocr-ui.js').includes('announceSave(error.message)'),'R8 OCR UI safe error messages');
+ as.ok(read('ocr-preview/ocr-bridge.js').includes('safeBridgeError')&&read('ocr-preview/ocr-bridge.js').includes('await commitLocked(next)'),'R8/R3 OCR bridge safe errors and Web Lock commit');
+ as.ok(read('ocr-preview/ocr-sw.js').includes("request.mode==='navigate'&&isAppDocument(reqUrl)"),'R4 OCR SW offline navigate fallback scoped to app document only');
+ as.ok(html.includes("const WRITE_LOCK='ai-quota-control-center-v1-write'")&&html.includes('navigator.locks.request(WRITE_LOCK'),'R3 Web Locks cross-tab write serialization');
+ as.ok(html.includes('function validRenewDay(')&&html.includes('function validRevision('),'R2/R5 unified renewDay and revision validators');
+ as.ok(html.includes("$('#filePicker').addEventListener('cancel'")&&html.includes('if(seq===fileImportSeq)input.value=\'\''),'R1/R7 filePicker cancel & owner-only clear');
+ as.ok(html.includes('if(!root.querySelector(\'button[data-tab]\'))'),'I5 nav updates in place without dropping keyboard focus');
+ as.ok(!html.includes('min-height:42px'),'M6 base .btn minimum height >= 44px');
+ as.ok(html.includes('Quotas, row ')&&!html.includes('String(badCycle.model)'),'R8 badCycle alert reports row index without raw model echo');
  as.ok(html.indexOf('</main>')<html.indexOf('<footer class="footnote"'),'M7 footer outside main landmark');
  as.ok(!html.includes('#8b9afa'),'M7 no low-contrast focus ring');
  as.ok(html.includes('word-spacing:.10em'),'M6 Bangla word-spacing >= 0.10em');

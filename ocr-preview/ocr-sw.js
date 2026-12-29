@@ -14,11 +14,16 @@ self.addEventListener('activate',event=>{
  )).then(()=>self.clients.claim()));
 });
 const indexUrl=new URL('./index.html',scope).href;
+const scopePath=new URL(scope).pathname;
+function isAppDocument(url){
+ return url.origin===self.location.origin&&(url.pathname===scopePath||url.pathname===scopePath+'index.html');
+}
 self.addEventListener('fetch',event=>{
  const request=event.request;
  if(request.method!=='GET')return;
- if(request.mode==='navigate'&&new URL(request.url).origin===self.location.origin){
-  event.respondWith(caches.open(CACHE).then(async cache=>(await cache.match(request.url))||(await cache.match(indexUrl))||fetch(request)));
+ const reqUrl=new URL(request.url);
+ if(request.mode==='navigate'&&isAppDocument(reqUrl)){
+  event.respondWith(caches.open(CACHE).then(async cache=>(await cache.match(indexUrl))||fetch(request)));
   return;
  }
  if(!urls.has(request.url))return;

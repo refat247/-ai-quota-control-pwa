@@ -102,6 +102,8 @@ def paste_import(page, dataset):
     page.locator('[data-tab="backup"]').first.click()
     page.locator('#pasteJSON').fill(json.dumps(dataset))
     page.locator('[data-action="pasteImport"]').click()
+    page.evaluate("() => navigator.locks ? navigator.locks.request('ai-quota-control-center-v1-write', () => true) : true")
+    page.wait_for_timeout(20)
 
 
 def subs_by_id(raw):
@@ -939,7 +941,7 @@ def run_review8(browser, origin, width, height):
         bad_cycle = review8_data()
         bad_cycle['quotas'][1]['cycleHours'] = value
         paste_import(page, bad_cycle)
-        assert dialogs[-1].startswith('Import stopped. Projection interval (hours) of "Custom pool"'), dialogs
+        assert dialogs[-1].startswith('Import stopped. Quotas, row ') and 'Custom pool' not in dialogs[-1], dialogs
         assert storage(page) == before, f'cycleHours {value} changed storage'
     # Blank and positive finite intervals still import (AC4).
     for value in ('', '24', 24):
@@ -1910,15 +1912,18 @@ def run_v363_hardening(browser, origin, width, height):
     paste_import(page, seed)
     baseline = storage(page)
 
-    # D-01 (R2/R6): non-string/non-number used, array meta, blank plan, invalid renewDay, numeric milestone title must reject.
+    # D-01 (R2/R6) + D01/D02: invalid used, array meta, invalid meta.revision, blank plan, invalid renewDay (abc, true, 1e1), numeric milestone title must reject.
     for mutate in [
         lambda c: c['quotas'][0].__setitem__('used', False),
         lambda c: c['quotas'][0].__setitem__('used', True),
         lambda c: c['quotas'][0].__setitem__('used', []),
         lambda c: c['quotas'][0].__setitem__('used', [50]),
         lambda c: c.__setitem__('meta', []),
+        lambda c: c['meta'].__setitem__('revision', 'invalid revision'),
         lambda c: c['subs'][0].__setitem__('plan', '   '),
         lambda c: c['subs'][0].__setitem__('renewDay', 'abc'),
+        lambda c: c['subs'][0].__setitem__('renewDay', True),
+        lambda c: c['subs'][0].__setitem__('renewDay', '1e1'),
         lambda c: c['milestones'][0].__setitem__('title', 12345),
     ]:
         cand = json.loads(json.dumps(seed))
@@ -1929,6 +1934,32 @@ def run_v363_hardening(browser, origin, width, height):
         page.locator('button[data-action="pasteImport"]').click()
         assert storage(page) == baseline, f'invalid import mutated storage: {cand}'
         assert not any(t == 'confirm' for t, _ in dialogs), f'confirm fired on invalid import: {dialogs}'
+
+    # D01 (I3/R5): older backup with omitted optional milestone.title still imports cleanly, and editor rejects "1e1" renewDay.
+    legacy = json.loads(json.dumps(seed))
+    del legacy['milestones'][0]['title']
+    paste_import(page, legacy)
+    assert 'title' not in json.loads(storage(page))['milestones'][0]
+    paste_import(page, seed)
+    baseline = storage(page)
+    page.locator('[data-tab="subscriptions"]').first.click()
+    page.locator('[data-open-plan="h1"]').click()
+    page.locator('#cockpitDialog [data-edit="sub"][data-id="h1"]').click()
+    page.locator('#sheetFields [name="renewDay"]').fill('1e1')
+    page.locator('#sheetSave').click()
+    expect(page.locator('#sheetError')).to_contain_text('Renewal day must be 1–31.')
+    page.locator('#sheetCancel').click()
+    expect(page.locator('#sheetback')).not_to_have_class(re.compile(r'\bopen\b'))
+
+    # D08 (M7/I5): activating a focused nav tab button via keyboard keeps focus on that button (never document.body).
+    qtab = page.locator('#navigation button[data-tab="quotas"]')
+    qtab.focus()
+    page.keyboard.press('Enter')
+    assert page.evaluate('() => document.activeElement?.dataset?.tab') == 'quotas'
+    btab = page.locator('#navigation button[data-tab="backup"]')
+    btab.focus()
+    page.keyboard.press('Enter')
+    assert page.evaluate('() => document.activeElement?.dataset?.tab') == 'backup'
 
     # D-03 (R8): malformed secret/userinfo URL must not echo into alert() via paste or file import.
     secret = 'https://alice:SYNTH_SECRET_9876@example.test/api?token=LEAK_CHECK_42'
@@ -1982,7 +2013,7 @@ def run_v363_hardening(browser, origin, width, height):
     fits(page)
     context.close()
 
-    # D-02 (R7): recoveryRequired blocks #filePicker BEFORE confirm() and preserves corrupt raw bytes.
+    # D-02 (R7) + D09 (M6): recoveryRequired blocks #filePicker BEFORE confirm(), preserves corrupt raw bytes, and recovery button >= 44px.
     ctx2 = browser.new_context(viewport={'width': width, 'height': height})
     p2 = ctx2.new_page()
     d2, e2 = [], []
@@ -1991,6 +2022,8 @@ def run_v363_hardening(browser, origin, width, height):
     p2.goto(origin, wait_until='networkidle')
     p2.evaluate('() => localStorage.setItem("ai-quota-control-center-v1", "{CORRUPT_RAW")')
     p2.reload(wait_until='networkidle')
+    rec_box = p2.locator('button[data-action="exportRaw"]').bounding_box()
+    assert rec_box and rec_box['height'] >= 43.5, rec_box
     p2.locator('#filePicker').set_input_files(
         files={'name': 'seed.json', 'mimeType': 'application/json', 'buffer': json.dumps(seed).encode()}
     )
@@ -2028,8 +2061,49 @@ def run_v363_hardening(browser, origin, width, height):
     assert d3 == [('alert', 'Editing is disabled on this shared GitHub Pages host. Use the dedicated Firebase web.app site.')], d3
     assert 'STORAGE WARNING' not in p3.locator('#footerVersion').inner_text()
     ctx3.close()
-    assert not errors and not e2 and not e3, (errors, e2, e3)
-    print(f'PASS v363-hardening {width}x{height}: R2/R3/R6/R7/R8 guards, safe errors, CSP, 44px targets, footer landmark, word-spacing')
+
+    # D05 (R3): real two-tab Web Locks write serialization — Tab A & Tab B both submit concurrently;
+    # the first acquires the lock and commits, the second sees stale state inside the lock and preserves the winner.
+    ctx4 = browser.new_context(viewport={'width': width, 'height': height})
+    pA = ctx4.new_page()
+    pB = ctx4.new_page()
+    dA, dB, e4 = [], [], []
+    pA.on('dialog', lambda d: (dA.append((d.type, d.message)), d.accept()))
+    pB.on('dialog', lambda d: (dB.append((d.type, d.message)), d.accept()))
+    pA.on('pageerror', lambda err: e4.append(str(err)))
+    pB.on('pageerror', lambda err: e4.append(str(err)))
+    pA.goto(origin, wait_until='networkidle')
+    pA.evaluate('(raw) => localStorage.setItem("ai-quota-control-center-v1", raw)', json.dumps(seed))
+    pA.reload(wait_until='networkidle')
+    pB.goto(origin, wait_until='networkidle')
+    # Hold the write lock in pA so both Save clicks queue behind the exclusive lock deterministically.
+    pA.evaluate("""() => {
+        window.__lockReady = new Promise(resReady => {
+            window.__releaseLock = null;
+            navigator.locks.request('ai-quota-control-center-v1-write', () => new Promise(resDone => {
+                window.__releaseLock = resDone;
+                resReady(true);
+            }));
+        });
+    }""")
+    pA.evaluate('() => window.__lockReady')
+    for pg, val in ((pA, '41'), (pB, '82')):
+        pg.locator('[data-open-provider="h1"]').first.click()
+        pg.locator('#cockpitDialog button[data-quick="hq1"]').click()
+        pg.locator('#sheetFields [name="used"]').fill(val)
+    pA.locator('#sheetSave').click()
+    pB.locator('#sheetSave').click()
+    pA.wait_for_timeout(80)
+    # Release lock: pA runs first and saves 41; pB enters lock next, detects stale state, alerts, and keeps 41.
+    pA.evaluate('() => window.__releaseLock && window.__releaseLock()')
+    pA.wait_for_timeout(200)
+    winner = json.loads(storage(pA))['quotas'][0]['used']
+    assert winner == '41', f'expected Tab A winner 41, got {winner}'
+    assert dA == [], dA
+    assert dB == [('alert', 'Saved data changed in another tab. Reopen the app before updating.')], dB
+    ctx4.close()
+    assert not errors and not e2 and not e3 and not e4, (errors, e2, e3, e4)
+    print(f'PASS v363-hardening {width}x{height}: D01-D09 / R1-R8 guards, two-tab Web Locks, safe errors, CSP, 44px targets, nav focus, footer landmark, word-spacing')
 
 
 def main():
