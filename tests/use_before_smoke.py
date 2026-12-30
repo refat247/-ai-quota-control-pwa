@@ -3110,14 +3110,44 @@ def run_v370_ux(browser, origin, width, height):
     expect(s2_tile).not_to_contain_text('Unknown renewal')
     p.locator('#cancelledPlans summary').click()
     expect(p.locator('.cockpit-plan-tile[data-open-plan="s4"]')).to_contain_text('Access ended')
-    s2_tile.focus()
+    # R2 P1-01: open Plan details dialog live-transitions Access ends -> Access ended on tick
+    s2_tile.click()
+    expect(p.locator('#cockpitDialog[open] [data-plan-end-label]')).to_have_text('Access ends')
     p.clock.set_fixed_time('2026-12-31T10:05:00.000Z')  # 16:05 Dhaka, past s2 endDate 16:00
     p.clock.run_for(61000)
+    expect(p.locator('#cockpitDialog[open] [data-plan-end-label]')).to_have_text('Access ended')
+    expect(p.locator('#cockpitDialog[open] [data-plan-status]')).to_have_text('Access ended')
+    p.locator('#cockpitDialog [data-close-cockpit]').click()
     expect(s2_tile).to_contain_text('Access ended')
     expect(s2_tile).to_be_focused()
+    # R2 P1-02 + P1-03 + P2-01 + P2-02 + P2-04: passed reset + upcoming access end <=48h in stale strip, long unbroken account zero overflow, exact decimal preserve, passed-reset confirm shows "Changes saved"
+    seed4 = {
+        'meta': {'snapshot': 'v371-r2', 'version': '3.7.1', 'updated': '2026-12-30T10:00:00.000Z'},
+        'subs': [
+            {'id': 'r1', 'provider': 'Alpha', 'plan': 'Alpha Plan', 'emails': 'x' * 190 + '@example.com', 'status': 'keep', 'renewDay': '', 'cancelDate': '', 'endDate': '2027-01-01 08:00', 'endDateVerified': True, 'credit': '', 'memo': ''},
+            {'id': 'r2', 'provider': 'Beta', 'plan': 'Beta Plan', 'emails': 'b@example.com', 'status': 'keep', 'renewDay': '', 'cancelDate': '', 'endDate': '2027-01-01 12:00', 'endDateVerified': True, 'credit': '', 'memo': ''},
+        ],
+        'quotas': [
+            {'id': 'rq1', 'subId': 'r1', 'model': 'Core', 'scope': '', 'window': 'weekly', 'cycleHours': '', 'used': '0.0000012345678901234567', 'nextReset': '2026-12-30 10:00', 'behavior': 'manual', 'project': False, 'verified': True, 'note': '', 'usageReading': {'recordedAt': '2026-12-28T09:00:00.000Z', 'source': 'manual'}},
+            {'id': 'rq2', 'subId': 'r2', 'model': 'Core', 'scope': '', 'window': 'weekly', 'cycleHours': '', 'used': '10', 'nextReset': '2027-01-01 12:00', 'behavior': 'manual', 'project': False, 'verified': True, 'note': '', 'usageReading': {'recordedAt': '2026-12-28T09:00:00.000Z', 'source': 'manual'}},
+        ],
+        'milestones': [],
+    }
+    p.clock.set_fixed_time('2026-12-31T02:00:00.000Z')  # 08:00 Dhaka (rq1 reset passed, endDate 24h away)
+    p.evaluate('(d) => localStorage.setItem("ai-quota-control-center-v1", JSON.stringify(d))', seed4)
+    p.reload(wait_until='networkidle')
+    expect(p.locator('#homeUseFirst .use-first-stale-item')).to_have_count(2)
+    assert p.evaluate('() => document.documentElement.scrollWidth <= window.innerWidth'), f'R2 P2-02 long account overflow at {width}x{height}'
+    p.locator('#homeUseFirst .use-first-stale-check [data-quick="rq1"]').click()
+    p.locator('[data-quick-confirm-same="true"]').click()
+    p.locator('#sheetSave').click()
+    expect(p.locator('#sheetback')).not_to_be_visible()
+    expect(p.locator('#saveToast')).to_have_text('Changes saved')
+    saved_rq1 = next(q for q in json.loads(storage(p))['quotas'] if q['id'] == 'rq1')
+    assert saved_rq1['used'] == '0.0000012345678901234567', f'R2 P2-01 decimal precision drift: {saved_rq1["used"]}'
     assert not errs, errs
     ctx.close()
-    print(f'PASS v370-ux {width}x{height}: D01-D10 + R2 D01-D06 + v3.7.1 P1-01..P1-04 & P2-01..P2-07 verified')
+    print(f'PASS v370-ux {width}x{height}: v3.7.0 D01-D10 + R2 D01-D06 + v3.7.1 keyboard/scroll/stale-prompt/confirm/Plans-live/precision/overflow verified')
 
 
 def main():
