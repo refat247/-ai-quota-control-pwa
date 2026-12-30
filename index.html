@@ -5,7 +5,7 @@
 <meta charset="utf-8"/><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'"/><meta content="width=device-width,initial-scale=1,viewport-fit=cover" name="viewport"/>
 <meta content="#E3FDFD" name="theme-color"/>
 <meta content="Privacy-safe AI quota PWA shell. Personal data saved locally in browser after one-time import." name="description"/>
-<title>AI Quota Control · Mobile PWA v3.6.3</title>
+<title>AI Quota Control · Mobile PWA v3.7.0</title>
 <style>:root{color-scheme:light;--canvas:#E3FDFD;--paper:#FFFFFF;--paper2:#F7FBFB;--ink:#0B3B45;--muted:#265C66;--soft:#486169;--line:#A6E3E9;--accent:#085463;--accent-soft:#CBF1F5;--mint:#0E6B78;--mint-soft:#F3FAFA;--amber:#78490A;--amber-soft:#FDF5E6;--red:#742A2A;--red-soft:#FDF2F2;--radius:14px;--shadow:0 1px 3px rgba(16,42,67,.06),0 8px 24px rgba(16,42,67,.04)}
 *{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;min-width:280px;background:var(--canvas);color:#144B56;font:14px/1.55 system-ui,-apple-system,'Segoe UI','Noto Sans Bengali',sans-serif;word-spacing:.10em;-webkit-font-smoothing:antialiased}button,input,select,textarea{font:inherit}button{cursor:pointer}button:disabled{opacity:.48;cursor:not-allowed}button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid #064552;outline-offset:2px}button,input,select,textarea{font-size:16px}input::placeholder,textarea::placeholder{color:#486169;opacity:1}a{color:var(--accent)}.hide{display:none!important}.sr-only{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap}
 .layout{max-width:1470px;margin:auto;min-height:100dvh}.main-content{min-width:0;padding:20px 15px calc(105px + env(safe-area-inset-bottom,0px));max-width:1170px;margin:0 auto}.side-nav{position:fixed;z-index:20;left:12px;right:12px;bottom:calc(8px + env(safe-area-inset-bottom,0px));display:grid;grid-template-columns:repeat(5,minmax(0,1fr));background:rgba(247,251,251,.96);backdrop-filter:blur(16px);box-shadow:0 4px 22px rgba(11,59,69,.14);border:1px solid #A6E3E9;border-radius:18px;padding:6px 4px;max-width:640px;margin:auto}.nav-brand{display:none}.navitem{color:var(--muted);min-height:52px;border:0;background:none;border-radius:12px;padding:6px 3px;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:3px;font-size:10px;line-height:1.1;letter-spacing:-.01em;font-weight:660}.navitem svg{width:20px;height:20px;stroke:currentColor;stroke-width:1.85;fill:none;stroke-linejoin:round;stroke-linecap:round}.navitem.active{color:#085463;background:#CBF1F5}.nav-footer{display:none}
@@ -150,15 +150,16 @@ html[data-quota-vnext="yes"] .topbar{margin:0 0 4px;align-items:center}
 html[data-quota-vnext="yes"] .brand-icon{width:29px;height:29px;font-size:14px;border-radius:10px}
 html[data-quota-vnext="yes"] .brand-title{font-size:13px}
 html[data-quota-vnext="yes"] .eyebrow,html[data-quota-vnext="yes"] .top-date #lastEdit{display:none}
+html[data-quota-vnext="yes"] .top-date{display:inline-flex;align-items:center;gap:7px}
 html[data-quota-vnext="yes"] .top-date strong{font-size:11px}
-html[data-quota-vnext="yes"] .save-strip[data-health="ok"]{padding:1px 2px 3px;margin:0 0 5px;min-height:0;border:0;border-radius:0;background:transparent;box-shadow:none}
+html[data-quota-vnext="yes"] .save-strip[data-health="ok"]{padding:1px 2px 2px;margin:0 0 3px;min-height:0;border:0;border-radius:0;background:transparent;box-shadow:none}
 html[data-quota-vnext="yes"] .save-strip[data-health="ok"] .save-message{align-items:center;gap:6px}
 html[data-quota-vnext="yes"] .save-strip[data-health="ok"] .save-message strong{font-size:11px;font-weight:600;color:#265C66}
 html[data-quota-vnext="yes"] .save-strip[data-health="ok"] .save-indicator{flex:0 0 7px;height:7px;margin-top:0;background:#0E6B78}
 html[data-quota-vnext="yes"] .save-strip[data-health="ok"] .save-message p{display:none}
 .pwa-update-banner{margin:0 0 8px;border:1px solid #4C7C80;border-radius:12px;background:#CBF1F5}
 .version-notice:not([hidden]){display:flex;align-items:center}.version-notice .pwa-update-btn{flex:1}.version-notice-close{border:0;background:transparent;color:#0B3D47;font-size:20px;font-weight:700;min-width:44px;min-height:44px;cursor:pointer}
-.version-chip{display:inline-flex;align-items:center;justify-content:center;margin-top:3px;border:1px solid #4C7C80;border-radius:999px;background:#fff;color:#0B3D47;font-size:11.5px;font-weight:800;padding:4px 12px;min-width:44px;min-height:44px;cursor:pointer}.version-chip:focus-visible,.version-notice-close:focus-visible{outline:3px solid #0B3D47;outline-offset:2px}
+.version-chip{display:inline-flex;align-items:center;justify-content:center;margin-top:0;border:1px solid #4C7C80;border-radius:999px;background:#fff;color:#0B3D47;font-size:11.5px;font-weight:800;padding:0 12px;min-width:44px;min-height:44px;line-height:1;cursor:pointer}.version-chip:focus-visible,.version-notice-close:focus-visible{outline:3px solid #0B3D47;outline-offset:2px}
 .pwa-update-btn{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;min-height:44px;padding:8px 12px;border:0;border-radius:11px;background:transparent;color:#0B3B45;font-size:13px;font-weight:750;line-height:1.25}
 .pwa-update-btn:hover{background:#B8EAF0}
 .pwa-update-btn:focus-visible{outline:3px solid #064552;outline-offset:2px}
@@ -290,8 +291,27 @@ html[data-quota-vnext="yes"] .backup-grid .button-row button,html[data-quota-vne
 html[data-quota-vnext="yes"] .sheet-error{padding:7px 9px;color:#9e2637;background:#ffeff1;border:1px solid #e9b9c0;border-radius:8px;font-size:12px;margin:0 0 6px}
 html[data-quota-vnext="yes"] .sheet-error[hidden]{display:none}
 html[data-quota-vnext="yes"] input[aria-invalid="true"]{border:2px solid #bf4254}
-html[data-quota-vnext="yes"] .date-chip-row{display:flex;gap:5px;flex-wrap:wrap;margin-top:4px}
-html[data-quota-vnext="yes"] .date-chip-row button{padding:7px 9px;min-height:44px;border-radius:9px;border:1px solid #d9e1f0;background:#f7f9ff;font-size:11px;color:#344c99}
+html[data-quota-vnext="yes"] .date-chip-row{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+html[data-quota-vnext="yes"] .date-chip-row button{padding:7px 10px;min-width:44px;min-height:44px;border-radius:9px;border:1px solid #A6E3E9;background:#F3FAFA;font-size:11.5px;font-weight:700;color:#085463}
+html[data-quota-vnext="yes"] .date-chip-row button.date-chip-clear{color:#742A2A;border-color:#f1c6ca;background:#FDF2F2}
+.form-hint:empty{display:none}
+.quick-top-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.quick-top-actions [data-ocr-entry]{margin:0}
+.quick-top-actions [data-ocr-entry]:empty{display:none}
+.quick-pct-pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.quick-pct-chips{display:flex;flex-wrap:wrap;gap:6px}
+.quick-pct-chips button{min-height:44px;min-width:44px;padding:6px 10px;border-radius:10px;border:1px solid #A6E3E9;background:#F3FAFA;color:#085463;font-size:12px;font-weight:750}
+.quick-pct-chips button.just-reset-btn{background:#E3FDFD;border-color:#085463;color:#0B3B45}
+.date-input-wrap{display:flex;align-items:stretch;gap:6px;min-width:0}
+.date-input-wrap>input{flex:1 1 auto;min-width:0}
+.date-picker-btn{position:relative;flex:0 0 46px;min-width:46px;min-height:46px;display:inline-flex;align-items:center;justify-content:center;border:1px solid #A6E3E9;border-radius:10px;background:#F3FAFA;color:#085463;font-size:18px;cursor:pointer;overflow:hidden}
+.date-picker-btn:focus-within{outline:3px solid #064552;outline-offset:2px}
+.date-native-picker{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;border:0;padding:0;margin:0}
+.date-rel-row{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:8px}
+.date-rel-row span{font-size:12px;color:var(--muted);font-weight:650}
+.date-rel-row input{width:64px;min-height:44px;padding:6px 8px;border:1px solid #cfd9e8;border-radius:9px;background:#fff;color:var(--ink);text-align:center}
+.date-rel-row button{min-height:44px;padding:6px 12px;border-radius:9px;border:1px solid #085463;background:#F3FAFA;color:#085463;font-size:12px;font-weight:750}
+@media(max-width:989px){body::after{content:"";position:fixed;left:0;right:0;bottom:0;height:calc(28px + env(safe-area-inset-bottom,0px));background:linear-gradient(to bottom,rgba(227,253,253,0),var(--canvas) 45%);z-index:15;pointer-events:none}}
 @media(max-width:350px){html[data-quota-vnext="yes"] .cockpit-ring{width:43px;height:43px}html[data-quota-vnext="yes"] .cockpit-ring svg{width:43px;height:43px}html[data-quota-vnext="yes"] .cockpit-tile{padding:5px 4px}html[data-quota-vnext="yes"] .cockpit-ring-label{max-width:61px}html[data-quota-vnext="yes"] .cockpit-ring-more{width:43px;height:43px}html[data-quota-vnext="yes"] .cockpit-tile-name small{font-size:11px}}
 
 
@@ -514,6 +534,10 @@ html[data-quota-vnext="yes"] .cockpit-icon-tile .meter-text small{font-size:9px}
 .hx-detail{display:block;font-size:12px;font-weight:450;line-height:1.35;color:var(--hx-detail);overflow-wrap:anywhere;min-width:0}
 /* Use first now + Use-before board rows */
 .use-first-row.hx-row button,.ub-row.hx-row button{display:flex;flex-direction:column;align-items:flex-start;gap:5px;padding:10px 0}
+.use-first-row.hx-row .hx-head{flex-wrap:nowrap;align-items:flex-start;gap:8px}
+.use-first-row.hx-row .hx-head-left{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:2px}
+.use-first-row.hx-row .hx-model-sub{font-size:12.5px;font-weight:700;color:#085463;line-height:1.25;overflow-wrap:anywhere}
+.use-first-row.hx-row .hx-big{flex-shrink:0}
 .use-first-row.hx-row small.use-first-note{font-size:12px;color:inherit}
 .use-first-row.hx-row small.use-first-note.hx-use{color:var(--hx-use)}.use-first-row.hx-row small.use-first-note.hx-limit{color:var(--hx-limit)}.use-first-row.hx-row small.use-first-note.hx-ok{color:var(--hx-ok)}
 .use-first-row.hx-row small.hx-detail,.ub-row.hx-row small.hx-detail{font-size:12px;color:var(--hx-detail)}
@@ -572,13 +596,13 @@ html[data-quota-vnext="yes"] .cockpit-icon-tile .meter-text small{font-size:9px}
 <body>
 <div class="layout"><nav aria-label="Main sections" class="side-nav" id="navigation"></nav>
 <main class="main-content" id="main">
-<header class="topbar"><div class="brand-line"><span aria-hidden="true" class="brand-icon">Q</span><div><div class="brand-title">Quota Control</div><div class="eyebrow">AI usage workspace</div></div></div><div class="top-date"><strong aria-label="Dhaka local time" id="localClock">Asia/Dhaka</strong><span id="lastEdit">Offline snapshot</span><button class="version-chip" id="versionChip" type="button" aria-label="App version 3.6.3, open build and release history">v3.6.3</button></div></header>
+<header class="topbar"><div class="brand-line"><span aria-hidden="true" class="brand-icon">Q</span><div><div class="brand-title">Quota Control</div><div class="eyebrow">AI usage workspace</div></div></div><div class="top-date"><strong aria-label="Dhaka local time" id="localClock">Asia/Dhaka</strong><span id="lastEdit">Offline snapshot</span><button class="version-chip" id="versionChip" type="button" aria-label="App version 3.7.0, open build and release history">v3.7.0</button></div></header>
 <section aria-live="polite" class="save-strip" id="saveStatus" role="status"></section>
-<div class="pwa-update-banner version-notice" id="versionNotice" role="status" hidden><button class="pwa-update-btn" id="versionNoticeOpen" type="button">Updated to v3.6.3 · See what's new</button><button class="version-notice-close" id="versionNoticeClose" type="button" aria-label="Dismiss update notice">×</button></div>
+<div class="pwa-update-banner version-notice" id="versionNotice" role="status" hidden><button class="pwa-update-btn" id="versionNoticeOpen" type="button">Updated to v3.7.0 · See what's new</button><button class="version-notice-close" id="versionNoticeClose" type="button" aria-label="Dismiss update notice">×</button></div>
 <div class="pwa-update-banner" id="pwaUpdateBanner" role="status" aria-live="polite" hidden><button class="pwa-update-btn" id="pwaUpdateRefresh" type="button">New version ready · Tap to refresh</button></div>
 <section aria-live="off" id="appview"></section>
 </main></div>
-<footer class="footnote">Browser-saved personal dashboard · Manual data only · No provider API or automatic cancellations <div class="footer-status" id="footerVersion">v3.6.3 · Browser storage</div></footer>
+<footer class="footnote">Browser-saved personal dashboard · Manual data only · No provider API or automatic cancellations <div class="footer-status" id="footerVersion">v3.7.0 · Browser storage</div></footer>
 <dialog id="cockpitDialog" class="cockpit-dialog" aria-labelledby="cockpitDialogTitle"></dialog>
 <div aria-hidden="true" aria-labelledby="sheetTitle" aria-modal="true" class="sheetback" id="sheetback" role="dialog"><div class="sheet"><div aria-hidden="true" class="grab"></div><div class="sheethead"><h2 id="sheetTitle">Edit quota</h2><button aria-label="Close editor" class="sheet-close" id="sheetClose" type="button">×</button></div><p class="form-hint" id="sheetHint"></p><form id="editForm" novalidate><p class="sheet-error" id="sheetError" role="alert" hidden></p><div class="form-grid" id="sheetFields"></div><div class="form-actions"><button class="btn" id="sheetCancel" type="button">Cancel</button><button class="btn primary" id="sheetSave" type="submit">Save changes</button></div></form></div></div>
 <input accept="application/json,.json" hidden="" id="filePicker" type="file"/>
@@ -588,7 +612,7 @@ html[data-quota-vnext="yes"] .cockpit-icon-tile .meter-text small{font-size:9px}
   "meta": {
     "snapshot": "Awaiting one-time private data import",
     "timezone": "Asia/Dhaka",
-    "version": "3.6.3",
+    "version": "3.7.0",
     "updated": "",
     "source": "Private local browser; not uploaded to hosting"
   },
@@ -599,9 +623,10 @@ html[data-quota-vnext="yes"] .cockpit-icon-tile .meter-text small{font-size:9px}
 </script>
 <script>
 (()=>{'use strict';
-const STORE='ai-quota-control-center-v1', VERSION='3.6.3';
+const STORE='ai-quota-control-center-v1', VERSION='3.7.0';
 const BUILD_REVISION='source';
 const releaseHistory=[
+ ["3.7.0 · 1-tap date/time & mobile UX", "Added native calendar/clock picker, Resets-in hours/minutes helper, ±1h/±1d nudge chips, Plan date presets, side-by-side Remaining/Used inputs with 1-tap % chips and Just reset shortcut, deduplicated Quick Update header with Paste text jump, fixed Home Use-first alignment and model visibility, compacted the mobile top bar, and stopped bottom-nav scroll bleed."],
  ["3.6.3 · Validation, guard & a11y hardening", "Rejected non-string/non-number usage values on import/load, enforced shared-origin/recovery/stale-tab entry guards before confirm or parse, replaced raw JSON/OCR error echoes with safe messages, added base CSP, raised remaining controls to 44px, moved footer outside main, and improved focus-ring contrast."],
  ["3.6.2 · Clearer plan deletion", "Plan details now show the linked quota count with a Manage linked quotas shortcut; deleting a plan with linked quotas states how many linked quotas to reassign or delete first; deleting a quota from the provider sheet keeps the sheet open; dialog Delete enforces the shared GitHub Pages and recovery guards."],
  ["3.6.1 · Same chip everywhere", "A 5-hour pool that resets soon now shows the same teal \"OK · resets soon\" chip on the Use first card, the Use-before board and the Home list (it was amber on the card only). A plan whose access ends before its reset says \"before access ends\" instead of \"at reset\"."],
@@ -2070,7 +2095,10 @@ function useFirstMarkup(now=Date.now()){
   const account=planAccountText(r.s),d=r.deadline;
   const date=d.dateOnly?'':shortFmt.format(new Date(d.ms));
   const detail=[kind,account,date].filter(Boolean).join(' · ');
-  return `<li class="use-first-row hx-row" data-row-key="q:${escapeHTML(q.id)}" data-ub-state="${r.state}"><button type="button" data-open-provider="${escapeHTML(r.s.id)}" data-focus-pool="${escapeHTML(q.id)}"><span class="hx-head"><strong class="hx-title">${escapeHTML(planDisplayName(r.s))}</strong><span class="use-first-left hx-big hx-${tone}">${escapeHTML(ubPct(100-r.used))} left</span></span><small class="use-first-note hx-chip hx-${tone} ${soon?'soon':r.state}">${escapeHTML(note)}</small><span class="use-first-main hx-main">${escapeHTML(hxLeftText(d,now))}</span><small class="hx-detail">${escapeHTML(detail)}</small></button></li>`;
+  const planName=planDisplayName(r.s),subPools=data.quotas.filter(x=>x.subId===r.s.id).length;
+  const modelClean=String(q.model||'').trim();
+  const modelSub=subPools>1&&modelClean&&!isDuplicateWindowLabel(modelClean,q.window)&&!planName.toLowerCase().includes(modelClean.toLowerCase())?modelClean:'';
+  return `<li class="use-first-row hx-row" data-row-key="q:${escapeHTML(q.id)}" data-ub-state="${r.state}"><button type="button" data-open-provider="${escapeHTML(r.s.id)}" data-focus-pool="${escapeHTML(q.id)}"><span class="hx-head"><span class="hx-head-left"><strong class="hx-title">${escapeHTML(planName)}</strong>${modelSub?`<span class="hx-model-sub">${escapeHTML(modelSub)}</span>`:''}</span><span class="use-first-left hx-big hx-${tone}">${escapeHTML(ubPct(100-r.used))} left</span></span><small class="use-first-note hx-chip hx-${tone} ${soon?'soon':r.state}">${escapeHTML(note)}</small><span class="use-first-main hx-main">${escapeHTML(hxLeftText(d,now))}</span><small class="hx-detail">${escapeHTML(detail)}</small></button></li>`;
  }).join('')}</ol>${rows.length>3?`<p class="use-first-more">${rows.length-3} more on the Use-before board below.</p>`:''}`;
 }
 function useBeforeMarkup(now=Date.now()){
@@ -2174,7 +2202,7 @@ function planTile(s){
  const timing=s.status==='cancelled'?cancelledAccessLabel(s):renewal?difference(renewal).text:'Unknown renewal';
  const tone=!knownStatus||s.status==='cancelled'||s.status==='unknown'?'old':s.status==='cancel-planned'||s.status==='conditional-keep'?'use':'ok';
  const detail=[s.provider,planAccountText(s)].filter(Boolean).join(' · ');
- return `<button class="cockpit-plan-tile hx-row" data-open-plan="${escapeHTML(s.id)}"><span class="cockpit-avatar ${cl}">${av}</span><strong class="hx-title">${escapeHTML(s.plan)}</strong><span class="inline-tag hx-chip hx-${tone}">${escapeHTML(status)}</span><span class="hx-main plan-timing">${escapeHTML(timing)}</span><small class="hx-detail">${escapeHTML(detail)}</small></button>`;
+ return `<button class="cockpit-plan-tile hx-row" data-open-plan="${escapeHTML(s.id)}"><span class="cockpit-avatar ${cl}">${av}</span><strong class="hx-title">${escapeHTML(s.plan).replace(/_/g,'_<wbr>')}</strong><span class="inline-tag hx-chip hx-${tone}">${escapeHTML(status)}</span><span class="hx-main plan-timing">${escapeHTML(timing)}</span><small class="hx-detail">${escapeHTML(detail)}</small></button>`;
 }
 function visualPlans(){
  const active=data.subs.filter(s=>s.status!=='cancelled'),cancelled=data.subs.filter(s=>s.status==='cancelled');
@@ -2541,7 +2569,16 @@ function refreshOpenSheetStatus(now=Date.now()){
  });
 }
 const defs={quota:[['subId','Subscription','select-sub'],['model','Model / quota name','text'],['scope','Account / tracked scope','text'],['window','Window type','select-window'],['used','Used % (blank if unknown)','number'],['nextReset','Next reset (Dhaka)','date-text'],['behavior','Reset behavior','select-behavior'],['cycleHours','Projection interval (hours)','number'],['project','Enable estimated projection','checkbox'],['verified','Personally verified in provider UI','checkbox'],['note','Notes','textarea']],sub:[['provider','Provider','text'],['plan','Plan name','text'],['emails','Accounts / members','textarea'],['status','Decision','select-status'],['renewDay','Renewal day (1–31)','number'],['cancelDate','Planned cancel (date)','date-text'],['endDate','Access ends','date-text'],['endDateVerified','Access end verified in provider UI','checkbox'],['credit','Credit notes','textarea'],['memo','Other notes','textarea']],milestone:[['title','Title','text'],['date','Due date','date-text'],['kind','Category','text'],['note','Notes','textarea']]};
-function field(name,label,type,value){const rawV=value??'',trimV=typeof rawV==='string'?rawV.trim():rawV,v=name==='renewDay'?(trimV===''?'':validRenewDay(trimV)?String(Number(trimV)):rawV):name==='used'?(trimV===''?'':Number.isFinite(quotaUsed(rawV))?String(quotaUsed(rawV)):rawV):name==='cycleHours'?(trimV===''?'':validCycleHoursLegacy(rawV)?String(Number(trimV)):rawV):rawV,safe=escapeHTML(v);let control='';if(type==='checkbox')return `<label class="inline-check full"><input name="${name}" type="checkbox" ${v===true?'checked':''}> ${escapeHTML(label)}</label>`;if(type==='textarea')control=`<textarea name="${name}" rows="3">${safe}</textarea>`;else if(type==='select-sub')control=`<select name="${name}">${data.subs.map(s=>`<option value="${escapeHTML(s.id)}" ${v===s.id?'selected':''}>${escapeHTML(accountLabel(s))}</option>`).join('')}</select>`;else if(type==='select-window')control=`<select name="${name}">${[['weekly','Weekly'],['5h','5-hour'],['custom','Custom / Bot']].map(([k,l])=>`<option value="${k}" ${k===v?'selected':''}>${l}</option>`).join('')}</select>`;else if(type==='select-behavior')control=`<select name="${name}">${[['usage-triggered','Usage-triggered / manual'],['time-driven','Time-driven / optional projection'],['weekly-scheduled','Weekly schedule'],['manual','Manual only']].map(([k,l])=>`<option value="${k}" ${v===k?'selected':''}>${l}</option>`).join('')}</select>`;else if(type==='select-status'){const knownStatus=Object.prototype.hasOwnProperty.call(statusNames,v);control=`<select name="${name}">${knownStatus?'':`<option value="${escapeHTML(v)}" selected>${v?escapeHTML('Unknown ('+v+')'):'Unknown (not set)'}</option>`}${Object.entries(statusNames).map(([k,l])=>`<option value="${k}" ${v===k?'selected':''}>${escapeHTML(l)}</option>`).join('')}</select>`;}else control=`<input type="${type==='number'?'number':'text'}" name="${name}" value="${safe}" ${type==='number'?(['used','remaining'].includes(name)?'step="any" min="0" max="100" inputmode="decimal"':'step="any" inputmode="decimal"'):type==='date-text'?'placeholder="2026-11-18 09:00" inputmode="text"':''}>`;return `<label class="formlabel ${['model','scope','note','emails','memo','credit','plan','title'].includes(name)?'full':''}">${escapeHTML(label)}${control}${type==='date-text'?`<span class="date-chip-row"><button type="button" data-date-shift="5" data-date-target="${name}">Now +5h</button><button type="button" data-date-shift="24" data-date-target="${name}">Now +1d</button><button type="button" data-date-shift="168" data-date-target="${name}">Now +7d</button></span>`:''}</label>`}
+function fmtDhakaInput(ms){return new Intl.DateTimeFormat('sv-SE',{timeZone:BD,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(new Date(ms)).replace(',','');}
+function fmtDhakaDateOnly(ms){return new Intl.DateTimeFormat('sv-SE',{timeZone:BD,year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(ms));}
+function toNativeDateValue(val,dateOnly){const p=parseBD(val);if(!p)return '';if(dateOnly)return p.ymd;return p.dateOnly?p.ymd+'T09:00':fmtDhakaInput(p.ms).replace(' ','T');}
+function quickSheetTitle(item){
+ const s=subFor(item),win={weekly:'Weekly','5h':'5-hour',custom:'Custom'}[item.window]||'';
+ const plan=planDisplayName(s),acct=planAccountText(s),model=String(item.model||'').trim();
+ const head=model&&plan&&model.toLowerCase().startsWith(plan.toLowerCase())?model:[plan,model].filter(Boolean).join(' · ');
+ return ['Quick update',head,acct,win].filter(Boolean).join(' · ');
+}
+function field(name,label,type,value){const rawV=value??'',trimV=typeof rawV==='string'?rawV.trim():rawV,v=name==='renewDay'?(trimV===''?'':validRenewDay(trimV)?String(Number(trimV)):rawV):name==='used'?(trimV===''?'':Number.isFinite(quotaUsed(rawV))?String(quotaUsed(rawV)):rawV):name==='cycleHours'?(trimV===''?'':validCycleHoursLegacy(rawV)?String(Number(trimV)):rawV):rawV,safe=escapeHTML(v);let control='';if(type==='checkbox')return `<label class="inline-check full"><input name="${name}" type="checkbox" ${v===true?'checked':''}> ${escapeHTML(label)}</label>`;if(type==='textarea')control=`<textarea name="${name}" rows="3">${safe}</textarea>`;else if(type==='select-sub')control=`<select name="${name}">${data.subs.map(s=>`<option value="${escapeHTML(s.id)}" ${v===s.id?'selected':''}>${escapeHTML(accountLabel(s))}</option>`).join('')}</select>`;else if(type==='select-window')control=`<select name="${name}">${[['weekly','Weekly'],['5h','5-hour'],['custom','Custom / Bot']].map(([k,l])=>`<option value="${k}" ${k===v?'selected':''}>${l}</option>`).join('')}</select>`;else if(type==='select-behavior')control=`<select name="${name}">${[['usage-triggered','Usage-triggered / manual'],['time-driven','Time-driven / optional projection'],['weekly-scheduled','Weekly schedule'],['manual','Manual only']].map(([k,l])=>`<option value="${k}" ${v===k?'selected':''}>${l}</option>`).join('')}</select>`;else if(type==='select-status'){const knownStatus=Object.prototype.hasOwnProperty.call(statusNames,v);control=`<select name="${name}">${knownStatus?'':`<option value="${escapeHTML(v)}" selected>${v?escapeHTML('Unknown ('+v+')'):'Unknown (not set)'}</option>`}${Object.entries(statusNames).map(([k,l])=>`<option value="${k}" ${v===k?'selected':''}>${escapeHTML(l)}</option>`).join('')}</select>`;}else if(type==='date-text'){const dateOnly=name==='cancelDate',nativeVal=escapeHTML(toNativeDateValue(v,dateOnly));control=`<span class="date-input-wrap"><input type="text" name="${name}" value="${safe}" placeholder="${dateOnly?'2026-12-31':'2026-11-18 09:00'}" inputmode="text"><span class="date-picker-btn" title="Pick date${dateOnly?'':' and time'}"><span aria-hidden="true">📅</span><input type="${dateOnly?'date':'datetime-local'}" class="date-native-picker" data-date-picker-for="${name}" value="${nativeVal}" aria-label="Pick ${escapeHTML(label)}"></span></span>`;}else control=`<input type="${type==='number'?'number':'text'}" name="${name}" value="${safe}" ${type==='number'?(['used','remaining'].includes(name)?'step="any" min="0" max="100" inputmode="decimal"':'step="any" inputmode="decimal"'):''}>`;const isPlanDate=name==='endDate'||name==='cancelDate';const chips=type!=='date-text'?'':isPlanDate?`<span class="date-chip-row"><button type="button" data-date-shift="168" data-date-target="${name}">+7d</button><button type="button" data-date-shift="336" data-date-target="${name}">+14d</button><button type="button" data-date-shift="720" data-date-target="${name}">+30d</button><button type="button" data-date-monthend="${name}">Month end</button><button type="button" data-date-nudge="-24" data-date-target="${name}">-1d</button><button type="button" data-date-nudge="24" data-date-target="${name}">+1d</button><button type="button" class="date-chip-clear" data-date-clear="${name}">Clear</button></span>`:`<span class="date-chip-row"><button type="button" data-date-shift="5" data-date-target="${name}">Now +5h</button><button type="button" data-date-shift="24" data-date-target="${name}">Now +1d</button><button type="button" data-date-shift="168" data-date-target="${name}">Now +7d</button><button type="button" data-date-nudge="-1" data-date-target="${name}">-1h</button><button type="button" data-date-nudge="1" data-date-target="${name}">+1h</button><button type="button" data-date-nudge="-24" data-date-target="${name}">-1d</button><button type="button" data-date-nudge="24" data-date-target="${name}">+1d</button><button type="button" class="date-chip-clear" data-date-clear="${name}">Clear</button></span>`;return `<label class="formlabel ${['model','scope','note','emails','memo','credit','plan','title'].includes(name)?'full':''}">${escapeHTML(label)}${control}${chips}</label>`}
 function newItem(kind){if(kind==='quota')return {id:'quota-'+Date.now(),subId:data.subs[0]?.id||'',scope:'',model:'',window:'weekly',used:'',nextReset:'',behavior:'manual',cycleHours:'',project:false,verified:false,note:''};if(kind==='sub')return {id:'sub-'+Date.now(),provider:'',plan:'',emails:'',status:'unknown',renewDay:'',cancelDate:'',endDate:'',credit:'',memo:''};return {id:'milestone-'+Date.now(),title:'',date:'',kind:'quota-target',note:''}}
 function duetFields(promo){
  const dateField=(name,label,value)=>`<label class="formlabel">${label}<input name="${name}" value="${escapeHTML(value??'')}" placeholder="YYYY-MM-DD or YYYY-MM-DD HH:MM"></label>`;
@@ -2565,8 +2602,8 @@ function edit(kind,id,quick=false,itemId=null){
  const item=orig?copy(orig):newItem(kind),label={quota:'quota',sub:'plan',milestone:'deadline'}[kind];
  ++editorOpenSeq;
  editor={kind,key,id,item,quick,itemId:nested?itemId:null,cancelled:false,editToken:0};restoreFocus=document.activeElement;restoreFocusSelector=focusSelector(restoreFocus);
- $('#sheetTitle').textContent=kind==='reset'?(entry?'Edit full reset':'Add full reset'):kind==='credit'?(entry?'Edit credit pool':'Add credit pool'):kind==='duet'?'Claude Duet promo credit':quick?'Quick update · '+item.model+' · '+accountLabel(subFor(item))+' · '+({weekly:'Weekly','5h':'5-hour',custom:'Custom'}[item.window]||''):`${id?'Edit':'Add'} ${label}`;
- $('#sheetHint').textContent=nested?`${accountLabel(item)}. Manual entry from the provider screen; dates in Dhaka time.`:kind==='duet'?`${accountLabel(item)}. Enter the provider readings in USD. Leave dates blank until confirmed and use Dhaka time when known.`:'Save updates this dashboard in your current browser. No download needed.';
+ $('#sheetTitle').textContent=kind==='reset'?(entry?'Edit full reset':'Add full reset'):kind==='credit'?(entry?'Edit credit pool':'Add credit pool'):kind==='duet'?'Claude Duet promo credit':quick?quickSheetTitle(item):`${id?'Edit':'Add'} ${label}`;
+ $('#sheetHint').textContent=quick?'':nested?`${accountLabel(item)}. Manual entry from the provider screen; dates in Dhaka time.`:kind==='duet'?`${accountLabel(item)}. Enter the provider readings in USD. Leave dates blank until confirmed and use Dhaka time when known.`:'Save updates this dashboard in your current browser. No download needed.';
  $('#sheetFields').innerHTML=kind==='reset'?resetFields(entry):kind==='credit'?creditFields(entry):kind==='duet'?duetFields(item.duet):quick?quickEditorFields(item):defs[kind].map(([n,l,t])=>field(n,l,t,item[n])).join('');
  $('#sheetSave').textContent='Save changes';document.querySelector('.layout').inert=true;
  $('#sheetback').classList.add('open');$('#sheetback').setAttribute('aria-hidden','false');
@@ -2659,16 +2696,30 @@ function ubNewId(kind){return `${kind}-${Date.now().toString(36)}-${Math.random(
 function quickEditorFields(item){
  const usedText=canonicalUsedText(item.used);
  const resets=field('nextReset','Next reset · Dhaka date or date and time','date-text',item.nextReset);
+ const relRow=`<div class="date-rel-row"><span>Resets in</span><input type="number" min="0" max="8760" step="1" inputmode="numeric" data-rel-h="nextReset" placeholder="h" aria-label="Hours until reset"><input type="number" min="0" max="59" step="1" inputmode="numeric" data-rel-m="nextReset" placeholder="m" aria-label="Minutes until reset"><button type="button" data-apply-rel="nextReset">Set time</button></div>`;
  const verified=field('verified','Verified in provider UI?','checkbox',item.verified);
- return `<div class="full" data-ocr-entry="${escapeHTML(item.id)}"></div>
-  ${field('remaining','Remaining % (left)','number',otherPercent(usedText))}
-  ${field('used','Used %','number',usedText)}
-  <details class="quick-update-details"><summary>Reset and verification</summary>${resets}${verified}</details>`;
+ return `<div class="quick-top-actions full"><div data-ocr-entry="${escapeHTML(item.id)}"></div><button type="button" class="btn soft" data-jump-paste="true">Paste text</button></div>
+  <div class="quick-pct-pair full">${field('remaining','Remaining % (left)','number',otherPercent(usedText))}${field('used','Used %','number',usedText)}</div>
+  <div class="quick-pct-chips full" role="group" aria-label="Quick remaining percent shortcuts">${[100,75,50,25,0].map(p=>`<button type="button" data-quick-rem="${p}">${p}% left</button>`).join('')}<button type="button" class="just-reset-btn" data-quick-just-reset="true">Just reset (0% + next)</button></div>
+  <details class="quick-update-details" open><summary>Reset and verification</summary>${resets}${relRow}${verified}</details>`;
 }
-$('#editForm').addEventListener('change',()=>{if(editor)editor.editToken++;});
+$('#editForm').addEventListener('change',event=>{
+ if(editor)editor.editToken++;
+ const picker=event.target;
+ if(picker?.dataset?.datePickerFor){
+  const name=picker.dataset.datePickerFor,target=$('#sheetFields [name="'+name+'"]');
+  if(!target||!picker.value)return;
+  target.value=picker.type==='date'?picker.value:picker.value.replace('T',' ');
+  target.dispatchEvent(new Event('input',{bubbles:true}));
+ }
+});
 $('#editForm').addEventListener('input',event=>{
  const input=event.target;
  if(editor)editor.editToken++;
+ if(input?.name){
+  const paired=$('#sheetFields [data-date-picker-for="'+input.name+'"]');
+  if(paired){const nv=toNativeDateValue(input.value,paired.type==='date');if(nv)paired.value=nv;}
+ }
  if(editor?.kind==='sub'&&input.name==='endDate')event.currentTarget.elements.endDateVerified.checked=false;
  if(editor?.kind==='quota'&&['remaining','used'].includes(input.name))editor.usageTouched=true;
  if(!editor?.quick||!['remaining','used'].includes(input.name))return;
@@ -3166,7 +3217,79 @@ const cockpitDialog=$('#cockpitDialog');
    if(b.dataset.new){if(!guardWriteEntry('edit'))return;const kind=b.dataset.new,subId=b.dataset.subId;returnToProvider=kind==='quota'?subId:null;releaseOverlay(()=>{edit(kind);if(kind==='quota'&&subId){const select=$('#sheetFields select[name="subId"]');if(select&&Array.from(select.options).some(o=>o.value===subId))select.value=subId}});return}
    if(b.dataset.delete){if(recoveryRequired)return;if(sharedGitHubOrigin){alert('Editing is disabled on this shared GitHub Pages host. Use the dedicated Firebase web.app site.');return}if(!hasWebLocks){alert(LOCK_UNAVAILABLE_MESSAGE);return}if(!stableStorage){alert('Browser storage is unavailable. Your edits cannot be saved on this device.');return}const kind=b.dataset.delete,id=b.dataset.id,key=kind==='sub'?'subs':kind==='quota'?'quotas':'milestones';if(kind==='sub'){const n=data.quotas.filter(q=>q.subId===id).length;if(n){alert(`Reassign or delete the ${n} linked ${n===1?'quota':'quotas'} first.`);return}}if(!storeIsCurrent()){alert(STALE_TAB_MESSAGE);return}const parentSubId=kind==='quota'?data.quotas.find(q=>q.id===id)?.subId||null:null;const myTabSeq=tabSeq,myTab=tab,myEditSeq=editorOpenSeq,owned=()=>tabSeq===myTabSeq&&tab===myTab&&editorOpenSeq===myEditSeq&&!overlayMode&&!editor,snap=JSON.stringify(data);if(confirm('Delete this local record?')){const next=copy(data);next[key]=next[key].filter(x=>x.id!==id);releaseOverlay(async()=>{const ok=await commitLocked(next,owned,snap);if(!owned())return;if(ok&&kind==='quota'&&parentSubId&&data.subs.some(s=>s.id===parentSubId))visualDialog('provider',parentSubId);else restoreDialogOpener()})}}
  });
- $('#sheetClose').addEventListener('click',closeSheet);$('#sheetCancel').addEventListener('click',closeSheet);$('#sheetback').addEventListener('click',e=>{if(e.target.id==='sheetback')closeSheet()});$('#editForm').addEventListener('submit',submitEditor);$('#editForm').addEventListener('input',e=>{const box=$('#sheetError');if(box&&!box.hidden){box.hidden=true;box.textContent=''}e.target.removeAttribute?.('aria-invalid')});$('#editForm').addEventListener('click',e=>{const b=e.target.closest('button[data-date-shift]');if(!b)return;const target=$('#sheetFields [name="'+b.dataset.dateTarget+'"]');if(!target)return;const future=new Date(Date.now()+Number(b.dataset.dateShift)*3600000);target.value=new Intl.DateTimeFormat('sv-SE',{timeZone:BD,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(future).replace(',','');target.dispatchEvent(new Event('input',{bubbles:true}));target.focus()});
+ $('#sheetClose').addEventListener('click',closeSheet);$('#sheetCancel').addEventListener('click',closeSheet);$('#sheetback').addEventListener('click',e=>{if(e.target.id==='sheetback')closeSheet()});$('#editForm').addEventListener('submit',submitEditor);$('#editForm').addEventListener('input',e=>{const box=$('#sheetError');if(box&&!box.hidden){box.hidden=true;box.textContent=''}e.target.removeAttribute?.('aria-invalid')});$('#editForm').addEventListener('click',e=>{
+ const applyDate=(name,val)=>{
+  const target=$('#sheetFields [name="'+name+'"]');if(!target)return;
+  target.value=val;
+  const paired=$('#sheetFields [data-date-picker-for="'+name+'"]');
+  if(paired)paired.value=val?toNativeDateValue(val,paired.type==='date'):'';
+  target.dispatchEvent(new Event('input',{bubbles:true}));
+  target.focus();
+ };
+ const bShift=e.target.closest('button[data-date-shift]');
+ if(bShift){
+  const name=bShift.dataset.dateTarget,dateOnly=name==='cancelDate';
+  const futureMs=Date.now()+Number(bShift.dataset.dateShift)*3600000;
+  applyDate(name,dateOnly?fmtDhakaDateOnly(futureMs):fmtDhakaInput(futureMs));
+  return;
+ }
+ const bNudge=e.target.closest('button[data-date-nudge]');
+ if(bNudge){
+  const name=bNudge.dataset.dateTarget,target=$('#sheetFields [name="'+name+'"]');if(!target)return;
+  const cur=parseBD(target.value),baseMs=cur?cur.ms:Date.now(),nextMs=baseMs+Number(bNudge.dataset.dateNudge)*3600000;
+  const dateOnly=name==='cancelDate'||(cur&&cur.dateOnly&&Math.abs(Number(bNudge.dataset.dateNudge))>=24);
+  applyDate(name,dateOnly?fmtDhakaDateOnly(nextMs):fmtDhakaInput(nextMs));
+  return;
+ }
+ const bMonthEnd=e.target.closest('button[data-date-monthend]');
+ if(bMonthEnd){
+  const [y,m,d]=today().split('-').map(Number);
+  let last=new Date(Date.UTC(y,m,0)).getUTCDate(),ty=y,tm=m;
+  if(d>=last){tm=m===12?1:m+1;ty=m===12?y+1:y;last=new Date(Date.UTC(ty,tm,0)).getUTCDate();}
+  applyDate(bMonthEnd.dataset.dateMonthend,`${ty}-${String(tm).padStart(2,'0')}-${String(last).padStart(2,'0')}`);
+  return;
+ }
+ const bClear=e.target.closest('button[data-date-clear]');
+ if(bClear){applyDate(bClear.dataset.dateClear,'');return;}
+ const bRel=e.target.closest('button[data-apply-rel]');
+ if(bRel){
+  const name=bRel.dataset.applyRel;
+  const hEl=$('#sheetFields [data-rel-h="'+name+'"]'),mEl=$('#sheetFields [data-rel-m="'+name+'"]');
+  const h=Number(hEl?.value||0),m=Number(mEl?.value||0);
+  if(!Number.isFinite(h)||!Number.isFinite(m)||h<0||m<0||(h===0&&m===0)){
+   const box=$('#sheetError');if(box){box.textContent='Enter hours or minutes greater than 0.';box.hidden=false;}
+   (hEl||mEl)?.focus();return;
+  }
+  if(hEl)hEl.value='';if(mEl)mEl.value='';
+  applyDate(name,fmtDhakaInput(Date.now()+(h*60+m)*60000));
+  return;
+ }
+ const bRem=e.target.closest('button[data-quick-rem]');
+ if(bRem){
+  const rem=$('#sheetFields [name="remaining"]');if(!rem)return;
+  rem.value=bRem.dataset.quickRem;
+  rem.dispatchEvent(new Event('input',{bubbles:true}));
+  rem.focus();
+  return;
+ }
+ const bReset=e.target.closest('button[data-quick-just-reset]');
+ if(bReset&&editor?.quick){
+  const rem=$('#sheetFields [name="remaining"]');
+  if(rem){rem.value='100';rem.dispatchEvent(new Event('input',{bubbles:true}));}
+  const hrs=validCycleHoursLegacy(editor.item.cycleHours)?Number(editor.item.cycleHours):editor.item.window==='5h'?5:168;
+  applyDate('nextReset',fmtDhakaInput(Date.now()+hrs*3600000));
+  return;
+ }
+ const bPaste=e.target.closest('button[data-jump-paste]');
+ if(bPaste){
+  closeSheet(()=>{
+   cockpitQuotaMode='grid';changeTab('quotas');
+   const d=$('#usagePanel details.usage-paste');
+   if(d){d.open=true;d.scrollIntoView({block:'start'});$('#usagePaste')?.focus();}
+  });
+  return;
+ }
+});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&editor)closeSheet();if(e.key==='Tab'&&editor){const focusables=$$('#sheetback input:not([disabled]),#sheetback select:not([disabled]),#sheetback textarea:not([disabled]),#sheetback button:not([disabled])');if(!focusables.length)return;const first=focusables[0],last=focusables[focusables.length-1];if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus()}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus()}}});
 $('#filePicker').addEventListener('cancel',()=>{++fileImportSeq;fileImportTab=null;fileImportLaunch=null;});
 const MAX_BACKUP_FILE_BYTES=16*1024*1024;

@@ -2,7 +2,7 @@
 const fs=require('node:fs'),assert=require('node:assert/strict'),cp=require('node:child_process'),path=require('node:path');
 const root=path.resolve(__dirname,'..'),read=f=>fs.readFileSync(path.join(root,f),'utf8');
 const version=require('../package.json').version,html=read('index.html'),sw=read('sw.js'),m=JSON.parse(read('manifest.webmanifest'));
-assert.equal(version,'3.6.3');
+assert.equal(version,'3.7.0');
 // Release rule (3.4.1): every place a user or an installed app reads the version names the same one, and the
 // first What's new entry is for it, so a release can no longer ship under the previous number.
 {
@@ -583,7 +583,7 @@ for(const phrase of ['function rankedQuotas(', 'function compactQuotaCard(', 'da
  as.equal(U.ubResetValue([{window:'weekly',used:'40',nextReset:'2026-12-17 16:00',usageReading:{recordedAt:iso,source:'manual'}},{window:'5h',used:'20',nextReset:'2026-12-14 14:00',usageReading:{recordedAt:iso,source:'manual'}}],NOW).blockedUnknown,false,'D05 all relevant pools fresh <90% reports blockedUnknown=false');
  as.ok(html.includes('function canonicalUsedText(v)')&&html.includes('if(fileImportLaunch&&fileImportLaunch!==\'stale\')fileImportLaunch=\'stale\'')&&html.includes("cockpitQuotaMode==='grid'")&&html.includes('try{render();}catch(_){}')&&html.includes("window.addEventListener('offline',updatePublicResetStatus)")&&html.includes('min-height:44px;font-size:13px'),'R10 D02/D03/D04/D06/D09/D10 canonical numeric display, stale picker launch invalidation, Paste view ownership, isolated render error boundary, connectivity status-only update, and 44px .form-select');
  as.ok(sw.includes('caches.open(CACHE).then(cache=>cache.match(appUrl))')&&sw.includes('event.waitUntil(caches.open(CACHE).then(cache=>cache.put(appUrl,c))')&&!sw.includes('caches.match('),'R10 D07 sw.js scopes fallback to current CACHE and tracks navigation cache.put via event.waitUntil');
- as.ok(read('scripts/build-ocr-preview.cjs').includes("'<title>AI Quota Control · v3.6.3'")&&read('scripts/verify-ocr-hosting.cjs').includes('expectedTitle')&&read('ocr-preview/ocr-ui.js').includes('${sc} #${sameScope.indexOf(p)+1}'),'R10 D08 OCR same-scope ordinal disambiguation and D11 Production title version assertion');
+ as.ok(read('scripts/build-ocr-preview.cjs').includes(`'<title>AI Quota Control · v${version}'`)&&read('scripts/verify-ocr-hosting.cjs').includes('expectedTitle')&&read('ocr-preview/ocr-ui.js').includes('${sc} #${sameScope.indexOf(p)+1}'),'R10 D08 OCR same-scope ordinal disambiguation and D11 Production title version assertion');
  as.ok(read('.github/workflows/verify.yml').indexOf('npm run build:hosting')<read('.github/workflows/verify.yml').indexOf('browser_smoke.py')&&read('tests/browser_smoke.py').includes("DIST=ROOT/'dist'"),'R10 D12 CI builds dist/ before browser_smoke.py and browser_smoke.py serves/reads dist/');
  // F01(R10) unit check: date-only access end whose earliest (11h) < 24h <= latest (35h) returns spendTime=null (Unknown).
  {

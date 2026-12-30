@@ -2528,7 +2528,8 @@ def run_v363_hardening(browser, origin, width, height):
     open_provider(p11, 'r8s1')
     p11.locator('#cockpitDialog [data-quick="r8q1"]').click()
     p11.locator('#sheetback.open').wait_for(state='visible')
-    p11.locator('#sheetFields details.quick-update-details summary').click()
+    if not p11.locator('#sheetFields details.quick-update-details').evaluate('d => d.open'):
+        p11.locator('#sheetFields details.quick-update-details summary').click()
     p11.locator('#sheetFields [name="nextReset"]').fill('')
     p11.locator('#sheetSave').click()
     p11.evaluate("() => navigator.locks.request('ai-quota-control-center-v1-write', () => true)")
@@ -2747,7 +2748,8 @@ def run_v363_hardening(browser, origin, width, height):
     p14.locator('#cockpitDialog [data-quick="r10q1"]').click()
     p14.locator('#sheetback.open').wait_for(state='visible')
     assert p14.locator('#sheetFields [name="used"]').input_value() == '40', 'D02 padded used did not canonicalize to 40'
-    p14.locator('#sheetFields details.quick-update-details summary').click()
+    if not p14.locator('#sheetFields details.quick-update-details').evaluate('d => d.open'):
+        p14.locator('#sheetFields details.quick-update-details summary').click()
     p14.locator('#sheetFields [name="nextReset"]').fill('2026-12-19 12:00')
     p14.locator('#sheetSave').click()
     p14.evaluate("() => navigator.locks.request('ai-quota-control-center-v1-write', () => true)")
@@ -2878,8 +2880,8 @@ def run_sw_upgrade_smoke(browser):
                 await reg.update();
                 for (let i = 0; i < 60; i++) {
                     const keys = await caches.keys();
-                    if (keys.includes('ai-quota-shell-v3-6-3') && !keys.includes('ai-quota-shell-v3-6-2')) {
-                        const c = await caches.open('ai-quota-shell-v3-6-3');
+                    if (keys.includes('ai-quota-shell-v3-7-0') && !keys.includes('ai-quota-shell-v3-6-2')) {
+                        const c = await caches.open('ai-quota-shell-v3-7-0');
                         const cachedUrls = (await c.keys()).map(r => new URL(r.url).pathname);
                         return {keys, cachedUrls};
                     }
@@ -2887,23 +2889,23 @@ def run_sw_upgrade_smoke(browser):
                 }
                 return {keys: await caches.keys(), cachedUrls: [], state: reg.installing?.state || reg.waiting?.state || reg.active?.state};
             }""")
-            assert 'ai-quota-shell-v3-6-3' in upgraded['keys'] and 'ai-quota-shell-v3-6-2' not in upgraded['keys'], upgraded
+            assert 'ai-quota-shell-v3-7-0' in upgraded['keys'] and 'ai-quota-shell-v3-6-2' not in upgraded['keys'], upgraded
             assert '/index.html' not in upgraded['cachedUrls'] and '/' in upgraded['cachedUrls'], f'duplicate HTML precache alias: {upgraded}'
-            # Reload online to pick up candidate v3.6.3 HTML, verify version + byte-identical localStorage, then reload offline.
+            # Reload online to pick up candidate v3.7.0 HTML, verify version + byte-identical localStorage, then reload offline.
             page.reload(wait_until='networkidle')
-            assert page.locator('#versionChip').inner_text().strip() == 'v3.6.3', page.locator('#versionChip').inner_text()
+            assert page.locator('#versionChip').inner_text().strip() == 'v3.7.0', page.locator('#versionChip').inner_text()
             assert storage(page) == populated, 'SW upgrade mutated stored data'
             ctx.set_offline(True)
             page.reload(wait_until='domcontentloaded')
-            assert page.locator('#versionChip').inner_text().strip() == 'v3.6.3'
+            assert page.locator('#versionChip').inner_text().strip() == 'v3.7.0'
             assert 'Upgrade Test Plan' in page.locator('#appview').inner_text()
             assert storage(page) == populated
             page.goto(origin + 'index.html', wait_until='domcontentloaded')
-            assert page.locator('#versionChip').inner_text().strip() == 'v3.6.3'
+            assert page.locator('#versionChip').inner_text().strip() == 'v3.7.0'
             assert 'Upgrade Test Plan' in page.locator('#appview').inner_text()
             assert not errs, errs
             ctx.close()
-        print('PASS D20 exact baseline SW upgrade: b9210e6b (v3.6.2) -> candidate dist/ (v3.6.3) activated, old cache purged, single canonical ./ precache, data preserved offline')
+        print('PASS D20 exact baseline SW upgrade: b9210e6b (v3.6.2) -> candidate dist/ (v3.7.0) activated, old cache purged, single canonical ./ precache, data preserved offline')
     finally:
         shutil.rmtree(stage, ignore_errors=True)
 
