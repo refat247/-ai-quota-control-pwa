@@ -1391,7 +1391,7 @@ def run_use_first(browser, origin, width, height):
     expect(dialog.locator('.pool-target')).to_have_count(1)
     close_dialog(page)
     # F6: a Use-first row does the same for its own pool.
-    card.locator('.use-first-row').filter(has_text='Weekly general').locator('button').click()
+    card.locator('.use-first-row').filter(has_text='Weekly general').locator('[data-open-provider]').click()
     expect(dialog.locator('[data-quick="ugen"]')).to_be_focused()
     close_dialog(page)
     # F2 refresh: after the 5-hour reset passes, the card drops that pool on the next tick, without a reload.

@@ -414,8 +414,10 @@ html[data-quota-vnext="yes"][data-quota-density="comfortable"] .cockpit[data-das
 .use-first{margin:0 0 9px;padding:8px 11px;border:1px solid #A6E3E9;border-left:3px solid #0E6B78;border-radius:12px;background:#FFFFFF}
 .use-first h2{font-size:15px;margin:0 0 3px}
 .use-first ol{list-style:none;margin:0;padding:0}
+.use-first-row{display:flex;align-items:center;gap:8px}
 .use-first-row+.use-first-row{border-top:1px solid #CBF1F5}
-.use-first-row button{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:1px 8px;align-items:center;width:100%;min-height:44px;padding:5px 0;border:0;background:transparent;text-align:left;color:inherit;font:inherit;cursor:pointer}
+.use-first-row button.use-first-main-btn{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:1px 8px;align-items:center;flex:1 1 auto;min-width:0;width:auto;min-height:44px;padding:5px 0;border:0;background:transparent;text-align:left;color:inherit;font:inherit;cursor:pointer}
+.use-first-row button.use-first-quick{flex:0 0 auto;min-width:44px;min-height:44px;padding:8px 10px;align-self:center}
 .use-first-row strong{font-size:13px;min-width:0;overflow-wrap:anywhere}
 .use-first-left{font-weight:750;font-size:13px;white-space:nowrap}
 .use-first-row small{grid-column:1/-1;font-size:11.5px;color:#265C66;overflow-wrap:anywhere;min-width:0}
@@ -533,7 +535,7 @@ html[data-quota-vnext="yes"] .cockpit-icon-tile .meter-text small{font-size:9px}
 .hx-main{display:block;font-size:14.5px;font-weight:650;line-height:1.3;color:var(--ink);overflow-wrap:anywhere;min-width:0}
 .hx-detail{display:block;font-size:12px;font-weight:450;line-height:1.35;color:var(--hx-detail);overflow-wrap:anywhere;min-width:0}
 /* Use first now + Use-before board rows */
-.use-first-row.hx-row button,.ub-row.hx-row button{display:flex;flex-direction:column;align-items:flex-start;gap:5px;padding:10px 0}
+.use-first-row.hx-row button.use-first-main-btn,.ub-row.hx-row button{display:flex;flex-direction:column;align-items:flex-start;gap:5px;padding:10px 0}
 .use-first-row.hx-row .hx-head{flex-wrap:nowrap;align-items:flex-start;gap:8px}
 .use-first-row.hx-row .hx-head-left{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;gap:2px}
 .use-first-row.hx-row .hx-model-sub{font-size:12.5px;font-weight:700;color:#085463;line-height:1.25;overflow-wrap:anywhere}
@@ -589,7 +591,7 @@ html[data-quota-vnext="yes"] .cockpit-icon-tile .meter-text small{font-size:9px}
 .eventrow.hx-event .event-kind{font-size:11px;padding:1px 8px}
 .eventrow.hx-event .eventend{font-size:15px;font-weight:800;color:var(--ink)}
 .eventrow.hx-event .eventend.expired,.eventrow.hx-event .eventend.unknown{color:#5A6B70}
-@media(max-height:740px){.use-first-row.hx-row button,.ub-row.hx-row button{flex-direction:row;flex-wrap:wrap;align-items:center;gap:3px 8px;padding:6px 0}.use-first-row.hx-row .hx-head,.ub-row.hx-row .hx-head,.use-first-row.hx-row .hx-detail,.ub-row.hx-row .hx-detail,.ub-row.hx-row .ub-est,.ub-row.hx-row .ub-when{flex-basis:100%}.use-first .hx-big.use-first-left,.hx-big{font-size:19px}.use-first-row.hx-row .hx-main{font-size:13.5px}.use-first-row.hx-row .hx-detail{font-size:11.5px}}
+@media(max-height:740px){.use-first{padding:6px 9px}.use-first h2{margin:0 0 2px}.use-first-row{gap:6px}.use-first-row button.use-first-quick{padding:4px 7px;font-size:11px}.use-first-row.hx-row button.use-first-main-btn,.ub-row.hx-row button{flex-direction:row;flex-wrap:wrap;align-items:center;gap:2px 6px;padding:4px 0}.use-first-row.hx-row .hx-head,.ub-row.hx-row .hx-head,.use-first-row.hx-row .hx-detail,.ub-row.hx-row .hx-detail,.ub-row.hx-row .ub-est,.ub-row.hx-row .ub-when{flex-basis:100%}.use-first .hx-big.use-first-left,.hx-big{font-size:19px}.use-first-row.hx-row .hx-main{font-size:13px}.use-first-row.hx-row .hx-detail{font-size:11px}}
 @media(max-width:360px){.hx-title{font-size:15px}.hx-big,.use-first .hx-big.use-first-left{font-size:20px}.home-balance,.home-balance.last-saved{font-size:18px}}
 </style>
 <link href="manifest.webmanifest" rel="manifest"/><link href="icon-192.png" rel="icon" type="image/png"/></head>
@@ -2098,7 +2100,8 @@ function useFirstMarkup(now=Date.now()){
   const planName=planDisplayName(r.s),subPools=data.quotas.filter(x=>x.subId===r.s.id).length;
   const modelClean=String(q.model||'').trim();
   const modelSub=subPools>1&&modelClean&&!isDuplicateWindowLabel(modelClean,q.window)&&!planName.toLowerCase().includes(modelClean.toLowerCase())?modelClean:'';
-  return `<li class="use-first-row hx-row" data-row-key="q:${escapeHTML(q.id)}" data-ub-state="${r.state}"><button type="button" data-open-provider="${escapeHTML(r.s.id)}" data-focus-pool="${escapeHTML(q.id)}"><span class="hx-head"><span class="hx-head-left"><strong class="hx-title">${escapeHTML(planName)}</strong>${modelSub?`<span class="hx-model-sub">${escapeHTML(modelSub)}</span>`:''}</span><span class="use-first-left hx-big hx-${tone}">${escapeHTML(ubPct(100-r.used))} left</span></span><small class="use-first-note hx-chip hx-${tone} ${soon?'soon':r.state}">${escapeHTML(note)}</small><span class="use-first-main hx-main">${escapeHTML(hxLeftText(d,now))}</span><small class="hx-detail">${escapeHTML(detail)}</small></button></li>`;
+  const quickAria=['Quick update',planName,modelSub||w].filter(Boolean).join(' · ');
+  return `<li class="use-first-row hx-row" data-row-key="q:${escapeHTML(q.id)}" data-ub-state="${r.state}"><button type="button" class="use-first-main-btn" data-open-provider="${escapeHTML(r.s.id)}" data-focus-pool="${escapeHTML(q.id)}"><span class="hx-head"><span class="hx-head-left"><strong class="hx-title">${escapeHTML(planName)}</strong>${modelSub?`<span class="hx-model-sub">${escapeHTML(modelSub)}</span>`:''}</span><span class="use-first-left hx-big hx-${tone}">${escapeHTML(ubPct(100-r.used))} left</span></span><small class="use-first-note hx-chip hx-${tone} ${soon?'soon':r.state}">${escapeHTML(note)}</small><span class="use-first-main hx-main">${escapeHTML(hxLeftText(d,now))}</span><small class="hx-detail">${escapeHTML(detail)}</small></button><button type="button" class="tiny-btn use-first-quick" data-quick="${escapeHTML(q.id)}" aria-label="${escapeHTML(quickAria)}">Update</button></li>`;
  }).join('')}</ol>${rows.length>3?`<p class="use-first-more">${rows.length-3} more on the Use-before board below.</p>`:''}`;
 }
 function useBeforeMarkup(now=Date.now()){
@@ -2700,7 +2703,7 @@ function quickEditorFields(item){
  const verified=field('verified','Verified in provider UI?','checkbox',item.verified);
  return `<div class="quick-top-actions full"><div data-ocr-entry="${escapeHTML(item.id)}"></div><button type="button" class="btn soft" data-jump-paste="true">Paste text</button></div>
   <div class="quick-pct-pair full">${field('remaining','Remaining % (left)','number',otherPercent(usedText))}${field('used','Used %','number',usedText)}</div>
-  <div class="quick-pct-chips full" role="group" aria-label="Quick remaining percent shortcuts">${[100,75,50,25,0].map(p=>`<button type="button" data-quick-rem="${p}">${p}% left</button>`).join('')}<button type="button" class="just-reset-btn" data-quick-just-reset="true">Just reset (0% + next)</button></div>
+  <div class="quick-pct-chips full" role="group" aria-label="Quick remaining percent shortcuts"><button type="button" data-quick-rem-nudge="-10" aria-label="Decrease remaining by 10 percent">-10%</button><button type="button" data-quick-rem-nudge="10" aria-label="Increase remaining by 10 percent">+10%</button>${[100,75,50,25,0].map(p=>`<button type="button" data-quick-rem="${p}">${p}% left</button>`).join('')}<button type="button" class="just-reset-btn" data-quick-just-reset="true">Just reset (0% + next)</button></div>
   <details class="quick-update-details" open><summary>Reset and verification</summary>${resets}${relRow}${verified}</details>`;
 }
 $('#editForm').addEventListener('change',event=>{
@@ -3262,6 +3265,17 @@ const cockpitDialog=$('#cockpitDialog');
   }
   if(hEl)hEl.value='';if(mEl)mEl.value='';
   applyDate(name,fmtDhakaInput(Date.now()+(h*60+m)*60000));
+  return;
+ }
+ const bRemNudge=e.target.closest('button[data-quick-rem-nudge]');
+ if(bRemNudge){
+  const rem=$('#sheetFields [name="remaining"]');if(!rem)return;
+  const delta=Number(bRemNudge.dataset.quickRemNudge);
+  const cur=rem.value.trim()===''?NaN:Number(rem.value);
+  const base=Number.isFinite(cur)?cur:100;
+  rem.value=String(Math.max(0,Math.min(100,Number((base+delta).toFixed(4)))));
+  rem.dispatchEvent(new Event('input',{bubbles:true}));
+  rem.focus();
   return;
  }
  const bRem=e.target.closest('button[data-quick-rem]');

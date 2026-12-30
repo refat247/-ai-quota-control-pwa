@@ -6,8 +6,8 @@ Quota Control history from the original offline HTML through PR #34 and Option 1
 
 Owner-approved mobile UX ergonomics update (no storage key or data format change):
 - **Pack A (1-tap Date & Time):** Paired every `date-text` input with a native `📅` calendar/clock picker (`datetime-local` / `date`, 2-way synced with `YYYY-MM-DD HH:MM`), added a `Resets in [h] [m]` helper in Quick Update, added `-1h`/`+1h`/`-1d`/`+1d`/`Clear` nudge chips, and added `+7d`/`+14d`/`+30d`/`Month end` presets on Plan dates.
-- **Pack B (1-screen Quick Update):** Placed `Remaining % (left)` and `Used %` side-by-side, added 1-tap `100%`/`75%`/`50%`/`25%`/`0% left` chips and a `Just reset (0% + next)` shortcut, kept `Reset and verification` open by default, deduplicated repeated plan prefixes in the Quick Update title, removed boilerplate hint text on Quick Update, and added a `Paste text` jump next to `Scan screenshot`.
-- **Pack C (Home, Header, Nav & Plans polish):** Pinned `% left` cleanly on the top-right of `Use first now` rows and surfaced model names for multi-pool plans, compacted the mobile topbar (`localClock` + sleek `v3.7.0` pill side-by-side), added a bottom scroll-bleed veil behind the floating nav bar, and added `<wbr>` underscore wrapping on Plans tiles.
+- **Pack B (1-screen Quick Update):** Placed `Remaining % (left)` and `Used %` side-by-side, added 1-tap `-10%`/`+10%` nudge and `100%`/`75%`/`50%`/`25%`/`0% left` chips plus a `Just reset (0% + next)` shortcut, kept `Reset and verification` open by default, deduplicated repeated plan prefixes in the Quick Update title, removed boilerplate hint text on Quick Update, and added a `Paste text` jump next to `Scan screenshot`.
+- **Pack C (Home, Header, Nav & Plans polish):** Pinned `% left` cleanly on the top-right of `Use first now` rows with a direct 1-tap `Update` button and surfaced model names for multi-pool plans, compacted the mobile topbar (`localClock` + sleek `v3.7.0` pill side-by-side), added a bottom scroll-bleed veil behind the floating nav bar, and added `<wbr>` underscore wrapping on Plans tiles.
 
 ## [3.6.3] · M1–M8 & R1–R8 hardening (29 Dec 2026)
 
