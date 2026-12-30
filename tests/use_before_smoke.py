@@ -2910,6 +2910,119 @@ def run_sw_upgrade_smoke(browser):
         shutil.rmtree(stage, ignore_errors=True)
 
 
+def run_v370_ux(browser, origin, width, height):
+    """v3.7.0 mobile UX + Codex audit D01-D11 regression pack."""
+    seed = {
+        'meta': {'snapshot': 'v370-ux', 'version': '3.7.0', 'updated': '2026-12-30T10:00:00.000Z'},
+        'subs': [
+            {'id': 'u1', 'provider': 'Claude', 'plan': 'Claude Pro', 'emails': 'acct1@example.com', 'status': 'keep', 'renewDay': '15', 'cancelDate': '', 'endDate': '', 'credit': '', 'memo': ''},
+        ],
+        'quotas': [
+            {'id': 'uq1', 'subId': 'u1', 'model': 'Shared Pool', 'scope': 'API', 'window': '5h', 'cycleHours': '', 'used': '20', 'nextReset': '2026-12-30 16:02', 'behavior': 'manual', 'project': False, 'verified': True, 'note': '', 'usageReading': {'recordedAt': '2026-12-30T09:50:00.000Z', 'source': 'manual'}},
+            {'id': 'uq2', 'subId': 'u1', 'model': 'Shared Pool', 'scope': 'Web', 'window': '5h', 'cycleHours': '', 'used': '30', 'nextReset': '2026-12-30 17:00', 'behavior': 'manual', 'project': False, 'verified': True, 'note': '', 'usageReading': {'recordedAt': '2026-12-30T09:50:00.000Z', 'source': 'manual'}},
+            {'id': 'uq3', 'subId': 'u1', 'model': 'Blank Pool', 'scope': '', 'window': 'weekly', 'cycleHours': '', 'used': '', 'nextReset': '2026-12-31', 'behavior': 'manual', 'project': False, 'verified': False, 'note': ''},
+        ],
+        'milestones': [],
+    }
+    ctx = browser.new_context(viewport={'width': width, 'height': height}, is_mobile=True, has_touch=True)
+    p = ctx.new_page()
+    errs = []
+    p.on('pageerror', lambda e: errs.append(str(e)))
+    p.clock.install(time='2026-12-30T10:00:00.000Z')  # 16:00 Dhaka
+    p.goto(origin)
+    p.evaluate('(d) => localStorage.setItem("ai-quota-control-center-v1", JSON.stringify(d))', seed)
+    p.reload(wait_until='networkidle')
+    # D08: Duplicate same-plan/model/window pools on Home Use-first have distinct visible text, Update aria-label, and Quick title.
+    uf_btns = p.locator('#homeUseFirst .use-first-quick')
+    expect(uf_btns).to_have_count(2)
+    a0 = uf_btns.nth(0).get_attribute('aria-label')
+    a1 = uf_btns.nth(1).get_attribute('aria-label')
+    assert a0 != a1 and 'API' in a0 and 'Web' in a1, (a0, a1)
+    # D01 + D03 + D04 + D05 + D09 + D10 on direct Home 1-tap Update
+    uf_btns.nth(0).click()
+    expect(p.locator('#sheetback.open')).to_be_visible()
+    assert 'API' in p.locator('#sheetTitle').inner_text(), p.locator('#sheetTitle').inner_text()
+    # D09: #f-nextReset label does not contain chip text
+    lbl = p.evaluate('() => document.querySelector("label[for=f-nextReset]")?.textContent?.trim()')
+    assert lbl == 'Next reset · Dhaka date or date and time', lbl
+    # D10: Historical Dhaka DST wall-clock 1:1 sync
+    p.locator('#f-nextReset').fill('2009-07-01 12:00')
+    expect(p.locator('[data-date-picker-for="nextReset"]')).to_have_value('2009-07-01T12:00')
+    # D04: Text clear clears picker; picker clear clears text
+    p.locator('#f-nextReset').fill('')
+    expect(p.locator('[data-date-picker-for="nextReset"]')).to_have_value('')
+    p.locator('[data-date-picker-for="nextReset"]').fill('2026-12-30T19:00')
+    expect(p.locator('#f-nextReset')).to_have_value('2026-12-30 19:00')
+    p.locator('[data-date-picker-for="nextReset"]').fill('')
+    expect(p.locator('#f-nextReset')).to_have_value('')
+    # D03: Invalid Resets-in rejected without clearing draft or pageerror
+    p.locator('[data-rel-h="nextReset"]').fill('1')
+    p.locator('[data-rel-m="nextReset"]').fill('60')
+    p.locator('[data-apply-rel="nextReset"]').click()
+    expect(p.locator('#sheetError')).to_be_visible()
+    expect(p.locator('[data-rel-m="nextReset"]')).to_have_value('60')
+    p.locator('[data-rel-h="nextReset"]').fill('1e20')
+    p.locator('[data-rel-m="nextReset"]').fill('0')
+    p.locator('[data-apply-rel="nextReset"]').click()
+    expect(p.locator('#sheetError')).to_be_visible()
+    assert not errs, errs
+    # D01: Blank cycleHours 5h Just reset -> +5h (21:00 Dhaka), NOT 16:00
+    p.locator('[data-quick-just-reset="true"]').click()
+    expect(p.locator('#f-nextReset')).to_have_value('2026-12-30 21:00')
+    expect(p.locator('#sheetFields [name="used"]')).to_have_value('0')
+    p.locator('#sheetCancel').click()
+    expect(p.locator('#sheetback')).not_to_be_visible()
+    # D02: Queued date-only Save where reset passes while Web Lock is held invalidates stale usageReading
+    uf_btns.nth(0).click()
+    p.locator('[data-date-nudge="24"]').click()
+    expect(p.locator('#f-nextReset')).to_have_value('2026-12-31 16:02')
+    p.evaluate("""() => {
+        window.__lockReadyV370 = new Promise(r => {
+            window.__releaseLockV370 = null;
+            navigator.locks.request('ai-quota-control-center-v1-write', () => new Promise(done => { window.__releaseLockV370 = done; r(true); }));
+        });
+    }""")
+    p.evaluate('() => window.__lockReadyV370')
+    p.locator('#sheetSave').click()
+    p.clock.run_for(300000)  # advance to 16:05 Dhaka (past 16:02)
+    p.evaluate('() => window.__releaseLockV370 && window.__releaseLockV370()')
+    expect(p.locator('#sheetback')).not_to_be_visible()
+    saved_q1 = next(q for q in json.loads(storage(p))['quotas'] if q['id'] == 'uq1')
+    assert 'usageReading' not in saved_q1, f'D02 stale usageReading survived lock-time expiry: {saved_q1}'
+    # D05 + D06: Blank Remaining -10% rejected; date-only +1h rejected; invalid text nudge rejected
+    p.locator('[data-tab="quotas"]').first.click()
+    p.locator('[data-quota-list="list"]').click()
+    p.locator('[data-quick="uq3"]').click()
+    p.locator('[data-quick-rem-nudge="-10"]').click()
+    expect(p.locator('#sheetError')).to_be_visible()
+    expect(p.locator('#sheetFields [name="remaining"]')).to_have_value('')
+    p.locator('[data-quick-rem="75"]').click()
+    p.locator('[data-quick-rem-nudge="-10"]').click()
+    expect(p.locator('#sheetFields [name="remaining"]')).to_have_value('65')
+    p.locator('[data-date-nudge="1"]').click()
+    expect(p.locator('#sheetError')).to_be_visible()
+    expect(p.locator('#f-nextReset')).to_have_value('2026-12-31')
+    p.locator('#f-nextReset').fill('not-a-date')
+    p.locator('[data-date-nudge="24"]').click()
+    expect(p.locator('#sheetError')).to_be_visible()
+    expect(p.locator('#f-nextReset')).to_have_value('not-a-date')
+    p.locator('#sheetCancel').click()
+    # D07: Paste text jump while an existing Paste preview is open keeps focus inside #usagePanel (not BODY)
+    p.locator('[data-quota-list="grid"]').click()
+    p.locator('.usage-paste summary').click()
+    p.locator('#usagePaste').fill('Claude current session 37% used')
+    p.locator('[data-usage-action="preview"]').click()
+    expect(p.locator('#usagePanel .usage-preview')).to_be_visible()
+    p.locator('[data-tab="overview"]').first.click()
+    p.locator('#homeUseFirst .use-first-quick').first.click()
+    p.locator('[data-jump-paste="true"]').click()
+    expect(p.locator('#usagePanel .usage-preview')).to_be_visible()
+    assert p.evaluate('() => document.activeElement && document.activeElement !== document.body && !!document.activeElement.closest("#usagePanel")'), 'D07 Paste jump dropped focus to BODY'
+    assert not errs, errs
+    ctx.close()
+    print(f'PASS v370-ux {width}x{height}: D01-D10 shortcuts, lock-time expiry, picker clear sync, disambiguation, label AX & Paste preview focus')
+
+
 def main():
     evidence = Path(sys.argv[1] if len(sys.argv) > 1 else 'use-before-evidence').resolve()
     assert ROOT not in evidence.parents and evidence != ROOT, 'keep screenshots outside the repository'
@@ -2938,6 +3051,7 @@ def main():
             run_hierarchy(browser, origin, width, height)
             run_plan_delete_ux(browser, origin, width, height)
             run_v363_hardening(browser, origin, width, height)
+            run_v370_ux(browser, origin, width, height)
         run_sw_upgrade_smoke(browser)
         browser.close()
 
