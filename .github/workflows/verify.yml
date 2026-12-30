@@ -34,12 +34,12 @@ jobs:
         run: |
           npm run build:hosting
           python tests/use_before_smoke.py "$RUNNER_TEMP/use-before-evidence"
-      - name: Build the combined OCR Hosting candidate
+      - name: Build the combined OCR Production Hosting package
         env:
           OCR_MODULES_DIR: ${{ runner.temp }}/ocr-modules
         run: |
           python scripts/fetch-ocr-assets.py "$OCR_MODULES_DIR"
-          npm run build:ocr-preview
-          node scripts/verify-ocr-hosting.cjs
-      - name: Exercise screenshot review, save and offline access
+          npm run build:ocr-production
+          node scripts/verify-ocr-hosting.cjs . --production
+      - name: Exercise screenshot review, save, announcements and offline access on Production package
         run: python tests/ocr_preview_smoke.py

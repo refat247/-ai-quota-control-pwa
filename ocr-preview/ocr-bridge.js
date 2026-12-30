@@ -7,7 +7,8 @@ function guardOpen(){
  return guardWriteEntry('edit');
 }
 function isCurrent(){
- return !recoveryRequired&&!sharedGitHubOrigin&&stableStorage&&hasWebLocks&&revision===rawState();
+ try{return !recoveryRequired&&!sharedGitHubOrigin&&stableStorage&&hasWebLocks&&revision===rawState();}
+ catch(_){return false;}
 }
 function choices(target){
  if(recoveryRequired||sharedGitHubOrigin||!stableStorage||!hasWebLocks)throw safeBridgeError('Saving is unavailable on this origin, browser, or while recovering data.');
@@ -76,8 +77,11 @@ async function apply({plan,updates,grants,cancellation,stillOwned=null}){
  if(stillOwned&&!stillOwned())return {cancelled:true};
  const ok=await commitLocked(next,stillOwned,snap);
  if(stillOwned&&!stillOwned())return {cancelled:true};
- if(!ok)throw safeBridgeError('Could not save. The app kept the previous data.');
- revision=rawState();
+ if(!ok){
+  if(lastCommitStatus==='unverified')throw safeBridgeError('Save could not be read back to verify. Browser storage may hold the new data; export a backup and reload to check.');
+  throw safeBridgeError('Could not save. The app kept the previous data.');
+ }
+ try{revision=rawState();}catch(_){}
  return {unchanged:false};
 }
 function openOverlay(dialog){
@@ -89,6 +93,7 @@ function openOverlay(dialog){
 }
 function closeOverlay(){if(overlayMode==='ocr')releaseOverlay();}
 function fromEditor(target,launch){
+ if(!guardOpen())return;
  if(editor?.quick&&editor.id===target)closeSheet(()=>launch(target));
 }
 window.quotaOcrReview={guardOpen,isCurrent,choices,apply,openOverlay,closeOverlay,fromEditor};

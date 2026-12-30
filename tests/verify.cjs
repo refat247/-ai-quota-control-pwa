@@ -526,14 +526,29 @@ for(const phrase of ['function rankedQuotas(', 'function compactQuotaCard(', 'da
  as.ok(html.includes('function validRenewDayStrict(')&&html.includes('function validRenewDay(')&&html.includes('function validRevision(')&&html.includes('function optStr(')&&html.includes('function optBool(')&&html.includes('function optDate(')&&html.includes('function validCycleHours(')&&html.includes('function validCycleHoursLegacy(')&&html.includes('function validUsageReading('),'R2/R5 strict editor renewDay/cycleHours, legacy-compatible load/import, dates, revision, meta/bool, provenance, optional strings');
  as.ok(html.includes('curRev>=Number.MAX_SAFE_INTEGER?1:curRev+1')&&html.includes('if(!validDataset(candidate))throw new Error'),'R2/R5 safe revision wrap and final candidate validation');
  as.ok(html.includes("res==='lock_unavailable'||res==='lock_failed'")&&html.includes("return 'lock_unavailable'"),'R8 isolated lock failure/unavailable handling');
- as.ok(html.includes("$('#filePicker').addEventListener('cancel'")&&html.includes("if(owned())input.value=''")&&html.includes('MAX_BACKUP_FILE_BYTES=16*1024*1024'),'R1/R5/R7 filePicker cancel, owner-only clear, and 16MB UTF-8 limit');
+ as.ok(html.includes("$('#filePicker').addEventListener('cancel'")&&html.includes("if(seq===fileImportSeq)input.value=''")&&html.includes('MAX_BACKUP_FILE_BYTES=16*1024*1024'),'R1/R5/R7 filePicker cancel, owner-only clear, and 16MB UTF-8 limit');
  as.ok(html.includes("if(!root.querySelector('button[data-tab]'))")&&html.includes("const t=$('#appview [data-quota-list]')")&&html.includes("else if(b.dataset.tab){changeTab(b.dataset.tab);focusSectionHeading($('#appview'));}")&&html.includes('replaceKeepingFocus(el,usagePanelHTML())')&&html.includes('aria-labelledby="cockpitDialogTitle"'),'I5/M7 nav, Quotas toggle, content tab shortcuts, Paste Usage focus, and dynamic dialog labelling');
  as.ok(html.includes('const stale=Number.isFinite(remaining)&&quotaLastSaved(q,now,day);')&&html.includes('function ubReadingMs(q)')&&html.includes('renderQuotaList(true)')&&html.includes('function resetWithinAccess('),'R6 unified provenance/freshness and access-end cap across board, KPI, sheet, weekly tiles, startCheck, and detailed list tick');
- as.ok(html.includes('if(editor)editor.cancelled=true;')&&html.includes('if(editor)editor.editToken++;')&&html.includes('const seq=++usageSeq,owned=')&&html.includes('if(t!==tab){++tabSeq;++usageSeq;}'),'R1 immediate closeSheet, editor input/change, tab switch, and usageDraft cancel/change ownership');
+ as.ok(html.includes('if(editor)editor.cancelled=true;')&&html.includes('if(editor)editor.editToken++;')&&html.includes('const seq=++usageSeq,owned=')&&html.includes('if(t!==tab){++tabSeq;++usageSeq;++fileImportSeq;}'),'R1 immediate closeSheet, editor input/change, tab switch, and usageDraft cancel/change ownership');
  as.ok(html.includes("return row.duet?'d:'+row.subId+':'+row.key:'c:'+row.subId+':'+(row.c?row.c.id:'');"),'I5 nested board row keys include plan ID');
  as.ok(html.includes('input::placeholder,textarea::placeholder{color:#486169;opacity:1}')&&html.includes('.sheet-close{border:0;background:#f0f3f9;color:var(--muted);width:44px;height:44px;min-width:44px;min-height:44px;'),'M6/M7 explicit >=4.5:1 placeholder color/opacity and 44x44 .sheet-close');
  as.ok(!html.includes('[data-quota-view="overview"] .home-filter-chips .chip{white-space:normal;min-height:40px'),'M6 Home filter chips >=44px');
  as.ok(html.includes("if(hasWebLocks&&!sharedGitHubOrigin&&!fileMode&&!recoveryRequired){try{localStorage.setItem('si-public-resets-v1'"),'M2/R7 no-lock/read-only skips si-public-resets-v1 write');
+ as.ok(html.includes('if(hasWebLocks&&!sharedGitHubOrigin&&!fileMode&&!recoveryRequired){try{localStorage.setItem(LAST_SEEN_VERSION_KEY,VERSION);}catch(_){}}'),'D09 recovery skips version key write');
+ as.ok(html.includes("const owned=()=>seq===fileImportSeq&&tabSeq===myTabSeq&&tab==='backup'")&&html.includes('if(t!==tab){++tabSeq;++usageSeq;++fileImportSeq;}'),'D01 file/paste import ownership bound to Backup tab');
+ as.ok(html.includes("if(!row||typeof row!=='object'||Array.isArray(row))return `${section}, row ${index+1} — entry must be an object.`"),'D02 importDateError guards null/non-object rows');
+ as.ok(html.includes("setTimeout(()=>done('pending'),4000)"),'D03 SW update check timeout stays pending while installing');
+ as.ok(html.includes('.public-resets a{display:inline-flex;align-items:center;min-height:44px;min-width:44px'),'D15 announcement source link >= 44px');
+ as.ok(read('ocr-preview/ocr-ui.js').includes('async function readImageDimensions(file)'),'D13 OCR header dimensions check before bitmap decode');
+ as.ok(read('ocr-preview/ocr-bridge.js').includes('if(!guardOpen())return;')&&read('ocr-preview/ocr-bridge.js').includes("if(lastCommitStatus==='unverified')"),'D08/D10 OCR bridge fromEditor guard and unverified read-back status');
+ // D04 + D12 unit & perf checks: blank usage -> blockedUnknown=true; 250 date-only pools evaluate fast (<100ms).
+ as.equal(U.ubResetValue([{window:'weekly',used:'',nextReset:'2026-12-17 16:00'}],NOW).blockedUnknown,true,'D04 blank weekly reading marks blockedUnknown');
+ {
+  const subs250=[],qs250=[];
+  for(let i=0;i<250;i++){subs250.push({id:'p'+i,provider:'Claude',plan:'Plan '+i,emails:'',status:'keep'});qs250.push({id:'q'+i,subId:'p'+i,model:'W',window:'weekly',used:String(i%95),nextReset:'2026-12-15',usageReading:{recordedAt:iso,source:'manual'}});}
+  const t0=Date.now();const r250=U.ubBoardRows({subs:subs250,quotas:qs250,milestones:[]},NOW);const dt=Date.now()-t0;
+  as.equal(r250.length,250);as.ok(dt<100,`D12 250 date-only pools took ${dt}ms (expected <100ms)`);
+ }
  as.ok(!html.includes('timezone "')&&!html.includes('not understood: "'),'R8 no raw timezone/reset interpolation');
  // D03/D06/D07 unit tests: provenance source filtering, stale pace suppression, & cycleHours legacy vs out-of-range bounds.
  as.equal(U.ubReadingMs({usageReading:{recordedAt:iso,source:'bogus'}}),null,'D06 ubReadingMs rejects unknown source');

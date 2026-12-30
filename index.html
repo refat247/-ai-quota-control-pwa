@@ -496,6 +496,7 @@ html[data-quota-vnext="yes"] .cockpit-icon-tile .meter-text small{font-size:9px}
 .public-resets>summary::after{content:'Show ▾';font-size:12px;font-weight:750;color:#085463;flex-shrink:0}
 .public-resets[open]>summary::after{content:'Hide ▴'}
 .public-resets>summary h2{margin:0}
+.public-resets a{display:inline-flex;align-items:center;min-height:44px;min-width:44px;padding:0 4px}
 /* 3.6.0 visual hierarchy (owner, 14 Dec 2026): headline (plan + big % left) -> one meaning-coded chip -> main line
    (time left) -> muted detail. Chip colours: amber = use now / under-use, red = at limit / over-use, teal = OK,
    grey = old reading / last saved / unknown. The same colours on Home, board, Quotas, Plans and Dates. */
@@ -689,12 +690,13 @@ async function checkForAppUpdate(){
     const outcome=await new Promise(resolve=>{
      const done=res=>{nw.removeEventListener('statechange',onState);clearTimeout(t);resolve(res)};
      const onState=()=>{if(nw.state==='installed'||nw.state==='activated')done('ready');else if(nw.state==='redundant')done('failed');};
-     const t=setTimeout(()=>done('ready'),4000);
+     const t=setTimeout(()=>done('pending'),4000);
      nw.addEventListener('statechange',onState);
      onState();
     });
     if(outcome==='ready'){markUpdateReady();return;}
-    swCheckStatus='Update check failed — try again';
+    if(outcome==='pending'){swCheckStatus='Update downloading — check again in a moment';}
+    else{swCheckStatus='Update check failed — try again';}
    }else{
     swCheckStatus='Up to date';
    }
@@ -897,8 +899,25 @@ function ubPaceState(used,pace,share=null){
 // then decides, as before (P2).
 function ubDayState(used,day,windowMs,now,endMs,capWhat,share=null){
  if(!day||!day.dateOnly||!Number.isFinite(used)||!Number.isFinite(windowMs)||!(windowMs>0)||day.ms<=now)return null;
+ const startMs=day.ms,lastMin=startMs+1439*60000;
+ const shareLeft=Number.isFinite(share)?share:(100-used)/100;
+ const rawPts=[startMs,lastMin,now+windowMs,now+0.9*windowMs,now+0.5*windowMs,now+172800000,now+windowMs*(shareLeft-0.25)];
+ if(used>0){rawPts.push(now+(1-used/100)*windowMs,now+(1-used/60)*windowMs);}
+ if(Number.isFinite(endMs)){
+  rawPts.push(endMs);
+  if(used>0&&used<100)rawPts.push(now+windowMs-used*(endMs-now)/(100-used));
+ }
+ const pts=new Set([startMs,lastMin]);
+ for(const p of rawPts){
+  if(!Number.isFinite(p))continue;
+  const k=Math.floor((p-startMs)/60000);
+  for(let d=-1;d<=2;d++){
+   const t=startMs+(k+d)*60000;
+   if(t>=startMs&&t<=lastMin)pts.add(t);
+  }
+ }
  let first=null;
- for(let t=day.ms;t<=ubEnd(day);t+=60000){
+ for(const t of pts){
   const s=ubPaceState(used,ubPace(used,t,windowMs,now,endMs,capWhat),share)||{state:'ok',why:''};
   if(!first)first=s;else if(s.state!==first.state)return null;
  }
@@ -1000,6 +1019,9 @@ function ubResetValue(quotas,now,endMs=null,kinds=null){
  // When a weekly pool is the blocked one, its own reset is the natural reset that a Full reset would skip.
  // If only a 5-hour pool is blocked, its own reset comes first: pressing a Full reset would waste it.
  const weekly=quotas.filter(q=>q.window==='weekly'),five=quotas.filter(q=>q.window==='5h');
+ const relevantPools=(canWeekly?weekly:[]).concat(canFive?five:[]);
+ const hasRelevant=(canWeekly&&Number.isFinite(weeklyUsed))||(canFive&&Number.isFinite(fiveUsed));
+ const blockedUnknown=!blocked&&relevantPools.length>0&&!hasRelevant;
  const blockedWeekly=canWeekly?weekly.filter(q=>num(q)>=90):[],blockedFive=canFive?five.filter(q=>num(q)>=90):[];
  const pool=blockedWeekly.length?blockedWeekly:blockedFive.length?blockedFive:canWeekly?weekly:five;
  const naturalKind=blockedWeekly.length?'weekly':blockedFive.length||!canWeekly?'5h':'weekly';
@@ -1022,7 +1044,7 @@ function ubResetValue(quotas,now,endMs=null,kinds=null){
   const lo=Math.min(nat.lo,liveEnd)-now,hi=Math.min(nat.hi,liveEnd)-now;
   spendTime=lo>=needMs?true:hi<needMs?false:null;
  }
- return {weeklyUsed,fiveUsed,blocked,naturalMs,naturalDateOnly,naturalKind,pressKind,spendTime,accessEnded,canWeekly,canFive,shortAccess,needMs,endMs:Number.isFinite(endMs)?endMs:null};
+ return {weeklyUsed,fiveUsed,blocked,blockedUnknown,naturalMs,naturalDateOnly,naturalKind,pressKind,spendTime,accessEnded,canWeekly,canFive,shortAccess,needMs,endMs:Number.isFinite(endMs)?endMs:null};
 }
 function ubEnd(d){return d.dateOnly?d.ms+86399999:d.ms;}
 // Duet windows as credit pools. Each window keeps its own reading time (window.recordedAt); a record saved by an
@@ -1369,8 +1391,8 @@ function inputNow(){return new Intl.DateTimeFormat('sv-SE',{timeZone:BD,year:'nu
 function today(){return inputNow().slice(0,10)}
 function parseBD(s){if(!s)return null;const x=String(s).trim().match(/^(\d{4})-(\d{2})-(\d{2})(?:[ T](\d{2}):(\d{2}))?$/);if(!x)return null;const y=+x[1],m=+x[2],d=+x[3],h=x[4]===undefined?0:+x[4],minute=x[5]===undefined?0:+x[5];const ms=Date.UTC(y,m-1,d,h-6,minute),test=new Date(ms+21600000);if(test.getUTCFullYear()!==y||test.getUTCMonth()!==m-1||test.getUTCDate()!==d||h>23||minute>59)return null;return {ms,dateOnly:x[4]===undefined,ymd:`${x[1]}-${x[2]}-${x[3]}`}}
 function fmtDate(s){const d=parseBD(s);return d?d.dateOnly?dayFmt.format(new Date(d.ms)):fullFmt.format(new Date(d.ms)):'Not set'}
-function difference(date){const p=parseBD(date);if(!p)return {text:'Not set',state:'unknown'};if(p.dateOnly){const a=Date.parse(today()+'T00:00:00Z'),b=Date.parse(p.ymd+'T00:00:00Z');const days=Math.round((b-a)/86400000);return {text:days<0?'Review date':days===0?'Today · time unknown':`${days}d left`,state:days<0?'expired':days<2?'soon':'future'}}const diff=p.ms-Date.now();if(diff<0)return {text:'Past · verify',state:'expired'};const t=Math.floor(diff/60000),d=Math.floor(t/1440),h=Math.floor((t%1440)/60),m=t%60;return {text:`${d?d+'d ':''}${h}h ${m}m`,state:diff<86400000?'soon':'future'}}
-function nextReset(q){const p=parseBD(q.nextReset);if(!p||p.dateOnly||q.project!==true||!q.cycleHours||q.behavior==='usage-triggered'||!validCycleHoursLegacy(q.cycleHours))return {date:q.nextReset||'',estimated:false};const cycle=Number(q.cycleHours)*3600000;if(cycle<=0||!Number.isFinite(cycle)||p.ms>Date.now())return {date:q.nextReset,estimated:false};const cycles=Math.floor((Date.now()-p.ms)/cycle)+1,targetMs=p.ms+cycles*cycle,dt=new Date(targetMs);if(!Number.isFinite(cycles)||!Number.isFinite(dt.getTime()))return {date:q.nextReset,estimated:false};const parts=new Intl.DateTimeFormat('en-CA',{timeZone:BD,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(dt);const r={};parts.forEach(x=>r[x.type]=x.value);return {date:`${r.year}-${r.month}-${r.day} ${r.hour}:${r.minute}`,estimated:true}}
+function difference(date,exactMs=null){const p=parseBD(date);if(!p&&!Number.isFinite(exactMs))return {text:'Not set',state:'unknown'};if(p&&p.dateOnly&&!Number.isFinite(exactMs)){const a=Date.parse(today()+'T00:00:00Z'),b=Date.parse(p.ymd+'T00:00:00Z');const days=Math.round((b-a)/86400000);return {text:days<0?'Review date':days===0?'Today · time unknown':`${days}d left`,state:days<0?'expired':days<2?'soon':'future'}}const targetMs=Number.isFinite(exactMs)?exactMs:p.ms,diff=targetMs-Date.now();if(diff<0)return {text:'Past · verify',state:'expired'};const t=Math.floor(diff/60000),d=Math.floor(t/1440),h=Math.floor((t%1440)/60),m=t%60;return {text:`${d?d+'d ':''}${h}h ${m}m`,state:diff<86400000?'soon':'future'}}
+function nextReset(q){const p=parseBD(q.nextReset);if(!p||p.dateOnly||q.project!==true||!q.cycleHours||q.behavior==='usage-triggered'||!validCycleHoursLegacy(q.cycleHours))return {date:q.nextReset||'',ms:p?p.ms:null,estimated:false};const now=Date.now(),cycle=Number(q.cycleHours)*3600000;if(cycle<=0||!Number.isFinite(cycle)||p.ms>now)return {date:q.nextReset,ms:p.ms,estimated:false};const cycles=Math.floor((now-p.ms)/cycle)+1,targetMs=p.ms+cycles*cycle,displayMs=Math.floor(targetMs/60000)*60000<=now?Math.ceil(targetMs/60000)*60000:targetMs,dt=new Date(displayMs);if(!Number.isFinite(cycles)||!Number.isFinite(dt.getTime()))return {date:q.nextReset,ms:p.ms,estimated:false};const parts=new Intl.DateTimeFormat('en-CA',{timeZone:BD,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(dt);const r={};parts.forEach(x=>r[x.type]=x.value);return {date:`${r.year}-${r.month}-${r.day} ${r.hour}:${r.minute}`,ms:targetMs,estimated:true}}
 // N6 (review 2): the account part of a plan's label. A saved account name if there is one; otherwise, when another
 // plan has the same name, "Account N" by saved order, so the same plan gets the same number on every screen.
 function planAccountText(s){
@@ -1533,7 +1555,7 @@ function updateSaveStatus(){
  el.dataset.health=bad?'warning':'ok';
  el.innerHTML=`<div class="save-message"><span class="save-indicator ${bad?'attention':''}" aria-hidden="true"></span><div><strong>${title}</strong><p>${tip}</p></div></div>`;
 }
-function changeTab(t){if(!tabs.some(x=>x[0]===t))return;if(t!==tab){++tabSeq;++usageSeq;}if(t==='quotas'&&tab!=='quotas')cockpitQuotaMode='grid';tab=t;render();window.scrollTo({top:0,behavior:'instant'})}
+function changeTab(t){if(!tabs.some(x=>x[0]===t))return;if(t!==tab){++tabSeq;++usageSeq;++fileImportSeq;}if(t==='quotas'&&tab!=='quotas')cockpitQuotaMode='grid';tab=t;render();window.scrollTo({top:0,behavior:'instant'})}
 function section(title,small){return `<div class="page-actions"><div class="section-label"><h2>${title}</h2>${small?`<small>${small}</small>`:''}</div></div>`}
 function pageHead(h,p){return `<div class="page-head"><h1>${h}</h1><p>${p}</p></div>`}
 function stat(label,num,detail,isWarn=false){return `<div class="card stat"><div class="label">${escapeHTML(label)}</div><div class="number ${isWarn?'warn':''}">${escapeHTML(num)}</div><div class="detail">${escapeHTML(detail)}</div></div>`}
@@ -1672,7 +1694,8 @@ function homeWindowPoolMarkup(q,showName,now,day,disambig=''){
  // G2: a reading whose reset passed, whose time is unknown or that is too old is the last saved value, not a balance.
  const ended=planAccessEnded(subFor(q),now,day);
  const lastSaved=quotaLastSaved(q,now,day);
- const tone=!known?'unknown':used>=90?'warn':hx&&hx.tone==='use'?'use':left===100?'good':'';
+ const isLimitAlert=!lastSaved&&!ended&&known&&(used===100||(used>=90&&(!hx||hx.tone==='limit')));
+ const tone=!known?'unknown':(used===100||isLimitAlert||(lastSaved&&used>=90))?'warn':hx&&hx.tone==='use'?'use':left===100?'good':'';
  const balanceText=!known?'Unknown':`${quotaPercent(left)} Left`;
  let meta='',metaClass='';
  if(ended){
@@ -1688,18 +1711,18 @@ function homeWindowPoolMarkup(q,showName,now,day,disambig=''){
  }else if(known&&used===100){
   meta='At limit';
   metaClass='alert hx-chip hx-limit';
- }else if(known&&used>=90){
+ }else if(isLimitAlert){
   meta='Near limit';
   metaClass='alert hx-chip hx-limit';
  }else if(known){
   const cue=compactReadingCue(q,now);
-  meta=cue.text;
+  meta=used>=90?`Near limit · ${cue.text}`:cue.text;
   metaClass=cue.stale?'stale':'';
  }
  const readingSuffix=(passed||metaClass.startsWith('alert'))&&known?(()=>{const c=compactReadingCue(q,now);return c.stale?' · Old reading':'';})():'';
   // 3.6.0: an amber "Use now" chip when the board says under-use, so Home and the board agree (I2).
  const soonRow=!lastSaved&&!ended&&known&&q.window==='5h'?hxPoolRow(q,now):null,soonText=soonRow?ubResetsSoonText(soonRow,now):'';
- const useChip=!lastSaved&&!ended&&!metaClass.startsWith('alert')&&hx&&hx.tone==='use'?hxChip('use',hx.text,'home-pool-chip-state'):soonText&&hx&&hx.tone==='ok'?hxChip('ok','OK · resets soon','home-pool-chip-state'):'';
+ const useChip=!lastSaved&&!ended&&!metaClass.startsWith('alert')&&hx&&hx.tone==='use'?hxChip('use',hx.text,'home-pool-chip-state'):!lastSaved&&!ended&&!metaClass.startsWith('alert')&&hx&&hx.tone==='ok'&&(soonText||used>=90)?hxChip('ok',soonText?'OK · resets soon':'OK','home-pool-chip-state'):'';
  const nameText=disambig?`${q.model} · ${disambig}`:q.model;
  return `<span class="home-pool-entry" data-pool-id="${escapeHTML(q.id)}">${showName?`<span class="home-pool-name">${escapeHTML(nameText)}</span>`:''}<strong class="home-balance ${tone}${lastSaved?' last-saved':''}">${lastSaved?'<span class="home-last-saved hx-chip hx-old">Last saved</span>':''}<span class="home-balance-value">${balanceText}</span></strong>${useChip}${meta?`<span class="home-pool-meta ${metaClass}">${escapeHTML(meta+readingSuffix)}</span>`:''}</span>`;
 }
@@ -1710,6 +1733,16 @@ function isDuplicateWindowLabel(model,windowKey){
  if(windowKey==='5h')return ['5h','5 hour','5h limit','5 hour limit'].includes(n);
  return false;
 }
+function homeWindowPoolList(matching,showName,now,day){
+ const nameCount=new Map();
+ for(const q of matching){const k=String(q.model||'').trim().toLowerCase();nameCount.set(k,(nameCount.get(k)||0)+1);}
+ const seen=new Map();
+ return matching.slice(0,3).map(q=>{
+  const k=String(q.model||'').trim().toLowerCase(),idx=(seen.get(k)||0)+1;seen.set(k,idx);
+  const disambig=showName&&nameCount.get(k)>1?(q.scope&&q.scope.trim()?q.scope.trim():`Pool ${idx}`):'';
+  return homeWindowPoolMarkup(q,showName,now,day,disambig);
+ }).join('');
+}
 function homeWindowColumn(sub,rows,windowKey,label,now,day){
  const matching=rows.filter(q=>q.window===windowKey);
  if(!matching.length){
@@ -1717,14 +1750,7 @@ function homeWindowColumn(sub,rows,windowKey,label,now,day){
   return `<span class="home-window-col" data-window="${windowKey}"><span class="home-window-label">${label}</span><span class="home-balance untracked">Not tracked</span>${naNote}</span>`;
  }
  const showName=matching.length>1;
- const nameCount=new Map();
- for(const q of matching){const k=String(q.model||'').trim().toLowerCase();nameCount.set(k,(nameCount.get(k)||0)+1);}
- const seen=new Map();
- const visible=matching.slice(0,3).map(q=>{
-  const k=String(q.model||'').trim().toLowerCase(),idx=(seen.get(k)||0)+1;seen.set(k,idx);
-  const disambig=showName&&nameCount.get(k)>1?(q.scope&&q.scope.trim()?q.scope.trim():`Pool ${idx}`):'';
-  return homeWindowPoolMarkup(q,showName,now,day,disambig);
- }).join('');
+ const visible=homeWindowPoolList(matching,showName,now,day);
  const more=matching.length>3?`<span class="home-pool-meta">+${matching.length-3} more · tap for details</span>`:'';
  return `<span class="home-window-col" data-window="${windowKey}"><span class="home-window-label">${label}</span>${visible}${more}</span>`;
 }
@@ -1736,7 +1762,7 @@ function visualTile(s,dupIndex=0,now=Date.now()){
  const subLabel=planAccountText(s);
  const customRows=rows.filter(q=>q.window!=='5h'&&q.window!=='weekly');
  // G3: custom pools are shown at full size, like 5-hour and weekly, not in a small footer.
- const extraSummary=customRows.length?`<span class="home-window-col home-custom-col" data-window="custom"><span class="home-window-label">Custom</span>${customRows.slice(0,3).map(q=>homeWindowPoolMarkup(q,true,now,day)).join('')}${customRows.length>3?`<span class="home-pool-meta">+${customRows.length-3} more · tap for details</span>`:''}</span>`:'';
+ const extraSummary=customRows.length?`<span class="home-window-col home-custom-col" data-window="custom"><span class="home-window-label">Custom</span>${homeWindowPoolList(customRows,true,now,day)}${customRows.length>3?`<span class="home-pool-meta">+${customRows.length-3} more · tap for details</span>`:''}</span>`:'';
  const ended=planAccessEnded(s,now,day);
  const ariaAccount=[planName,subLabel,ended?'access ended':''].filter(Boolean).join(' · ');
  // G5: the tile's accessible name carries each pool's state, so a screen reader can compare providers.
@@ -2041,7 +2067,7 @@ function resetLiveParts(s,now){
  const rows=list.map(f=>({f,...resetRowParts(f,now)})),unused=rows.filter(r=>r.st==='Unused').map(r=>r.f);
  const vEnd=ubAccessEnd(s),v=ubResetValue(data.quotas.filter(q=>q.subId===s.id),now,vEnd?ubEnd(vEnd):null,unused.map(f=>f.kind));
  const pct=x=>Number.isFinite(x)?x+'% used':'unknown';
- const value=s.status==='cancelled'?(unused.length?'<p data-reset-value>Plan cancelled: resets are kept as history, no pressing-now check.</p>':''):unused.length?`<div class="inv-check" data-reset-value><strong>Value of pressing now</strong><p>Weekly ${escapeHTML(pct(v.weeklyUsed))} · 5-hour ${escapeHTML(pct(v.fiveUsed))}</p><p>1. Blocked (≥90% used): <b>${v.blocked?'Yes':'No'}</b></p><p>2. Time to spend before natural ${v.naturalKind==='5h'?'5-hour':'weekly'} reset (≥${v.needMs===3600000?'1h':'24h'}): <b>${v.spendTime===null?'Unknown':v.spendTime?'Yes':'No'}</b> · ${v.accessEnded?'access has ended':v.shortAccess?'access ends '+escapeHTML(ubFmtWhen(v.endMs,now)):escapeHTML(v.naturalDateOnly?dayFmt.format(new Date(v.naturalMs))+' · time unknown':ubFmtWhen(v.naturalMs,now))}</p><p>${v.blocked&&v.spendTime?'Both conditions met.':'Conditions not both met.'} Check the provider screen before using a reset.</p>${!v.canWeekly?'<p>Only 5-hour resets are unused: only a 5-hour block counts.</p>':!v.canFive?'<p>Only weekly resets are unused: only a weekly block counts.</p>':''}</div>`:'';
+ const value=s.status==='cancelled'?(unused.length?'<p data-reset-value>Plan cancelled: resets are kept as history, no pressing-now check.</p>':''):unused.length?`<div class="inv-check" data-reset-value><strong>Value of pressing now</strong><p>Weekly ${escapeHTML(pct(v.weeklyUsed))} · 5-hour ${escapeHTML(pct(v.fiveUsed))}</p><p>1. Blocked (≥90% used): <b>${v.blocked?'Yes':v.blockedUnknown?'Unknown':'No'}</b></p><p>2. Time to spend before natural ${v.naturalKind==='5h'?'5-hour':'weekly'} reset (≥${v.needMs===3600000?'1h':'24h'}): <b>${v.spendTime===null?'Unknown':v.spendTime?'Yes':'No'}</b> · ${v.accessEnded?'access has ended':v.shortAccess?'access ends '+escapeHTML(ubFmtWhen(v.endMs,now)):escapeHTML(v.naturalDateOnly?dayFmt.format(new Date(v.naturalMs))+' · time unknown':ubFmtWhen(v.naturalMs,now))}</p><p>${v.blocked&&v.spendTime?'Both conditions met.':v.blockedUnknown||v.spendTime===null?'Conditions not both met. Status unknown — update usage or reset time first.':'Conditions not both met.'} Check the provider screen before using a reset.</p>${!v.canWeekly?'<p>Only 5-hour resets are unused: only a 5-hour block counts.</p>':!v.canFive?'<p>Only weekly resets are unused: only a weekly block counts.</p>':''}</div>`:'';
  return {rows,value,head:`Full resets · ${unused.length} unused of ${list.length}`};
 }
 function resetInventoryCard(s,now=Date.now()){
@@ -2428,7 +2454,7 @@ function refreshOpenSheetStatus(now=Date.now()){
  });
 }
 const defs={quota:[['subId','Subscription','select-sub'],['model','Model / quota name','text'],['scope','Account / tracked scope','text'],['window','Window type','select-window'],['used','Used % (blank if unknown)','number'],['nextReset','Next reset (Dhaka)','date-text'],['behavior','Reset behavior','select-behavior'],['cycleHours','Projection interval (hours)','number'],['project','Enable estimated projection','checkbox'],['verified','Personally verified in provider UI','checkbox'],['note','Notes','textarea']],sub:[['provider','Provider','text'],['plan','Plan name','text'],['emails','Accounts / members','textarea'],['status','Decision','select-status'],['renewDay','Renewal day (1–31)','number'],['cancelDate','Planned cancel (date)','date-text'],['endDate','Access ends','date-text'],['endDateVerified','Access end verified in provider UI','checkbox'],['credit','Credit notes','textarea'],['memo','Other notes','textarea']],milestone:[['title','Title','text'],['date','Due date','date-text'],['kind','Category','text'],['note','Notes','textarea']]};
-function field(name,label,type,value){const rawV=value??'',renewTrim=name==='renewDay'?String(rawV).trim():'',v=name==='renewDay'?(renewTrim===''?'':validRenewDay(renewTrim)?String(Number(renewTrim)):rawV):rawV,safe=escapeHTML(v);let control='';if(type==='checkbox')return `<label class="inline-check full"><input name="${name}" type="checkbox" ${v===true?'checked':''}> ${escapeHTML(label)}</label>`;if(type==='textarea')control=`<textarea name="${name}" rows="3">${safe}</textarea>`;else if(type==='select-sub')control=`<select name="${name}">${data.subs.map(s=>`<option value="${escapeHTML(s.id)}" ${v===s.id?'selected':''}>${escapeHTML(accountLabel(s))}</option>`).join('')}</select>`;else if(type==='select-window')control=`<select name="${name}">${[['weekly','Weekly'],['5h','5-hour'],['custom','Custom / Bot']].map(([k,l])=>`<option value="${k}" ${k===v?'selected':''}>${l}</option>`).join('')}</select>`;else if(type==='select-behavior')control=`<select name="${name}">${[['usage-triggered','Usage-triggered / manual'],['time-driven','Time-driven / optional projection'],['weekly-scheduled','Weekly schedule'],['manual','Manual only']].map(([k,l])=>`<option value="${k}" ${v===k?'selected':''}>${l}</option>`).join('')}</select>`;else if(type==='select-status')control=`<select name="${name}">${Object.entries(statusNames).map(([k,l])=>`<option value="${k}" ${v===k?'selected':''}>${escapeHTML(l)}</option>`).join('')}</select>`;else control=`<input type="${type==='number'?'number':'text'}" name="${name}" value="${safe}" ${type==='number'?(['used','remaining'].includes(name)?'step="any" min="0" max="100" inputmode="decimal"':'step="any" inputmode="decimal"'):type==='date-text'?'placeholder="2026-11-18 09:00" inputmode="text"':''}>`;return `<label class="formlabel ${['model','scope','note','emails','memo','credit','plan','title'].includes(name)?'full':''}">${escapeHTML(label)}${control}${type==='date-text'?`<span class="date-chip-row"><button type="button" data-date-shift="5" data-date-target="${name}">Now +5h</button><button type="button" data-date-shift="24" data-date-target="${name}">Now +1d</button><button type="button" data-date-shift="168" data-date-target="${name}">Now +7d</button></span>`:''}</label>`}
+function field(name,label,type,value){const rawV=value??'',renewTrim=name==='renewDay'?String(rawV).trim():'',v=name==='renewDay'?(renewTrim===''?'':validRenewDay(renewTrim)?String(Number(renewTrim)):rawV):rawV,safe=escapeHTML(v);let control='';if(type==='checkbox')return `<label class="inline-check full"><input name="${name}" type="checkbox" ${v===true?'checked':''}> ${escapeHTML(label)}</label>`;if(type==='textarea')control=`<textarea name="${name}" rows="3">${safe}</textarea>`;else if(type==='select-sub')control=`<select name="${name}">${data.subs.map(s=>`<option value="${escapeHTML(s.id)}" ${v===s.id?'selected':''}>${escapeHTML(accountLabel(s))}</option>`).join('')}</select>`;else if(type==='select-window')control=`<select name="${name}">${[['weekly','Weekly'],['5h','5-hour'],['custom','Custom / Bot']].map(([k,l])=>`<option value="${k}" ${k===v?'selected':''}>${l}</option>`).join('')}</select>`;else if(type==='select-behavior')control=`<select name="${name}">${[['usage-triggered','Usage-triggered / manual'],['time-driven','Time-driven / optional projection'],['weekly-scheduled','Weekly schedule'],['manual','Manual only']].map(([k,l])=>`<option value="${k}" ${v===k?'selected':''}>${l}</option>`).join('')}</select>`;else if(type==='select-status'){const knownStatus=Object.prototype.hasOwnProperty.call(statusNames,v);control=`<select name="${name}">${knownStatus?'':`<option value="${escapeHTML(v)}" selected>${v?escapeHTML('Unknown ('+v+')'):'Unknown (not set)'}</option>`}${Object.entries(statusNames).map(([k,l])=>`<option value="${k}" ${v===k?'selected':''}>${escapeHTML(l)}</option>`).join('')}</select>`;}else control=`<input type="${type==='number'?'number':'text'}" name="${name}" value="${safe}" ${type==='number'?(['used','remaining'].includes(name)?'step="any" min="0" max="100" inputmode="decimal"':'step="any" inputmode="decimal"'):type==='date-text'?'placeholder="2026-11-18 09:00" inputmode="text"':''}>`;return `<label class="formlabel ${['model','scope','note','emails','memo','credit','plan','title'].includes(name)?'full':''}">${escapeHTML(label)}${control}${type==='date-text'?`<span class="date-chip-row"><button type="button" data-date-shift="5" data-date-target="${name}">Now +5h</button><button type="button" data-date-shift="24" data-date-target="${name}">Now +1d</button><button type="button" data-date-shift="168" data-date-target="${name}">Now +7d</button></span>`:''}</label>`}
 function newItem(kind){if(kind==='quota')return {id:'quota-'+Date.now(),subId:data.subs[0]?.id||'',scope:'',model:'',window:'weekly',used:'',nextReset:'',behavior:'manual',cycleHours:'',project:false,verified:false,note:''};if(kind==='sub')return {id:'sub-'+Date.now(),provider:'',plan:'',emails:'',status:'unknown',renewDay:'',cancelDate:'',endDate:'',credit:'',memo:''};return {id:'milestone-'+Date.now(),title:'',date:'',kind:'quota-target',note:''}}
 function duetFields(promo){
  const dateField=(name,label,value)=>`<label class="formlabel">${label}<input name="${name}" value="${escapeHTML(value??'')}" placeholder="YYYY-MM-DD or YYYY-MM-DD HH:MM"></label>`;
@@ -2659,6 +2685,7 @@ function importDateError(dataset){
  ];
  for(const [rows,section,fields] of dateFields){
   for(const [index,row] of rows.entries()){
+   if(!row||typeof row!=='object'||Array.isArray(row))return `${section}, row ${index+1} — entry must be an object.`;
    for(const [key,label] of fields){
     const value=row[key];
     if(value==null)continue;
@@ -2706,15 +2733,16 @@ async function doAction(which){
  }
  else if(which==='pasteImport'){
    if(!guardWriteEntry('import'))return;
+   const seq=++fileImportSeq,myTabSeq=tabSeq,owned=()=>seq===fileImportSeq&&tabSeq===myTabSeq&&tab==='backup';
    const area=$('#pasteJSON');if(!area)return;
    const raw=area.value;
    area.value='';
    let x;
    try {if(raw.length>5000000)throw safeInputError('File exceeds 5 MB.');x=JSON.parse(raw);}
    catch(e){alert('Paste import failed: '+(e&&e.safeMessage?e.safeMessage:'input is not valid JSON.'));return;}
-   await importDataset(x);
+   await importDataset(x,owned);
  }
- else if(which==='reset'){if(!guardWriteEntry('edit'))return;if(confirm('Clear all personal quota data from this browser? Export JSON backup first if you may need it later.')){await commitLocked(copy(original))}}
+ else if(which==='reset'){if(!guardWriteEntry('edit'))return;const myTabSeq=tabSeq,owned=()=>tabSeq===myTabSeq&&tab==='backup',snap=JSON.stringify(data);if(confirm('Clear all personal quota data from this browser? Export JSON backup first if you may need it later.')){await commitLocked(copy(original),owned,snap)}}
 }
 
 /*USAGE-PARSER-START*/
@@ -2928,7 +2956,7 @@ async function doUsageAction(which){
  });
  const committed=await commitLocked(next,owned,snap);
  if(!owned())return;
- if(!committed){usageNotice='Not saved. Your existing records are unchanged.';usageRefresh();return;}
+ if(!committed){usageNotice=lastCommitStatus==='unverified'?'Saved, but read-back could not be verified. Export a backup and reload to check stored values.':'Not saved. Your existing records are unchanged.';usageRefresh();return;}
  let ok=false;
  try{const st=JSON.parse(localStorage.getItem(STORE));ok=applied.every(a=>{const q=st.quotas.find(x=>x.id===a.id);return q&&String(q.used)===a.used&&(!a.reset||q.nextReset===a.reset)})&&(!noteCheck||(st.quotas.find(x=>x.id===noteCheck.id)||{}).note===noteCheck.note)&&(!invCheck||((st.subs.find(x=>x.id===invCheck.subId)||{}).fullResets||[]).length===invCheck.count);}catch(_){ok=false}
  ++usageSeq;usageDraft=null;
@@ -2989,17 +3017,19 @@ $('#appview').addEventListener('click',e=>{
     if(sharedGitHubOrigin){alert('Editing is disabled on this shared GitHub Pages host. Use the dedicated Firebase web.app site.');return;}
     if(!hasWebLocks){alert(LOCK_UNAVAILABLE_MESSAGE);return;}
     if(!stableStorage){alert('Browser storage is unavailable. Your edits cannot be saved on this device.');return;}
-    const key={quota:'quotas',sub:'subs',milestone:'milestones'}[b.dataset.delete];
-    if(b.dataset.delete==='sub'){const n=data.quotas.filter(q=>q.subId===b.dataset.id).length;if(n){alert(`Reassign or delete the ${n} linked ${n===1?'quota':'quotas'} first.`);return;}}
+    const kind=b.dataset.delete,id=b.dataset.id,key={quota:'quotas',sub:'subs',milestone:'milestones'}[kind];
+    if(kind==='sub'){const n=data.quotas.filter(q=>q.subId===id).length;if(n){alert(`Reassign or delete the ${n} linked ${n===1?'quota':'quotas'} first.`);return;}}
     if(!storeIsCurrent()){alert(STALE_TAB_MESSAGE);return}
-    const snap=JSON.stringify(data);
-    if(confirm('Delete this entry from your local dashboard?')){const next=copy(data);next[key]=next[key].filter(x=>x.id!==b.dataset.id);void commitLocked(next,null,snap);}
+    const myTabSeq=tabSeq,myTab=tab,owned=()=>tabSeq===myTabSeq&&tab===myTab,snap=JSON.stringify(data);
+    const listNow=data[key]||[],idx=listNow.findIndex(x=>x.id===id);
+    const nextFocusId=listNow[idx+1]?.id||listNow[idx-1]?.id||null;
+    if(confirm('Delete this entry from your local dashboard?')){const next=copy(data);next[key]=next[key].filter(x=>x.id!==id);void commitLocked(next,owned,snap).then(ok=>{if(!ok||!owned())return;const target=nextFocusId&&(kind==='quota'?$(`#appview [data-quick="${CSS.escape(nextFocusId)}"]`):$(`#appview [data-edit="${CSS.escape(kind)}"][data-id="${CSS.escape(nextFocusId)}"]`));if(target)target.focus({preventScroll:true});else focusSectionHeading($('#appview'));});}
   } else if(b.dataset.expandDates){allDeadlines=!allDeadlines;render();const t=$('#appview [data-expand-dates]');if(t)t.focus();else focusSectionHeading($('#appview'));}
   else if(b.dataset.expandProviders){showAllProviders=!showAllProviders;render();const t=$('#homeExpand');if(t&&!t.hidden)t.focus();else focusSectionHeading($('#appview'));}
   else if(b.dataset.action)doAction(b.dataset.action);
 });
 $('#appview').addEventListener('input',e=>{if(e.target.id==='quotaSearch'){query=e.target.value;renderQuotaList()}else if(e.target.id==='homeSearch'){homeQuery=e.target.value;showAllProviders=false;refreshHomeResults()}});
-$('#appview').addEventListener('change',e=>{if(e.target.id==='usageProvider'){if(usageDraft)usageRun(usageDraft.text,e.target.value,usageDraft.fromOcr);return}if(e.target.dataset&&e.target.dataset.usageVerify!==undefined){if(usageDraft){++usageSeq;usageDraft.verified=e.target.checked;usageRefresh()}return}if(e.target.dataset&&e.target.dataset.usageInventory!==undefined){if(usageDraft){++usageSeq;usageDraft.rinv=e.target.checked;usageRefresh()}return}if(e.target.dataset&&e.target.dataset.usageInvsub!==undefined){if(usageDraft){++usageSeq;usageDraft.rsub=e.target.value;usageRefresh()}return}if(e.target.dataset&&e.target.dataset.usageResetpool!==undefined){if(usageDraft){++usageSeq;usageDraft.rsel=e.target.value;usageRefresh()}return}if(e.target.dataset&&e.target.dataset.usageRow!==undefined){if(usageDraft){++usageSeq;usageDraft.sel[+e.target.dataset.usageRow]=e.target.value;usageRefresh()}return}if(e.target.id==='providerFilter'){provider=e.target.value;renderQuotaList()}else if(e.target.id==='sortFilter'){sort=e.target.value;renderQuotaList()}});
+$('#appview').addEventListener('change',e=>{if(e.target.id==='usageProvider'){if(!guardWriteEntry('edit')){e.target.value=usageDraft?usageDraft.providerChoice:'';return;}if(usageDraft)usageRun(usageDraft.text,e.target.value,usageDraft.fromOcr);return}if(e.target.dataset&&e.target.dataset.usageVerify!==undefined){if(usageDraft){++usageSeq;usageDraft.verified=e.target.checked;usageRefresh()}return}if(e.target.dataset&&e.target.dataset.usageInventory!==undefined){if(usageDraft){++usageSeq;usageDraft.rinv=e.target.checked;usageRefresh()}return}if(e.target.dataset&&e.target.dataset.usageInvsub!==undefined){if(usageDraft){++usageSeq;usageDraft.rsub=e.target.value;usageRefresh()}return}if(e.target.dataset&&e.target.dataset.usageResetpool!==undefined){if(usageDraft){++usageSeq;usageDraft.rsel=e.target.value;usageRefresh()}return}if(e.target.dataset&&e.target.dataset.usageRow!==undefined){if(usageDraft){++usageSeq;usageDraft.sel[+e.target.dataset.usageRow]=e.target.value;usageRefresh()}return}if(e.target.id==='providerFilter'){provider=e.target.value;renderQuotaList()}else if(e.target.id==='sortFilter'){sort=e.target.value;renderQuotaList()}});
 const cockpitDialog=$('#cockpitDialog');
  cockpitDialog.addEventListener('cancel',e=>{if(overlayMode==='dialog'){e.preventDefault();releaseOverlay()}});
  cockpitDialog.addEventListener('click',e=>{
@@ -3014,18 +3044,18 @@ const cockpitDialog=$('#cockpitDialog');
     if(!stableStorage){alert('Browser storage is unavailable. Your edits cannot be saved on this device.');return}
     if(!storeIsCurrent()){alert(STALE_TAB_MESSAGE);return}
    }
-   if(b.dataset.resetToggle){const sid=b.dataset.resetToggle,iid=b.dataset.item,snap=JSON.stringify(data),next=copy(data),f=next.subs.find(x=>x.id===sid)?.fullResets?.find(x=>x.id===iid);if(!f||recoveryRequired||!hasWebLocks||!stableStorage)return;f.status=f.status==='used'?'unused':'used';releaseOverlay(async()=>{if(await commitLocked(next,null,snap))visualDialog('provider',sid)});return}
-   if(b.dataset.deleteNested){const sid=b.dataset.id,iid=b.dataset.item,listKey=b.dataset.deleteNested==='reset'?'fullResets':'creditPools';if(recoveryRequired||!hasWebLocks||!stableStorage)return;if(!confirm(b.dataset.deleteNested==='reset'?'Delete this full reset entry?':'Delete this credit pool?'))return;const snap=JSON.stringify(data),next=copy(data),s=next.subs.find(x=>x.id===sid);if(!s||!Array.isArray(s[listKey]))return;s[listKey]=s[listKey].filter(x=>x.id!==iid);releaseOverlay(async()=>{if(await commitLocked(next,null,snap))visualDialog('provider',sid)});return}
+   if(b.dataset.resetToggle){const sid=b.dataset.resetToggle,iid=b.dataset.item,myTabSeq=tabSeq,myTab=tab,owned=()=>tabSeq===myTabSeq&&tab===myTab,snap=JSON.stringify(data),next=copy(data),f=next.subs.find(x=>x.id===sid)?.fullResets?.find(x=>x.id===iid);if(!f||recoveryRequired||!hasWebLocks||!stableStorage)return;f.status=f.status==='used'?'unused':'used';releaseOverlay(async()=>{if(await commitLocked(next,owned,snap)&&owned())visualDialog('provider',sid)});return}
+   if(b.dataset.deleteNested){const sid=b.dataset.id,iid=b.dataset.item,listKey=b.dataset.deleteNested==='reset'?'fullResets':'creditPools';if(recoveryRequired||!hasWebLocks||!stableStorage)return;if(!confirm(b.dataset.deleteNested==='reset'?'Delete this full reset entry?':'Delete this credit pool?'))return;const myTabSeq=tabSeq,myTab=tab,owned=()=>tabSeq===myTabSeq&&tab===myTab,snap=JSON.stringify(data),next=copy(data),s=next.subs.find(x=>x.id===sid);if(!s||!Array.isArray(s[listKey]))return;s[listKey]=s[listKey].filter(x=>x.id!==iid);releaseOverlay(async()=>{if(await commitLocked(next,owned,snap)&&owned())visualDialog('provider',sid)});return}
    if(b.dataset.edit){const kind=b.dataset.edit,id=b.dataset.id,item=b.dataset.item||null;returnToProvider=kind==='quota'?data.quotas.find(q=>q.id===id)?.subId:kind==='reset'||kind==='credit'?id:null;releaseOverlay(()=>edit(kind,id,false,item));return}
    if(b.dataset.new){const kind=b.dataset.new,subId=b.dataset.subId;returnToProvider=kind==='quota'?subId:null;releaseOverlay(()=>{edit(kind);if(kind==='quota'&&subId){const select=$('#sheetFields select[name="subId"]');if(select&&Array.from(select.options).some(o=>o.value===subId))select.value=subId}});return}
-   if(b.dataset.delete){if(recoveryRequired)return;if(sharedGitHubOrigin){alert('Editing is disabled on this shared GitHub Pages host. Use the dedicated Firebase web.app site.');return}if(!hasWebLocks){alert(LOCK_UNAVAILABLE_MESSAGE);return}if(!stableStorage){alert('Browser storage is unavailable. Your edits cannot be saved on this device.');return}const kind=b.dataset.delete,id=b.dataset.id,key=kind==='sub'?'subs':kind==='quota'?'quotas':'milestones';if(kind==='sub'){const n=data.quotas.filter(q=>q.subId===id).length;if(n){alert(`Reassign or delete the ${n} linked ${n===1?'quota':'quotas'} first.`);return}}if(!storeIsCurrent()){alert(STALE_TAB_MESSAGE);return}const parentSubId=kind==='quota'?data.quotas.find(q=>q.id===id)?.subId||null:null;const snap=JSON.stringify(data);if(confirm('Delete this local record?')){const next=copy(data);next[key]=next[key].filter(x=>x.id!==id);releaseOverlay(async()=>{const ok=await commitLocked(next,null,snap);if(ok&&kind==='quota'&&parentSubId&&data.subs.some(s=>s.id===parentSubId))visualDialog('provider',parentSubId);else restoreDialogOpener()})}}
+   if(b.dataset.delete){if(recoveryRequired)return;if(sharedGitHubOrigin){alert('Editing is disabled on this shared GitHub Pages host. Use the dedicated Firebase web.app site.');return}if(!hasWebLocks){alert(LOCK_UNAVAILABLE_MESSAGE);return}if(!stableStorage){alert('Browser storage is unavailable. Your edits cannot be saved on this device.');return}const kind=b.dataset.delete,id=b.dataset.id,key=kind==='sub'?'subs':kind==='quota'?'quotas':'milestones';if(kind==='sub'){const n=data.quotas.filter(q=>q.subId===id).length;if(n){alert(`Reassign or delete the ${n} linked ${n===1?'quota':'quotas'} first.`);return}}if(!storeIsCurrent()){alert(STALE_TAB_MESSAGE);return}const parentSubId=kind==='quota'?data.quotas.find(q=>q.id===id)?.subId||null:null;const myTabSeq=tabSeq,myTab=tab,owned=()=>tabSeq===myTabSeq&&tab===myTab,snap=JSON.stringify(data);if(confirm('Delete this local record?')){const next=copy(data);next[key]=next[key].filter(x=>x.id!==id);releaseOverlay(async()=>{const ok=await commitLocked(next,owned,snap);if(!owned())return;if(ok&&kind==='quota'&&parentSubId&&data.subs.some(s=>s.id===parentSubId))visualDialog('provider',parentSubId);else restoreDialogOpener()})}}
  });
  $('#sheetClose').addEventListener('click',closeSheet);$('#sheetCancel').addEventListener('click',closeSheet);$('#sheetback').addEventListener('click',e=>{if(e.target.id==='sheetback')closeSheet()});$('#editForm').addEventListener('submit',submitEditor);$('#editForm').addEventListener('input',e=>{const box=$('#sheetError');if(box&&!box.hidden){box.hidden=true;box.textContent=''}e.target.removeAttribute?.('aria-invalid')});$('#editForm').addEventListener('click',e=>{const b=e.target.closest('button[data-date-shift]');if(!b)return;const target=$('#sheetFields [name="'+b.dataset.dateTarget+'"]');if(!target)return;const future=new Date(Date.now()+Number(b.dataset.dateShift)*3600000);target.value=new Intl.DateTimeFormat('sv-SE',{timeZone:BD,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(future).replace(',','');target.dispatchEvent(new Event('input',{bubbles:true}));target.focus()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&editor)closeSheet();if(e.key==='Tab'&&editor){const focusables=$$('#sheetback input:not([disabled]),#sheetback select:not([disabled]),#sheetback textarea:not([disabled]),#sheetback button:not([disabled])');if(!focusables.length)return;const first=focusables[0],last=focusables[focusables.length-1];if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus()}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus()}}});
 let fileImportSeq=0;
 $('#filePicker').addEventListener('cancel',()=>{++fileImportSeq;});
 const MAX_BACKUP_FILE_BYTES=16*1024*1024;
-$('#filePicker').addEventListener('change',async e=>{const input=e.target,file=input.files?.[0];const seq=++fileImportSeq;if(!file)return;const owned=()=>seq===fileImportSeq;let x;try{if(!guardWriteEntry('import'))return;if(file.size>MAX_BACKUP_FILE_BYTES)throw safeInputError('Backup file exceeds 16 MB.');const text=await file.text();if(!owned())return;if(!guardWriteEntry('import'))return;x=JSON.parse(text);}catch(err){if(owned())alert('Import failed: '+(err&&err.safeMessage?err.safeMessage:'file is not valid JSON.'));return;}finally{if(owned())input.value=''}await importDataset(x,owned);});
+$('#filePicker').addEventListener('change',async e=>{const input=e.target,file=input.files?.[0];const seq=++fileImportSeq,myTabSeq=tabSeq;if(!file)return;const owned=()=>seq===fileImportSeq&&tabSeq===myTabSeq&&tab==='backup';let x;try{if(!owned()||!guardWriteEntry('import'))return;if(file.size>MAX_BACKUP_FILE_BYTES)throw safeInputError('Backup file exceeds 16 MB.');const text=await file.text();if(!owned())return;if(!guardWriteEntry('import'))return;x=JSON.parse(text);}catch(err){if(owned())alert('Import failed: '+(err&&err.safeMessage?err.safeMessage:'file is not valid JSON.'));return;}finally{if(seq===fileImportSeq)input.value=''}await importDataset(x,owned);});
 $('#pwaUpdateRefresh')?.addEventListener('click',()=>{location.reload()});
 document.addEventListener('toggle',e=>{if(e.target?.matches?.('[data-public-resets-box]'))publicResetsOpen=e.target.open;},true);
 // Visible version (3.4.1): the chip opens Build version and release history; after an update the app says so once.
@@ -3037,7 +3067,7 @@ function initVersionNotice(){
  try{seen=localStorage.getItem(LAST_SEEN_VERSION_KEY);}catch(_){return;}
  const returning=seen!==null||data.subs.length>0||data.quotas.length>0;
  if(seen!==VERSION&&returning)$('#versionNotice').hidden=false;
- if(hasWebLocks&&!sharedGitHubOrigin&&!fileMode){try{localStorage.setItem(LAST_SEEN_VERSION_KEY,VERSION);}catch(_){}}
+ if(hasWebLocks&&!sharedGitHubOrigin&&!fileMode&&!recoveryRequired){try{localStorage.setItem(LAST_SEEN_VERSION_KEY,VERSION);}catch(_){}}
 }
 $('#versionChip')?.addEventListener('click',openReleaseHistory);
 $('#versionNoticeOpen')?.addEventListener('click',()=>{$('#versionNotice').hidden=true;openReleaseHistory();});

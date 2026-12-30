@@ -2367,8 +2367,106 @@ def run_v363_hardening(browser, origin, width, height):
     assert not any('remain unchanged' in m for _, m in d8), d8
     ctx8.close()
 
-    assert not errors and not e2 and not e3 and not e4 and not e5 and not e6 and not e8, (errors, e2, e3, e4, e5, e6, e8)
-    print(f'PASS v363-hardening {width}x{height}: D01-D20 / R1-R8 guards, two-tab Web Locks, read-back honesty, overlay/paste ownership, legacy cycleHours/renewDay, safe errors, CSP, 44px targets, nav/paste focus, footer landmark, word-spacing')
+    # Round-7 D01-D16 browser regressions: D01 tab-switch cancels pending file import, D02 subs:[null] safe alert,
+    # D04 Blocked: Unknown on blank usage, D05 fresh weekly 95% near reset agrees with Board OK (no red Near limit chip),
+    # D07 legacy unknown status preserved on memo edit, D09 recovery skips version key write, D14 duplicate Custom pools
+    # disambiguated on Home, D16 detailed list Delete restores focus.
+    ctx9 = browser.new_context(viewport={'width': width, 'height': height})
+    p9 = ctx9.new_page()
+    d9, e9 = [], []
+    p9.on('dialog', lambda d: (d9.append((d.type, d.message)), d.accept()))
+    p9.on('pageerror', lambda err: e9.append(str(err)))
+    r7_seed = {
+        'meta': {'snapshot': 'synthetic', 'version': '3.6.3', 'updated': '2026-12-12 15:00', 'revision': 9},
+        'subs': [
+            {'id': 'r7s1', 'provider': 'Claude', 'plan': 'Pro', 'emails': '', 'status': 'legacy-custom',
+             'renewDay': '', 'cancelDate': '', 'endDate': '', 'credit': '', 'memo': 'orig',
+             'fullResets': [{'id': 'r7f1', 'kind': 'full', 'expires': '2026-12-20 12:00', 'status': 'unused'}]}
+        ],
+        'quotas': [
+            {'id': 'r7q1', 'subId': 'r7s1', 'model': 'Weekly', 'scope': 'all', 'window': 'weekly', 'used': '95',
+             'nextReset': '2026-12-12 16:59', 'behavior': 'manual', 'cycleHours': '', 'project': False, 'verified': False, 'note': '',
+             'usageReading': {'source': 'manual', 'recordedAt': RECENT}},
+            {'id': 'r7q2', 'subId': 'r7s1', 'model': 'Bot', 'scope': '', 'window': 'custom', 'used': '10',
+             'nextReset': '2026-12-20 12:00', 'behavior': 'manual', 'cycleHours': '', 'project': False, 'verified': False, 'note': '',
+             'usageReading': {'source': 'manual', 'recordedAt': RECENT}},
+            {'id': 'r7q3', 'subId': 'r7s1', 'model': 'Bot', 'scope': '', 'window': 'custom', 'used': '10',
+             'nextReset': '2026-12-20 12:00', 'behavior': 'manual', 'cycleHours': '', 'project': False, 'verified': False, 'note': '',
+             'usageReading': {'source': 'manual', 'recordedAt': RECENT}}
+        ],
+        'milestones': []
+    }
+    p9.clock.install(time=NOW)
+    p9.goto(origin, wait_until='networkidle')
+    p9.evaluate('(raw) => localStorage.setItem("ai-quota-control-center-v1", raw)', json.dumps(r7_seed))
+    p9.reload(wait_until='networkidle')
+    # D05: Fresh weekly 95% with 59m left is Board OK -> Home must NOT show red alert Near limit chip.
+    assert p9.locator('[data-open-provider="r7s1"] .home-pool-meta.alert').count() == 0, 'fresh weekly OK showed red alert on Home'
+    # D14: Two Custom pools with same model name are disambiguated on Home.
+    custom_names = p9.locator('[data-open-provider="r7s1"] .home-custom-col .home-pool-name').all_inner_texts()
+    assert custom_names == ['Bot · Pool 1', 'Bot · Pool 2'], custom_names
+    # D07: Legacy unknown status preserved when saving unrelated memo edit.
+    p9.locator('[data-tab="subscriptions"]').first.click()
+    p9.locator('[data-open-plan="r7s1"]').click()
+    p9.locator('#cockpitDialog [data-edit="sub"]').click()
+    p9.locator('#sheetFields [name="memo"]').fill('updated memo')
+    p9.locator('#sheetSave').click()
+    p9.evaluate("() => navigator.locks.request('ai-quota-control-center-v1-write', () => true)")
+    p9.wait_for_timeout(80)
+    assert json.loads(storage(p9))['subs'][0]['status'] == 'legacy-custom', json.loads(storage(p9))['subs'][0]
+    # D04: Blank relevant weekly reading shows Blocked: Unknown on provider sheet.
+    r7_blank = deepcopy(json.loads(storage(p9)))
+    r7_blank['quotas'][0]['used'] = ''
+    p9.evaluate('(raw) => localStorage.setItem("ai-quota-control-center-v1", raw)', json.dumps(r7_blank))
+    p9.reload(wait_until='networkidle')
+    open_provider(p9, 'r7s1')
+    expect(p9.locator('#cockpitDialog [data-reset-value]')).to_contain_text('Blocked (≥90% used): Unknown')
+    close_dialog(p9)
+    # D02: subs:[null] produces safe alert without TypeError.
+    p9.locator('[data-tab="backup"]').first.click()
+    d9.clear()
+    p9.locator('#pasteJSON').fill('{"meta":{},"subs":[null],"quotas":[],"milestones":[]}')
+    p9.locator('button[data-action="pasteImport"]').click()
+    p9.wait_for_timeout(50)
+    assert any('Plans, row 1' in m for _, m in d9), d9
+    assert not e9, e9
+    # D01: Switching away from Backup while write lock is held cancels pending pasteImport.
+    before_d01 = storage(p9)
+    d9.clear()
+    p9.evaluate("""() => {
+        window.__lockReadyR7 = new Promise(r => {
+            window.__releaseLockR7 = null;
+            navigator.locks.request('ai-quota-control-center-v1-write', () => new Promise(done => { window.__releaseLockR7 = done; r(true); }));
+        });
+    }""")
+    p9.evaluate('() => window.__lockReadyR7')
+    p9.locator('#pasteJSON').fill(json.dumps(r7_seed))
+    p9.locator('button[data-action="pasteImport"]').click()
+    p9.locator('[data-tab="overview"]').first.click()
+    p9.evaluate('() => window.__releaseLockR7 && window.__releaseLockR7()')
+    p9.wait_for_timeout(120)
+    assert storage(p9) == before_d01, 'Leaving Backup did not cancel pending import'
+    # D16: Deleting a quota in detailed Quotas list restores focus to surviving control (not body).
+    p9.locator('[data-tab="quotas"]').first.click()
+    p9.locator('[data-quota-list="list"]').click()
+    p9.locator('article[data-quota-id="r7q2"] details.mini-details summary').click()
+    p9.locator('article[data-quota-id="r7q2"] [data-delete="quota"]').click()
+    p9.evaluate("() => navigator.locks.request('ai-quota-control-center-v1-write', () => true)")
+    p9.wait_for_timeout(80)
+    assert p9.evaluate('document.activeElement && document.activeElement !== document.body && !!document.activeElement.closest("#appview")'), 'Delete in detailed list dropped focus to body'
+    ctx9.close()
+
+    # D09: Recovery startup with Web Locks must NOT write ai-quota-last-seen-version.
+    ctx10 = browser.new_context(viewport={'width': width, 'height': height})
+    p10 = ctx10.new_page()
+    p10.goto(origin, wait_until='networkidle')
+    p10.evaluate('() => { localStorage.clear(); localStorage.setItem("ai-quota-control-center-v1", "{BROKEN"); }')
+    p10.reload(wait_until='networkidle')
+    assert p10.evaluate('localStorage.getItem("ai-quota-last-seen-version")') is None, 'Recovery wrote version key'
+    ctx10.close()
+
+    assert not errors and not e2 and not e3 and not e4 and not e5 and not e6 and not e8 and not e9, (errors, e2, e3, e4, e5, e6, e8, e9)
+    print(f'PASS v363-hardening {width}x{height}: D01-D17 (R7) / R1-R8 guards, two-tab Web Locks, read-back honesty, tab/import ownership, legacy status/cycle/renewDay, safe errors, CSP, 44px targets, nav/paste/delete focus, footer landmark, word-spacing')
 
 
 def run_sw_upgrade_smoke(browser):

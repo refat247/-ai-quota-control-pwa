@@ -216,6 +216,34 @@ function timeLimit(task,ms){
  })]).finally(()=>clearTimeout(timer));
 }
 
+async function readImageDimensions(file){
+ if(!file||typeof file.slice!=='function')return null;
+ try{
+  const buf=await file.slice(0,65536).arrayBuffer(),v=new DataView(buf),n=buf.byteLength;
+  if(n>=24&&v.getUint32(0)===0x89504e47&&v.getUint32(4)===0x0d0a1a0a)return {width:v.getUint32(16),height:v.getUint32(20)};
+  if(n>=30&&v.getUint32(0)===0x52494646&&v.getUint32(8)===0x57454250){
+   const tag=v.getUint32(12);
+   if(tag===0x56503858)return {width:(v.getUint8(24)|(v.getUint8(25)<<8)|(v.getUint8(26)<<16))+1,height:(v.getUint8(27)|(v.getUint8(28)<<8)|(v.getUint8(29)<<16))+1};
+   if(tag===0x5650384c){const b=v.getUint32(21,true);return {width:(b&0x3fff)+1,height:((b>>14)&0x3fff)+1};}
+   if(tag===0x56503820)return {width:v.getUint16(26,true)&0x3fff,height:v.getUint16(28,true)&0x3fff};
+  }
+  if(n>=4&&v.getUint16(0)===0xffd8){
+   let i=2;
+   while(i+9<n){
+    while(i<n&&v.getUint8(i)===0xff)i++;
+    if(i>=n)break;
+    const m=v.getUint8(i++);
+    if(m===0xd9||m===0xda)break;
+    if(i+2>n)break;
+    const len=v.getUint16(i);
+    if(len<2||i+len>n)break;
+    if(m>=0xc0&&m<=0xcf&&m!==0xc4&&m!==0xc8&&m!==0xcc&&i+7<=n)return {height:v.getUint16(i+3),width:v.getUint16(i+5)};
+    i+=len;
+   }
+  }
+ }catch(_){}
+ return null;
+}
 async function scan(file){
  if(!catalog||!$('ocr-review').open)return;
  if(window.quotaOcrReview.isCurrent&&!window.quotaOcrReview.isCurrent()){
@@ -235,6 +263,9 @@ async function scan(file){
   if(!file||!['image/png','image/jpeg','image/webp'].includes(file.type)||file.size>15*1024*1024)
    throw safeOcrError('Choose PNG, JPEG or WebP up to 15 MB.');
   $('ocr-status').textContent='Opening screenshot…';
+  const dims=await readImageDimensions(file);
+  if(current!==generation)return;
+  if(dims&&dims.width*dims.height>25_000_000)throw safeOcrError('Screenshot is too large to scan safely.');
   bitmap=await createImageBitmap(file);
   if(current!==generation)return;
   if(bitmap.width*bitmap.height>25_000_000)throw safeOcrError('Screenshot is too large to scan safely.');
