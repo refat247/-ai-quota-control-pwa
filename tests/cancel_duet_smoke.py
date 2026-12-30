@@ -30,6 +30,7 @@ def sample():
     for row in data['quotas']:
         if row['id'] in resets:
             row['nextReset'] = resets[row['id']]
+        row['usageReading'] = {'source': 'manual', 'recordedAt': '2026-12-11T03:00:00.000Z'}
     data['quotas'].append(dict(data['quotas'][2], id='plus-weekly', window='weekly'))
     return data
 

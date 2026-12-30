@@ -52,10 +52,9 @@ async function apply({plan,updates,grants,cancellation,stillOwned=null}){
    count++;
   }
   if(row.reset&&pool.nextReset!==row.reset.replace('T',' ')){
-   const nextStr=row.reset.replace('T',' '),prevR=parseBD(pool.nextReset),newR=parseBD(nextStr),nowMs=Date.now(),dayStr=today();
+   const nextStr=row.reset.replace('T',' '),prevR=parseBD(pool.nextReset),nowMs=Date.now(),dayStr=today();
    const prevPassed=Boolean(prevR&&(prevR.dateOnly?prevR.ymd<dayStr:prevR.ms<=nowMs));
-   const newFuture=Boolean(newR&&(newR.dateOnly?newR.ymd>=dayStr:newR.ms>nowMs));
-   if(row.remaining===''&&prevPassed&&newFuture)delete pool.usageReading;
+   if(row.remaining===''&&prevPassed)delete pool.usageReading;
    pool.nextReset=nextStr;count++;
   }
  }

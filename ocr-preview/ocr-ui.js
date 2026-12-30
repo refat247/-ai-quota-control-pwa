@@ -218,27 +218,47 @@ function timeLimit(task,ms){
 
 async function readImageDimensions(file){
  if(!file||typeof file.slice!=='function')return null;
+ const valid=d=>d&&Number.isInteger(d.width)&&Number.isInteger(d.height)&&d.width>0&&d.height>0?d:null;
  try{
   const buf=await file.slice(0,65536).arrayBuffer(),v=new DataView(buf),n=buf.byteLength;
-  if(n>=24&&v.getUint32(0)===0x89504e47&&v.getUint32(4)===0x0d0a1a0a)return {width:v.getUint32(16),height:v.getUint32(20)};
+  if(n>=24&&v.getUint32(0)===0x89504e47&&v.getUint32(4)===0x0d0a1a0a)return valid({width:v.getUint32(16),height:v.getUint32(20)});
   if(n>=30&&v.getUint32(0)===0x52494646&&v.getUint32(8)===0x57454250){
    const tag=v.getUint32(12);
-   if(tag===0x56503858)return {width:(v.getUint8(24)|(v.getUint8(25)<<8)|(v.getUint8(26)<<16))+1,height:(v.getUint8(27)|(v.getUint8(28)<<8)|(v.getUint8(29)<<16))+1};
-   if(tag===0x5650384c){const b=v.getUint32(21,true);return {width:(b&0x3fff)+1,height:((b>>14)&0x3fff)+1};}
-   if(tag===0x56503820)return {width:v.getUint16(26,true)&0x3fff,height:v.getUint16(28,true)&0x3fff};
+   if(tag===0x56503858)return valid({width:(v.getUint8(24)|(v.getUint8(25)<<8)|(v.getUint8(26)<<16))+1,height:(v.getUint8(27)|(v.getUint8(28)<<8)|(v.getUint8(29)<<16))+1});
+   if(tag===0x5650384c&&v.getUint8(20)===0x2f){const b=v.getUint32(21,true);return valid({width:(b&0x3fff)+1,height:((b>>14)&0x3fff)+1});}
+   if(tag===0x56503820&&v.getUint8(23)===0x9d&&v.getUint8(24)===0x01&&v.getUint8(25)===0x2a)return valid({width:v.getUint16(26,true)&0x3fff,height:v.getUint16(28,true)&0x3fff});
   }
   if(n>=4&&v.getUint16(0)===0xffd8){
-   let i=2;
-   while(i+9<n){
-    while(i<n&&v.getUint8(i)===0xff)i++;
-    if(i>=n)break;
-    const m=v.getUint8(i++);
+   const total=Number.isFinite(file.size)&&file.size>0?file.size:n;
+   let pos=2;
+   for(let hops=0;hops<128&&pos+4<=total;hops++){
+    let b=buf,dv=v,off=pos,avail=n-pos;
+    if(pos+16>n){
+     b=await file.slice(pos,Math.min(total,pos+16)).arrayBuffer();
+     dv=new DataView(b);off=0;avail=b.byteLength;
+    }
+    if(avail<2)break;
+    let skip=0;
+    while(skip<avail&&dv.getUint8(off+skip)===0xff)skip++;
+    if(skip===avail){pos+=skip;continue;}
+    if(skip===0)break;
+    const m=dv.getUint8(off+skip);
+    pos+=skip+1;
     if(m===0xd9||m===0xda)break;
-    if(i+2>n)break;
-    const len=v.getUint16(i);
-    if(len<2||i+len>n)break;
-    if(m>=0xc0&&m<=0xcf&&m!==0xc4&&m!==0xc8&&m!==0xcc&&i+7<=n)return {height:v.getUint16(i+3),width:v.getUint16(i+5)};
-    i+=len;
+    if(m===0x01||(m>=0xd0&&m<=0xd8))continue;
+    let hdr=b,hdv=dv,hoff=off+skip+1,havail=avail-skip-1;
+    if(havail<7&&pos+2<=total){
+     hdr=await file.slice(pos,Math.min(total,pos+9)).arrayBuffer();
+     hdv=new DataView(hdr);hoff=0;havail=hdr.byteLength;
+    }
+    if(havail<2)break;
+    const len=hdv.getUint16(hoff);
+    if(len<2||pos+len>total)break;
+    if(m>=0xc0&&m<=0xcf&&m!==0xc4&&m!==0xc8&&m!==0xcc){
+     if(len<7||havail<7)break;
+     return valid({height:hdv.getUint16(hoff+3),width:hdv.getUint16(hoff+5)});
+    }
+    pos+=len;
    }
   }
  }catch(_){}
@@ -265,7 +285,8 @@ async function scan(file){
   $('ocr-status').textContent='Opening screenshot…';
   const dims=await readImageDimensions(file);
   if(current!==generation)return;
-  if(dims&&dims.width*dims.height>25_000_000)throw safeOcrError('Screenshot is too large to scan safely.');
+  if(!dims)throw safeOcrError('Could not verify screenshot dimensions safely. Choose a standard PNG, JPEG or WebP image.');
+  if(dims.width*dims.height>25_000_000)throw safeOcrError('Screenshot is too large to scan safely.');
   bitmap=await createImageBitmap(file);
   if(current!==generation)return;
   if(bitmap.width*bitmap.height>25_000_000)throw safeOcrError('Screenshot is too large to scan safely.');

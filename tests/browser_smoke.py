@@ -321,13 +321,15 @@ def main():
         soon = (now + timedelta(hours=2)).strftime('%Y-%m-%d %H:%M')
         later = (now + timedelta(hours=6)).strftime('%Y-%m-%d %H:%M')
         past = (now - timedelta(hours=1)).strftime('%Y-%m-%d %H:%M')
+        fresh_at = (now - timedelta(minutes=30)).astimezone(timezone.utc).isoformat(timespec='milliseconds').replace('+00:00', 'Z')
         weekly['subs'][0].update(provider='Gemini', plan='Gemini Pro', emails='Test A')
         weekly['subs'][1].update(provider='Gemini', plan='Gemini Pro', emails='Test B')
         weekly['subs'][2].update(status='cancelled')
         weekly['subs'][3].update(endDate=(now-timedelta(days=2)).strftime('%Y-%m-%d'), endDateVerified=True)
         weekly['quotas'] = [
             dict(weekly['quotas'][i], id=key, model=key, window=window, nextReset=reset,
-                 used=used, project=project, cycleHours='168' if project else '')
+                 used=used, project=project, cycleHours='168' if project else '',
+                 usageReading={'source': 'manual', 'recordedAt': fresh_at} if used != '' else None)
             for i, key, window, reset, used, project in [
                 (0, 'Soon low remaining', 'weekly', soon, '80', False),
                 (1, 'Soon largest remaining', 'weekly', soon, 0, False),
@@ -342,6 +344,9 @@ def main():
                 (3, 'Expired plan', 'weekly', soon, '0', False),
             ]
         ]
+        for q in weekly['quotas']:
+            if q['usageReading'] is None:
+                del q['usageReading']
         weekly_raw = json.dumps(weekly)
         ctx, page, errs = get_page(320, stored=weekly_raw, clock_time=now)
         page.set_viewport_size({'width': 320, 'height': 568})

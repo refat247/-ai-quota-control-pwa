@@ -40,6 +40,6 @@ jobs:
         run: |
           python scripts/fetch-ocr-assets.py "$OCR_MODULES_DIR"
           npm run build:ocr-production
-          node scripts/verify-ocr-hosting.cjs . --production
+          node scripts/verify-ocr-hosting.cjs . --production --revision "${{ github.sha }}"
       - name: Exercise screenshot review, save, announcements and offline access on Production package
         run: python tests/ocr_preview_smoke.py

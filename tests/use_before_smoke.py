@@ -2465,8 +2465,126 @@ def run_v363_hardening(browser, origin, width, height):
     assert p10.evaluate('localStorage.getItem("ai-quota-last-seen-version")') is None, 'Recovery wrote version key'
     ctx10.close()
 
-    assert not errors and not e2 and not e3 and not e4 and not e5 and not e6 and not e8 and not e9, (errors, e2, e3, e4, e5, e6, e8, e9)
-    print(f'PASS v363-hardening {width}x{height}: D01-D17 (R7) / R1-R8 guards, two-tab Web Locks, read-back honesty, tab/import ownership, legacy status/cycle/renewDay, safe errors, CSP, 44px targets, nav/paste/delete focus, footer landmark, word-spacing')
+    # Round-8 regressions (D01-D09): badInput preservation, empty-Home file import + same-file reselect, Duplicate editorOpenSeq,
+    # clearing passed reset drops stale reading, stale weekly excluded from weeklyPriority, cancelled plan qualifier in sheet,
+    # Provider -> Edit credit pool -> Cancel restores focus, Dates account disambiguation, and Dates live tick update.
+    ctx11 = browser.new_context(viewport={'width': width, 'height': height})
+    p11 = ctx11.new_page()
+    e11, d11 = [], []
+    p11.on('pageerror', lambda err: e11.append(str(err)))
+    p11.on('dialog', lambda dlg: (d11.append((dlg.type, dlg.message)), dlg.accept()))
+    p11.clock.install(time=datetime(2026, 12, 12, 6, 0, tzinfo=timezone.utc))  # 12:00 Dhaka
+    p11.goto(origin, wait_until='networkidle')
+    # D02: Empty Home -> Import backup -> valid JSON restores cleanly.
+    r8_seed = {
+        'meta': {'snapshot': 'synthetic', 'version': '3.6.3', 'updated': '2026-12-12 12:00', 'revision': 1},
+        'subs': [
+            {'id': 'r8s1', 'provider': 'Gemini', 'plan': 'Gemini Pro', 'emails': '', 'status': 'keep',
+             'renewDay': '20', 'cancelDate': '', 'endDate': '', 'credit': '', 'memo': '',
+             'creditPools': [{'id': 'cp1', 'name': 'Bonus Pool', 'unit': 'usd', 'limit': 1000, 'used': 200,
+                              'balance': None, 'minBalance': None, 'resetAt': '2026-12-19 12:00',
+                              'windowHours': None, 'firstUseAt': '', 'expires': '', 'recordedAt': '2026-12-12T05:30:00.000Z'}]},
+            {'id': 'r8s2', 'provider': 'Gemini', 'plan': 'Gemini Pro', 'emails': '', 'status': 'keep',
+             'renewDay': '20', 'cancelDate': '', 'endDate': '', 'credit': '', 'memo': ''},
+            {'id': 'r8s3', 'provider': 'Claude', 'plan': 'Cancelled Plan', 'emails': 'c@example.test', 'status': 'cancelled',
+             'renewDay': '', 'cancelDate': '', 'endDate': '', 'endDateVerified': False, 'credit': '', 'memo': ''},
+        ],
+        'quotas': [
+            {'id': 'r8q1', 'subId': 'r8s1', 'model': 'Pro Weekly', 'scope': 'all', 'window': 'weekly',
+             'used': '20', 'nextReset': '2026-12-12 11:30', 'behavior': 'manual', 'cycleHours': '',
+             'project': False, 'verified': False, 'note': '', 'usageReading': {'source': 'manual', 'recordedAt': '2026-12-12T05:00:00.000Z'}},
+            {'id': 'r8q2', 'subId': 'r8s2', 'model': 'Pro Weekly', 'scope': 'all', 'window': 'weekly',
+             'used': '20', 'nextReset': '2026-12-15 12:00', 'behavior': 'manual', 'cycleHours': '',
+             'project': False, 'verified': False, 'note': '', 'usageReading': {'source': 'manual', 'recordedAt': '2026-12-09T05:00:00.000Z'}},
+            {'id': 'r8q3', 'subId': 'r8s3', 'model': 'Cancelled Weekly', 'scope': 'all', 'window': 'weekly',
+             'used': '20', 'nextReset': '2026-12-15 12:00', 'behavior': 'manual', 'cycleHours': '',
+             'project': False, 'verified': False, 'note': '', 'usageReading': {'source': 'manual', 'recordedAt': '2026-12-12T05:30:00.000Z'}},
+        ],
+        'milestones': [
+            {'id': 'r8m1', 'title': 'Soon Target', 'date': '2026-12-12 12:05', 'kind': 'quota-target', 'note': ''},
+        ]
+    }
+    p11.locator('#appview [data-action="import"]').evaluate('el => el.dataset.ready = "1"')
+    p11.locator('#filePicker').set_input_files({'name': 'empty-home.json', 'mimeType': 'application/json', 'buffer': json.dumps(r8_seed).encode('utf-8')})
+    p11.evaluate("() => navigator.locks.request('ai-quota-control-center-v1-write', () => true)")
+    p11.wait_for_timeout(120)
+    assert storage(p11) and len(json.loads(storage(p11))['subs']) == 3, f'D02 empty Home import failed: {d11}'
+    assert p11.locator('#filePicker').evaluate('el => el.value') == '', 'D02 filePicker value not cleared immediately'
+    # D05: 3-day-old weekly pool (r8q2) must NOT be recommended in #weeklyPriority.
+    assert 'Pro Weekly' not in p11.locator('#weeklyPriority ol').inner_text() if p11.locator('#weeklyPriority ol').count() else True
+    expect(p11.locator('#weeklyPriority')).to_contain_text('2 to check')
+    # D06: Cancelled plan without verified end shows Last saved + plan cancelled, access end unverified in Provider sheet.
+    open_provider(p11, 'r8s3')
+    expect(p11.locator('#cockpitDialog [data-q-bal="r8q3"]')).to_contain_text('Last saved: 80% Left · 20% used · plan cancelled, access end unverified')
+    close_dialog(p11)
+    # D07: Provider sheet -> Edit credit pool -> Cancel restores focus (not document.body).
+    open_provider(p11, 'r8s1')
+    p11.locator('#cockpitDialog [data-edit="credit"][data-item="cp1"]').click()
+    p11.locator('#sheetback.open').wait_for(state='visible')
+    p11.locator('#sheetCancel').click()
+    p11.locator('#sheetback').wait_for(state='hidden')
+    assert p11.evaluate('document.activeElement && document.activeElement !== document.body && !!document.activeElement.closest("#appview")'), 'D07 Cancel from provider->credit editor dropped focus to body'
+    # D04: Quick Update clearing passed reset (11:30 at 12:00) without touching usage must keep Last saved + Reading time unknown.
+    open_provider(p11, 'r8s1')
+    p11.locator('#cockpitDialog [data-quick="r8q1"]').click()
+    p11.locator('#sheetback.open').wait_for(state='visible')
+    p11.locator('#sheetFields details.quick-update-details summary').click()
+    p11.locator('#sheetFields [name="nextReset"]').fill('')
+    p11.locator('#sheetSave').click()
+    p11.evaluate("() => navigator.locks.request('ai-quota-control-center-v1-write', () => true)")
+    p11.wait_for_timeout(120)
+    expect(p11.locator('#cockpitDialog [data-q-bal="r8q1"]')).to_contain_text('Last saved: 80% Left · 20% used')
+    expect(p11.locator('#cockpitDialog .quota-reading')).to_contain_text('Reading time unknown')
+    close_dialog(p11)
+    # D01: Typing incomplete numeric text (badInput=true) in Full Quota used field must show #sheetError and preserve 20%.
+    p11.locator('[data-tab="quotas"]').first.click()
+    p11.locator('[data-quota-list="list"]').click()
+    p11.locator('article[data-quota-id="r8q1"] details.mini-details summary').click()
+    p11.locator('article[data-quota-id="r8q1"] [data-edit="quota"]').click()
+    p11.locator('#sheetback.open').wait_for(state='visible')
+    used_input = p11.locator('#sheetFields [name="used"]')
+    used_input.click()
+    used_input.press('Control+A')
+    used_input.press_sequentially('1e')
+    assert used_input.evaluate('el => el.validity.badInput') is True, 'Expected badInput=true on 1e'
+    p11.locator('#sheetSave').click()
+    expect(p11.locator('#sheetError')).to_be_visible()
+    assert json.loads(storage(p11))['quotas'][0]['used'] == '20', 'D01 badInput wiped saved used value'
+    p11.locator('#sheetCancel').click()
+    p11.locator('#sheetback').wait_for(state='hidden')
+    # D03: Pending Duplicate while lock held is cancelled when Full edit opens on same tab.
+    before_dup = len(json.loads(storage(p11))['quotas'])
+    p11.evaluate("""() => {
+        window.__lockReadyR8 = new Promise(r => {
+            window.__releaseLockR8 = null;
+            navigator.locks.request('ai-quota-control-center-v1-write', () => new Promise(done => { window.__releaseLockR8 = done; r(true); }));
+        });
+    }""")
+    p11.evaluate('() => window.__lockReadyR8')
+    p11.locator('article[data-quota-id="r8q1"] [data-copy="r8q1"]').click()
+    p11.locator('article[data-quota-id="r8q1"] [data-edit="quota"]').click()
+    p11.locator('#sheetback.open').wait_for(state='visible')
+    p11.evaluate('() => window.__releaseLockR8 && window.__releaseLockR8()')
+    p11.wait_for_timeout(120)
+    assert len(json.loads(storage(p11))['quotas']) == before_dup, 'D03 pending Duplicate committed after Full edit opened'
+    p11.locator('#sheetCancel').click()
+    p11.locator('#sheetback').wait_for(state='hidden')
+    # D08 + D09: Dates disambiguates identical-plan renewals (Account 1 / Account 2) and updates upcoming/past counts on live tick.
+    p11.locator('[data-tab="deadlines"]').first.click()
+    p11.locator('[data-date-mode="all"]').click()
+    dates_text = p11.locator('#datesEventList').inner_text()
+    assert 'Account 1' in dates_text and 'Account 2' in dates_text, f'D08 identical-plan renewals not disambiguated: {dates_text}'
+    expect(p11.locator('#datesSummary')).to_contain_text('5 upcoming · 0 past timestamps')
+    expect(p11.locator('#datesEventList')).to_contain_text('Soon Target')
+    p11.clock.fast_forward(6 * 60 * 1000)
+    expect(p11.locator('#datesSummary')).to_contain_text('4 upcoming · 1 past timestamps')
+    assert 'Soon Target' not in p11.locator('#datesEventList').inner_text()
+    expect(p11.locator('#datesMoreBtns')).to_contain_text('Past · 1')
+    assert not e11, e11
+    ctx11.close()
+
+    assert not errors and not e2 and not e3 and not e4 and not e5 and not e6 and not e8 and not e9 and not e11, (errors, e2, e3, e4, e5, e6, e8, e9, e11)
+    print(f'PASS v363-hardening {width}x{height}: D01-D12 (R8) / R1-R8 guards, two-tab Web Locks, read-back honesty, tab/import/duplicate ownership, badInput preservation, stale-reset & weekly freshness, cancelled qualifier, focus return, Dates disambiguation & live tick')
 
 
 def run_sw_upgrade_smoke(browser):

@@ -526,16 +526,41 @@ for(const phrase of ['function rankedQuotas(', 'function compactQuotaCard(', 'da
  as.ok(html.includes('function validRenewDayStrict(')&&html.includes('function validRenewDay(')&&html.includes('function validRevision(')&&html.includes('function optStr(')&&html.includes('function optBool(')&&html.includes('function optDate(')&&html.includes('function validCycleHours(')&&html.includes('function validCycleHoursLegacy(')&&html.includes('function validUsageReading('),'R2/R5 strict editor renewDay/cycleHours, legacy-compatible load/import, dates, revision, meta/bool, provenance, optional strings');
  as.ok(html.includes('curRev>=Number.MAX_SAFE_INTEGER?1:curRev+1')&&html.includes('if(!validDataset(candidate))throw new Error'),'R2/R5 safe revision wrap and final candidate validation');
  as.ok(html.includes("res==='lock_unavailable'||res==='lock_failed'")&&html.includes("return 'lock_unavailable'"),'R8 isolated lock failure/unavailable handling');
- as.ok(html.includes("$('#filePicker').addEventListener('cancel'")&&html.includes("if(seq===fileImportSeq)input.value=''")&&html.includes('MAX_BACKUP_FILE_BYTES=16*1024*1024'),'R1/R5/R7 filePicker cancel, owner-only clear, and 16MB UTF-8 limit');
+ as.ok(html.includes("$('#filePicker').addEventListener('cancel'")&&html.includes("input.value='';")&&html.includes('MAX_BACKUP_FILE_BYTES=16*1024*1024'),'R1/R5/R7 filePicker cancel, immediate reset, and 16MB UTF-8 limit');
  as.ok(html.includes("if(!root.querySelector('button[data-tab]'))")&&html.includes("const t=$('#appview [data-quota-list]')")&&html.includes("else if(b.dataset.tab){changeTab(b.dataset.tab);focusSectionHeading($('#appview'));}")&&html.includes('replaceKeepingFocus(el,usagePanelHTML())')&&html.includes('aria-labelledby="cockpitDialogTitle"'),'I5/M7 nav, Quotas toggle, content tab shortcuts, Paste Usage focus, and dynamic dialog labelling');
  as.ok(html.includes('const stale=Number.isFinite(remaining)&&quotaLastSaved(q,now,day);')&&html.includes('function ubReadingMs(q)')&&html.includes('renderQuotaList(true)')&&html.includes('function resetWithinAccess('),'R6 unified provenance/freshness and access-end cap across board, KPI, sheet, weekly tiles, startCheck, and detailed list tick');
- as.ok(html.includes('if(editor)editor.cancelled=true;')&&html.includes('if(editor)editor.editToken++;')&&html.includes('const seq=++usageSeq,owned=')&&html.includes('if(t!==tab){++tabSeq;++usageSeq;++fileImportSeq;}'),'R1 immediate closeSheet, editor input/change, tab switch, and usageDraft cancel/change ownership');
+ as.ok(html.includes('if(editor)editor.cancelled=true;')&&html.includes('if(editor)editor.editToken++;')&&html.includes('const seq=++usageSeq,owned=')&&html.includes('if(t!==tab){++tabSeq;++usageSeq;++fileImportSeq;++editorOpenSeq;fileImportTab=null;}'),'R1 immediate closeSheet, editor input/change, tab switch, and usageDraft cancel/change ownership');
  as.ok(html.includes("return row.duet?'d:'+row.subId+':'+row.key:'c:'+row.subId+':'+(row.c?row.c.id:'');"),'I5 nested board row keys include plan ID');
  as.ok(html.includes('input::placeholder,textarea::placeholder{color:#486169;opacity:1}')&&html.includes('.sheet-close{border:0;background:#f0f3f9;color:var(--muted);width:44px;height:44px;min-width:44px;min-height:44px;'),'M6/M7 explicit >=4.5:1 placeholder color/opacity and 44x44 .sheet-close');
  as.ok(!html.includes('[data-quota-view="overview"] .home-filter-chips .chip{white-space:normal;min-height:40px'),'M6 Home filter chips >=44px');
  as.ok(html.includes("if(hasWebLocks&&!sharedGitHubOrigin&&!fileMode&&!recoveryRequired){try{localStorage.setItem('si-public-resets-v1'"),'M2/R7 no-lock/read-only skips si-public-resets-v1 write');
  as.ok(html.includes('if(hasWebLocks&&!sharedGitHubOrigin&&!fileMode&&!recoveryRequired){try{localStorage.setItem(LAST_SEEN_VERSION_KEY,VERSION);}catch(_){}}'),'D09 recovery skips version key write');
- as.ok(html.includes("const owned=()=>seq===fileImportSeq&&tabSeq===myTabSeq&&tab==='backup'")&&html.includes('if(t!==tab){++tabSeq;++usageSeq;++fileImportSeq;}'),'D01 file/paste import ownership bound to Backup tab');
+ as.ok(html.includes("const allowedEntry=entryTab==='backup'||(entryTab==='overview'&&!data.subs.length)")&&html.includes('if(el&&el.validity&&el.validity.badInput)')&&html.includes('editorOpenSeq===myEditSeq&&!editor'),'R8 D01 badInput guard, D02 empty-Home/Backup file import ownership, D03 duplicate editorOpenSeq ownership');
+ as.ok(html.includes("if(identityChanged||(prevPassed&&String(previous.nextReset??'')!==String(obj.nextReset??'')&&!usedUpdated))delete obj.usageReading;")&&html.includes('const fresh=age>=0&&age<(q.window===\'5h\'?5:24)*3600000;')&&html.includes("s.status==='cancelled'"),'R8 D04 cleared passed reset drops stale provenance, D05 weeklyPriority freshness, D06 cancelled plan Last saved');
+ as.ok(html.includes("if(was==='editor'){if(typeof overlayNext!=='function')returnToProvider=null;closeSheetCore();}")&&html.includes("short:`${s.plan} · expected renewal day`,acct:planAccountText(s)")&&html.includes('function datesLiveParts()'),'R8 D07 cancel focus return, D08 Dates account disambiguation, D09 Dates live tick refresh');
+ as.ok(read('ocr-preview/ocr-ui.js').includes('if(!dims)throw safeOcrError(')&&read('ocr-preview/ocr-ui.js').includes('for(let hops=0;hops<128&&pos+4<=total;hops++)'),'R8 D10 bounded multi-marker JPEG dimensions check and fail-closed rejection');
+ as.ok(read('scripts/verify-ocr-hosting.cjs').includes('requiredPrecache')&&read('scripts/verify-ocr-hosting.cjs').includes('--revision')&&read('.github/workflows/verify.yml').includes('--revision')&&read('.github/workflows/firebase-hosting-release.yml').includes('--revision'),'R8 D11 SW precache asset set check and D12 expected revision SHA check');
+ // D10 behavioral check: readImageDimensions parses JPEG SOF0 past 64 KiB EXIF/APP1 via bounded marker hops and returns null on corrupt data.
+ {
+  const ocrSrc=read('ocr-preview/ocr-ui.js');
+  const fnStart=ocrSrc.indexOf('async function readImageDimensions(file){');
+  const fnEnd=ocrSrc.indexOf('\nasync function scan(file){',fnStart);
+  as.ok(fnStart>0&&fnEnd>fnStart,'extract readImageDimensions');
+  const fn=require('node:vm').runInNewContext('('+ocrSrc.slice(fnStart,fnEnd)+')',{DataView,Number,Math});
+  // Build JPEG: SOI + 2x 36000-byte APP1 segments (>72 KiB total) + SOF0 (width=7000, height=4000) + EOI.
+  const segLen=36000;
+  const jpeg=Buffer.alloc(2+(2+segLen)*2+11+2);
+  let p=0;
+  jpeg.writeUInt16BE(0xffd8,p);p+=2;
+  for(let k=0;k<2;k++){jpeg.writeUInt16BE(0xffe1,p);jpeg.writeUInt16BE(segLen,p+2);p+=2+segLen;}
+  jpeg.writeUInt16BE(0xffc0,p);jpeg.writeUInt16BE(9,p+2);jpeg[p+4]=8;jpeg.writeUInt16BE(4000,p+5);jpeg.writeUInt16BE(7000,p+7);p+=11;
+  jpeg.writeUInt16BE(0xffd9,p);
+  const mkFile=buf=>({size:buf.length,slice:(a,b)=>({async arrayBuffer(){const s=buf.subarray(a,b);return s.buffer.slice(s.byteOffset,s.byteOffset+s.byteLength);}})});
+  Promise.all([fn(mkFile(jpeg)),fn(mkFile(Buffer.from('not-an-image')))]).then(([big,bad])=>{
+   as.deepEqual(big,{width:7000,height:4000},'D10 JPEG >64KiB APP1 dimensions');
+   as.equal(bad,null,'D10 invalid image returns null for fail-closed rejection');
+  }).catch(err=>{console.error(err);process.exit(1);});
+ }
  as.ok(html.includes("if(!row||typeof row!=='object'||Array.isArray(row))return `${section}, row ${index+1} — entry must be an object.`"),'D02 importDateError guards null/non-object rows');
  as.ok(html.includes("setTimeout(()=>done('pending'),4000)"),'D03 SW update check timeout stays pending while installing');
  as.ok(html.includes('.public-resets a{display:inline-flex;align-items:center;min-height:44px;min-width:44px'),'D15 announcement source link >= 44px');
