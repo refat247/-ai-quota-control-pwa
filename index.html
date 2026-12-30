@@ -1474,8 +1474,8 @@ function homeSetupNextMarkup(){
  const s=bare[0],name=planDisplayName(s),more=bare.length-1;
  return `<div class="home-setup-next" role="note"><strong>Next step: add a quota</strong><p>${escapeHTML(name)} has no quota yet. Add its 5-hour, weekly or custom limit to see its balance here.${more?` ${more} more plan${more>1?'s have':' has'} none.`:''}</p><button type="button" class="cockpit-panel-action" data-new="quota" data-sub-id="${escapeHTML(s.id)}">+ Add quota to ${escapeHTML(name)}</button></div>`;
 }
-function homeProviderMarkup(groups){const tiles=homeProviderTilesMarkup(groups);return data.subs.length?homeSetupNextMarkup()+tiles:tiles;}
-function homeProviderTilesMarkup(groups){if(!data.subs.length)return '<div class="cockpit-tiles-empty"><strong>No plans yet</strong><p>Create a Plan, or restore a private backup.</p><button class="cockpit-panel-action" data-new="sub">+ Add first Plan</button> <button class="cockpit-panel-action" data-action="import" '+(sharedGitHubOrigin?'disabled':'')+'>Import backup</button></div>';const nameCounts=new Map();for(const s of data.subs){const k=planDisplayName(s).toLowerCase();nameCounts.set(k,(nameCounts.get(k)||0)+1);}const seen=new Map();return groups.map(({s})=>{const k=planDisplayName(s).toLowerCase();const idx=(seen.get(k)||0)+1;seen.set(k,idx);return visualTile(s,nameCounts.get(k)>1?idx:0);}).join('')||'<div class="cockpit-tiles-empty">No matching plans. Clear search & filters.</div>'}
+function homeProviderMarkup(groups,now=Date.now()){const tiles=homeProviderTilesMarkup(groups,now);return data.subs.length?homeSetupNextMarkup()+tiles:tiles;}
+function homeProviderTilesMarkup(groups,now=Date.now()){if(!data.subs.length)return '<div class="cockpit-tiles-empty"><strong>No plans yet</strong><p>Create a Plan, or restore a private backup.</p><button class="cockpit-panel-action" data-new="sub">+ Add first Plan</button> <button class="cockpit-panel-action" data-action="import" '+(sharedGitHubOrigin?'disabled':'')+'>Import backup</button></div>';const nameCounts=new Map();for(const s of data.subs){const k=planDisplayName(s).toLowerCase();nameCounts.set(k,(nameCounts.get(k)||0)+1);}const seen=new Map();return groups.map(({s})=>{const k=planDisplayName(s).toLowerCase();const idx=(seen.get(k)||0)+1;seen.set(k,idx);return visualTile(s,nameCounts.get(k)>1?idx:0,now);}).join('')||'<div class="cockpit-tiles-empty">No matching plans. Clear search & filters.</div>'}
 function refreshHomeResults(){
   const results=homeMatchingProviders(),displayed=showAllProviders?results:results.slice(0,6);
   const list=$('#homeProviderList'),count=$('#homeResultCount'),button=$('#homeExpand');
@@ -1497,13 +1497,27 @@ function nextReset(q){const p=parseBD(q.nextReset);if(!p||p.dateOnly||q.project!
 // N6 (review 2): the account part of a plan's label. A saved account name if there is one; otherwise, when another
 // plan has the same name, "Account N" by saved order, so the same plan gets the same number on every screen.
 function planAccountText(s){
- const e=(s.emails||'').trim();
  const k=planDisplayName(s).toLowerCase(),same=data.subs.filter(x=>planDisplayName(x).toLowerCase()===k);
- if(e&&e!==String(s.plan||'').trim()){
-  const sameExact=same.filter(x=>(x.emails||'').trim().toLowerCase()===e.toLowerCase());
-  return sameExact.length>1?`${e} · Account ${sameExact.indexOf(s)+1}`:e;
+ const explicit=x=>{const t=(x.emails||'').trim();return t&&t!==String(x.plan||'').trim()?t:'';};
+ if(same.length<=1)return explicit(s);
+ const counts=new Map(),used=new Set();
+ for(const x of same){const e=explicit(x);if(e){const low=e.toLowerCase();counts.set(low,(counts.get(low)||0)+1);used.add(low);}}
+ const assigned=new Map();
+ for(const x of same){
+  const e=explicit(x);
+  if(e){
+   const low=e.toLowerCase();
+   if(counts.get(low)===1){assigned.set(x,e);continue;}
+   let n=1,cand=`${e} · Account ${n}`;
+   while(used.has(cand.toLowerCase())){n++;cand=`${e} · Account ${n}`;}
+   used.add(cand.toLowerCase());assigned.set(x,cand);
+  }else{
+   let n=1,cand=`Account ${n}`;
+   while(used.has(cand.toLowerCase())){n++;cand=`Account ${n}`;}
+   used.add(cand.toLowerCase());assigned.set(x,cand);
+  }
  }
- return same.length>1?`Account ${same.indexOf(s)+1}`:'';
+ return assigned.get(s)||'';
 }
 function accountLabel(s){return [s.plan,planAccountText(s)].filter(Boolean).join(' · ')}
 function subFor(q){return data.subs.find(s=>s.id===q.subId)||{plan:'Unlinked plan',provider:'Other',emails:''}}
@@ -2101,11 +2115,12 @@ function hxPoolLabel(row){
  return {tone:'ok',text:'OK'};
 }
 let hxCache=null;
+function primeHxCache(rows,now){
+ const map=new Map();for(const r of rows)if(r.type==='quota'&&!map.has(r.q.id))map.set(r.q.id,r);
+ hxCache={now,data,map};queueMicrotask(()=>{hxCache=null;});
+}
 function hxPoolRow(q,now){
- if(!hxCache||hxCache.now!==now||hxCache.data!==data){
-  const map=new Map();for(const r of ubBoardRows(data,now))if(r.type==='quota'&&!map.has(r.q.id))map.set(r.q.id,r);
-  hxCache={now,data,map};queueMicrotask(()=>{hxCache=null;});
- }
+ if(!hxCache||hxCache.now!==now||hxCache.data!==data)primeHxCache(ubBoardRows(data,now),now);
  return hxCache.map.get(q.id)||null;
 }
 // Main line: how long is left, in words a glance can take ("Resets in 15h 52m").
@@ -2252,8 +2267,9 @@ function visualHome(){
  const now=Date.now();
  const groups=homeMatchingProviders(),list=showAllProviders?groups:groups.slice(0,6);
  const homeBoard=ubBoardRows(data,now);
+ primeHxCache(homeBoard,now);
  nextWeeklyLastMarkup=nextWeeklyMarkup(now,homeBoard);
- homeAccountsLastMarkup=homeProviderMarkup(list);
+ homeAccountsLastMarkup=homeProviderMarkup(list,now);
  weeklyPriorityLastMarkup=weeklyPriorityMarkup(now);
  ubLastMarkup=useBeforeMarkup(now,homeBoard);
  homeKpiLastMarkup=homeKpiMarkup(now);
@@ -2297,7 +2313,6 @@ function planTile(s,now=Date.now()){
   :endParsed?`Access ends ${fmtDate(s.endDate)}${endParsed.dateOnly?' · time unknown':' Dhaka'}`
   :cancelParsed&&s.status==='cancel-planned'?`Planned cancel ${fmtDate(s.cancelDate)}`
   :renewal?difference(renewal).text
-  :cancelParsed?`Planned cancel ${fmtDate(s.cancelDate)}`
   :'Unknown renewal';
  const tone=!knownStatus||s.status==='cancelled'||s.status==='unknown'||ended?'old':s.status==='cancel-planned'||s.status==='conditional-keep'?'use':'ok';
  const chipLabel=ended&&s.status!=='cancelled'?'Access ended':status;
@@ -2336,10 +2351,10 @@ function visualDates(){
  <div id="datesMoreBtns">${d.more}</div>
  <div style="margin-top:7px"><button class="cockpit-panel-action" data-open-milestones="true">Manage use-before targets · ${data.milestones.length} ›</button></div><p class="cockpit-subtle">Past timestamps require provider verification; no automatic refill.</p></div>`;
 }
-function visualDialog(kind,id){
+function visualDialog(kind,id,opener=null){
  const d=$('#cockpitDialog');if(!d)return;let title='',sub='',body='',cl='',av='Q';
  ++editorOpenSeq;
- if(!d.open&&!dialogReturnFocus){const el=document.activeElement,sec=el&&el.closest?el.closest(LIVE_SECTIONS):null;dialogReturnFocus={el,subId:kind==='provider'?id:null,sel:focusSelector(el),section:sec?(sec.id?'#'+sec.id:'.cockpit-icon-grid'):null};}
+ if(!d.open&&!dialogReturnFocus){const el=opener&&opener.isConnected?opener:document.activeElement,sec=el&&el.closest?el.closest(LIVE_SECTIONS):null;dialogReturnFocus={el,subId:kind==='provider'?id:null,sel:focusSelector(el),section:sec?(sec.id?'#'+sec.id:'.cockpit-icon-grid'):null};}
  if(kind==='provider'){const s=data.subs.find(x=>x.id===id);if(!s)return;[cl,av]=providerStyle(s.provider);title=s.provider;const rows=data.quotas.filter(q=>q.subId===s.id);sub=accountLabel(s)+' · '+rows.length+' model quotas';
  body=rows.map(q=>{const wLabel=q.window==='5h'?'5-hour':q.window==='weekly'?'Weekly':'Custom';const dupWin=isDuplicateWindowLabel(q.model,q.window);const ls=quotaLastSaved(q);const suffix=poolDisambigSuffix(q,rows);const rowTitle=suffix?`${q.model} · ${suffix}`:q.model;const sameModelCount=rows.filter(x=>String(x.model||'').trim().toLowerCase()===String(q.model||'').trim().toLowerCase()).length;const btnName=suffix?rowTitle:(sameModelCount>1?`${q.model} (${wLabel})`:q.model);
   // A reset rolled forward from a passed one is an estimate; say so, as Home does (B5).
@@ -2566,6 +2581,7 @@ function refreshLive(opts=null){
  const now=opts?.now??Date.now();
  const nextWeekly=$('#homeNextWeekly'),useFirst=$('#homeUseFirst'),board=$('#useBeforeBoard');
  const homeBoard=opts?.justRendered?null:((nextWeekly||useFirst||board)?ubBoardRows(data,now):null);
+ if(homeBoard)primeHxCache(homeBoard,now);
  if(!opts?.justRendered){
   if(nextWeekly){
    const nw=nextWeeklyMarkup(now,homeBoard);
@@ -2577,7 +2593,7 @@ function refreshLive(opts=null){
   const accountsList=$('#homeProviderList');
   if(accountsList&&tab==='overview'){
    const groups=homeMatchingProviders(),list=showAllProviders?groups:groups.slice(0,6);
-   const am=homeProviderMarkup(list);
+   const am=homeProviderMarkup(list,now);
    if(am!==homeAccountsLastMarkup){
     replaceKeepingFocus(accountsList,am);
     homeAccountsLastMarkup=am;
@@ -2679,6 +2695,11 @@ function refreshOpenSheetStatus(now=Date.now()){
    if(when&&when.textContent!==r.when)when.textContent=r.when;
   }
  });
+ const dst=dlg.querySelector('.dialog-save-status[data-saved-quota-id]');
+ if(dst){
+  const q=data.quotas.find(x=>x.id===dst.dataset.savedQuotaId);
+  if(!q||quotaLastSaved(q,now)){dst.textContent='Changes saved';delete dst.dataset.savedQuotaId;}
+ }
  dlg.querySelectorAll('[data-plan-card]').forEach(card=>{
   const s=data.subs.find(x=>x.id===card.getAttribute('data-plan-card'));
   if(!s)return;
@@ -2842,7 +2863,8 @@ function readCredit(form){
 }
 function ubNewId(kind){return `${kind}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2,7)}`;}
 function quickEditorFields(item){
- const usedText=canonicalUsedText(item.used),remText=otherPercent(usedText);
+ const rawUsed=Number.isFinite(quotaUsed(item.used))?(typeof item.used==='string'?item.used.trim():String(item.used)):'';
+ const usedText=rawUsed||canonicalUsedText(item.used),remText=otherPercent(usedText);
  const resets=field('nextReset','Next reset · Dhaka date or date and time','date-text',item.nextReset);
  const relRow=`<div class="date-rel-row"><span>Resets in</span><input type="number" min="0" max="8760" step="1" inputmode="numeric" data-rel-h="nextReset" placeholder="h" aria-label="Hours until reset"><input type="number" min="0" max="59" step="1" inputmode="numeric" data-rel-m="nextReset" placeholder="m" aria-label="Minutes until reset"><button type="button" data-apply-rel="nextReset">Set time</button></div>`;
  const verified=field('verified','Verified in provider UI?','checkbox',item.verified);
@@ -2996,7 +3018,7 @@ async function submitEditor(event){
   const isFreshNow=Boolean(savedQ&&usedWasUpdated&&Number.isFinite(quotaUsed(savedQ.used))&&!quotaLastSaved(savedQ,postNow,postDay));
   const toastMsg=isFreshNow?`Saved · ${plainPercent(100-quotaUsed(savedQ.used))} left`:'Changes saved';
   const willReopenProvider=Boolean(!continueQuota&&resumeProvider&&data.subs.some(s=>s.id===resumeProvider));
-  const reopen=continueQuota?()=>{changeTab('quotas');edit('quota');$('#sheetHint').textContent='Step 2 of 2: Choose the new Plan, enter a model and save the quota.';}:(willReopenProvider?()=>{visualDialog('provider',resumeProvider);const d=$('#cockpitDialog');if(d&&d.open){let st=d.querySelector('.dialog-save-status');if(!st){st=document.createElement('p');st.className='dialog-save-status';st.setAttribute('role','status');st.setAttribute('aria-live','polite');d.querySelector('.cockpit-dialog-head')?.insertAdjacentElement('afterend',st);}st.textContent=toastMsg;}}:null);
+  const reopen=continueQuota?()=>{changeTab('quotas');edit('quota');$('#sheetHint').textContent='Step 2 of 2: Choose the new Plan, enter a model and save the quota.';}:(willReopenProvider?()=>{visualDialog('provider',resumeProvider);const d=$('#cockpitDialog');if(d&&d.open){let st=d.querySelector('.dialog-save-status');if(!st){st=document.createElement('p');st.className='dialog-save-status';st.setAttribute('role','status');st.setAttribute('aria-live','polite');d.querySelector('.cockpit-dialog-head')?.insertAdjacentElement('afterend',st);}st.textContent=toastMsg;if(isFreshNow&&savedQ)st.dataset.savedQuotaId=savedQ.id;else delete st.dataset.savedQuotaId;}}:null);
   if(!willReopenProvider)showSaveToast(toastMsg);
   closeSheet(reopen);
 }
@@ -3314,8 +3336,8 @@ $('#appview').addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;
   if(b.dataset.usageAction){doUsageAction(b.dataset.usageAction);return;}
   if(b.dataset.ubToggle){ubShowAll=!ubShowAll;const el=$('#useBeforeBoard');if(el){ubLastMarkup=useBeforeMarkup();replaceKeepingFocus(el,ubLastMarkup);}return;}
-  if(b.dataset.openProvider){visualDialog('provider',b.dataset.openProvider);focusSheetPool(b);}
-   else if(b.dataset.openPlan)visualDialog('plan',b.dataset.openPlan);
+  if(b.dataset.openProvider){visualDialog('provider',b.dataset.openProvider,b);focusSheetPool(b);}
+   else if(b.dataset.openPlan)visualDialog('plan',b.dataset.openPlan,b);
    else if(b.dataset.quotaList){if(cockpitQuotaMode!==b.dataset.quotaList)++usageSeq;cockpitQuotaMode=b.dataset.quotaList;render();const t=$('#appview [data-quota-list]');if(t)t.focus();else focusSectionHeading($('#appview'));}
    else if(b.dataset.dateMode){cockpitDateMode=b.dataset.dateMode;render();const t=$(`#appview [data-date-mode="${CSS.escape(cockpitDateMode)}"]`);if(t)t.focus();else focusSectionHeading($('#appview'));}
    else if(b.dataset.openEvents)visualDialog('events',b.dataset.openEvents);
