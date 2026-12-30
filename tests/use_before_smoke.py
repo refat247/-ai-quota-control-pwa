@@ -3046,9 +3046,47 @@ def run_v370_ux(browser, origin, width, height):
     p.locator('[data-jump-paste="true"]').click()
     expect(p.locator('#usagePanel .usage-preview')).to_be_visible()
     assert p.evaluate('() => document.activeElement && document.activeElement !== document.body && !!document.activeElement.closest("#usagePanel")'), 'D07 Paste jump dropped focus to BODY'
+    # v3.7.1: expiring-soon stale prompt, Still same % confirm (no input focus), Check-before-starting Update, compact duplicate Next weekly, 2-col custom grid, ended card & Save toast
+    seed3 = {
+        'meta': {'snapshot': 'v371-ux', 'version': '3.7.1', 'updated': '2026-12-30T10:00:00.000Z'},
+        'subs': [
+            {'id': 's1', 'provider': 'Claude', 'plan': 'Claude Pro', 'emails': 'a@example.com', 'status': 'keep', 'renewDay': '15', 'cancelDate': '', 'endDate': '', 'credit': '', 'memo': ''},
+            {'id': 's2', 'provider': 'ChatGPT', 'plan': 'ChatGPT Trial', 'emails': 'b@example.com', 'status': 'keep', 'renewDay': '15', 'cancelDate': '', 'endDate': '2026-12-31 16:00', 'endDateVerified': True, 'credit': '', 'memo': ''},
+            {'id': 's3', 'provider': 'Antigravity', 'plan': 'AG Pro', 'emails': 'c@example.com', 'status': 'keep', 'renewDay': '15', 'cancelDate': '', 'endDate': '', 'credit': '', 'memo': ''},
+            {'id': 's4', 'provider': 'OldPlan', 'plan': 'Ended Plan', 'emails': 'd@example.com', 'status': 'cancelled', 'renewDay': '', 'cancelDate': '', 'endDate': '2026-12-01', 'endDateVerified': True, 'credit': '', 'memo': ''},
+        ],
+        'quotas': [
+            {'id': 'q1', 'subId': 's1', 'model': 'General', 'scope': '', 'window': 'weekly', 'cycleHours': '', 'used': '16', 'nextReset': '2027-01-05 09:00', 'behavior': 'manual', 'project': False, 'verified': True, 'note': '', 'usageReading': {'recordedAt': '2026-12-30T09:55:00.000Z', 'source': 'manual'}},
+            {'id': 'q1p', 'subId': 's1', 'model': 'General', 'scope': '', 'window': '5h', 'cycleHours': '', 'used': '24', 'nextReset': '2026-12-30 12:00', 'behavior': 'manual', 'project': False, 'verified': True, 'note': '', 'usageReading': {'recordedAt': '2026-12-28T09:00:00.000Z', 'source': 'manual'}},
+            {'id': 'q2', 'subId': 's2', 'model': 'Weekly', 'scope': '', 'window': 'weekly', 'cycleHours': '', 'used': '14', 'nextReset': '2027-01-06 09:00', 'behavior': 'manual', 'project': False, 'verified': True, 'note': '', 'usageReading': {'recordedAt': '2026-12-28T09:00:00.000Z', 'source': 'manual'}},
+            {'id': 'q3a', 'subId': 's3', 'model': 'Gemini', 'scope': '', 'window': 'custom', 'cycleHours': '', 'used': '0', 'nextReset': '', 'behavior': 'manual', 'project': False, 'verified': False, 'note': ''},
+            {'id': 'q3b', 'subId': 's3', 'model': 'Claude', 'scope': '', 'window': 'custom', 'cycleHours': '', 'used': '3', 'nextReset': '', 'behavior': 'manual', 'project': False, 'verified': False, 'note': ''},
+            {'id': 'q4', 'subId': 's4', 'model': 'Weekly', 'scope': '', 'window': 'weekly', 'cycleHours': '', 'used': '14', 'nextReset': '2026-11-30 09:00', 'behavior': 'manual', 'project': False, 'verified': True, 'note': ''},
+        ],
+        'milestones': [],
+    }
+    p.evaluate('(d) => localStorage.setItem("ai-quota-control-center-v1", JSON.stringify(d))', seed3)
+    p.reload(wait_until='networkidle')
+    expect(p.locator('#homeNextWeekly .weekly-next.is-compact')).to_be_visible()
+    expect(p.locator('#homeProviderList .home-custom-grid')).to_have_count(1)
+    expect(p.locator('#homeProviderList .home-account-card.is-ended')).to_have_count(1)
+    expect(p.locator('.quota-start-check .quota-start-quick')).to_have_count(1)
+    expect(p.locator('#homeUseFirst .use-first-stale-check')).to_contain_text('ChatGPT Trial')
+    p.locator('#homeUseFirst .use-first-stale-check [data-quick="q2"]').click()
+    expect(p.locator('#sheetback.open')).to_be_visible()
+    assert p.evaluate('() => document.activeElement?.tagName') != 'INPUT', 'v3.7.1 Quick Update focused INPUT on touch device'
+    p.locator('[data-quick-confirm-same="true"]').click()
+    expect(p.locator('[data-quick-confirm-same="true"]')).to_have_attribute('aria-pressed', 'true')
+    assert p.evaluate('() => document.activeElement?.tagName') != 'INPUT', 'v3.7.1 confirm-same focused INPUT'
+    p.locator('#sheetSave').click()
+    expect(p.locator('#sheetback')).not_to_be_visible()
+    expect(p.locator('#saveToast')).to_be_visible()
+    expect(p.locator('#saveToast')).to_contain_text('Saved · 86% left')
+    expect(p.locator('#homeUseFirst .use-first-row')).to_have_count(2)
+    expect(p.locator('#homeUseFirst .use-first-stale-check')).to_have_count(0)
     assert not errs, errs
     ctx.close()
-    print(f'PASS v370-ux {width}x{height}: D01-D10 + R2 D01-D06 shortcuts, lock-time expiry, picker clear/badInput, disambiguation, label AX & Paste preview focus')
+    print(f'PASS v370-ux {width}x{height}: D01-D10 + R2 D01-D06 + v3.7.1 shortcuts, focus, stale-prompt, confirm-same, compact home & toast')
 
 
 def main():

@@ -445,6 +445,24 @@ html[data-quota-vnext="yes"][data-quota-density="comfortable"] .cockpit[data-das
 .home-pool-meta.stale{color:#78490A;font-weight:640}
 .home-extra-pools{display:block;margin-top:6px;padding-top:5px;border-top:1px solid #CBF1F5;font-size:11px;color:var(--quota-muted);line-height:1.3;overflow-wrap:anywhere}
 .home-custom-col{display:block;margin-top:7px;padding-top:6px;border-top:1px solid #CBF1F5}.home-custom-col .home-pool-entry{display:block}.home-custom-col .home-pool-entry+.home-pool-entry{margin-top:4px}
+.home-custom-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 10px;margin-top:2px}
+.home-custom-grid .home-pool-entry+.home-pool-entry{margin-top:0;padding-top:0;border-top:0}
+.home-account-card.is-ended{background:#F4F7F8;border-color:#D2DFE2;opacity:.84;padding:8px 11px}
+.home-account-card.is-ended .home-account-title{font-size:14px;color:#3F4F54}
+.home-account-card.is-ended .home-balance,.home-account-card.is-ended .home-balance.last-saved{font-size:15px}
+.home-account-card.is-ended .home-windows{gap:6px}
+.home-account-card.is-ended .home-account-sub.hx-detail{margin:-2px 0 4px}
+#homeNextWeekly .weekly-next.is-compact{padding:6px 10px}
+#homeNextWeekly .weekly-next.is-compact h3{font-size:11.5px;margin:0 0 2px;color:var(--hx-detail)}
+#homeNextWeekly .weekly-next.is-compact button{padding:2px 0;gap:1px 8px}
+#homeNextWeekly .weekly-next.is-compact strong{font-size:13.5px}
+#homeNextWeekly .weekly-next.is-compact .priority-left{font-size:15px}
+#homeNextWeekly .weekly-next.is-compact .priority-deadline{font-size:12px}
+#homeNextWeekly .weekly-next.is-compact .priority-account{font-size:11px}
+.confirm-same-btn{background:#F0FAF8;border-color:#0E6B78;color:#085463;font-weight:750}
+.confirm-same-btn[aria-pressed="true"]{background:#085463;border-color:#085463;color:#fff}
+.save-toast{position:fixed;left:50%;bottom:calc(74px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:25;background:#085463;color:#fff;padding:8px 16px;border-radius:999px;font-size:13px;font-weight:750;box-shadow:0 8px 22px rgba(8,52,63,.24);pointer-events:none;max-width:calc(100vw - 32px);text-align:center}
+@media(min-width:610px){.save-toast{bottom:24px}}
 @media(max-width:360px),(max-height:740px){#homeNextWeekly .weekly-next{margin:0 0 6px;padding:6px 9px}.home-accounts-head{margin:1px 2px 2px}.home-account-list{gap:6px}.home-account-card{padding:7px 10px}.home-account-head{margin-bottom:4px}.home-windows{gap:8px}.home-window-col+.home-window-col{padding-left:8px}.home-balance{font-size:15.5px}.home-pool-entry+.home-pool-entry{margin-top:3px;padding-top:3px}.home-extra-pools{margin-top:4px;padding-top:3px}}
 html[data-quota-vnext="yes"][data-quota-density="comfortable"] .home-account-card{padding:12px 13px}
 html[data-quota-vnext="yes"][data-quota-density="comfortable"] .home-balance{font-size:18px}
@@ -454,8 +472,10 @@ html[data-quota-vnext="yes"][data-quota-density="comfortable"] .home-balance{fon
 .home-accounts-head .cockpit-tiny-button{min-height:44px;padding:4px 4px}
 @media(pointer:coarse){.home-accounts-head .cockpit-tiny-button{min-height:44px}}
 .quota-start-check{margin:0 0 8px;padding-block:4px;border-bottom:1px solid var(--quota-line)}
-#weeklyPriority .quota-start-check h3{margin:0;color:var(--quota-ink);font-size:13px}
-#weeklyPriority .quota-start-check button{grid-template-columns:minmax(0,1fr) minmax(0,auto);gap:1px 6px;padding-block:2px}
+.quota-start-row{display:flex;align-items:center;gap:8px}
+#weeklyPriority .quota-start-check h3{margin:0 0 2px;color:var(--quota-ink);font-size:13px}
+#weeklyPriority .quota-start-check button.quota-start-main{flex:1 1 auto;min-width:0;width:auto;grid-template-columns:minmax(0,1fr) minmax(0,auto);gap:1px 6px;padding-block:2px}
+#weeklyPriority .quota-start-check button.quota-start-quick{flex:0 0 auto;min-width:44px;min-height:44px;padding:8px 10px;display:inline-flex;align-items:center;justify-content:center;width:auto}
 #weeklyPriority .quota-start-check .quota-start-reason{max-width:11rem;text-align:right;overflow-wrap:anywhere;font-size:12px}
 .quota-account-group{display:grid;gap:6px;min-width:0}
 .quota-account-group>h2{font-size:14px;margin:7px 0 0;overflow-wrap:anywhere}
@@ -614,6 +634,7 @@ html[data-quota-vnext="yes"] .cockpit-icon-tile .meter-text small{font-size:9px}
 </main></div>
 <footer class="footnote">Browser-saved personal dashboard · Manual data only · No provider API or automatic cancellations <div class="footer-status" id="footerVersion">v3.7.1 · Browser storage</div></footer>
 <dialog id="cockpitDialog" class="cockpit-dialog" aria-labelledby="cockpitDialogTitle"></dialog>
+<div id="saveToast" class="save-toast" role="status" aria-live="polite" hidden></div>
 <div aria-hidden="true" aria-labelledby="sheetTitle" aria-modal="true" class="sheetback" id="sheetback" role="dialog"><div class="sheet"><div aria-hidden="true" class="grab"></div><div class="sheethead"><h2 id="sheetTitle" tabindex="-1">Edit quota</h2><button aria-label="Close editor" class="sheet-close" id="sheetClose" type="button">×</button></div><p class="form-hint" id="sheetHint"></p><form id="editForm" novalidate><p class="sheet-error" id="sheetError" role="alert" hidden></p><div class="form-grid" id="sheetFields"></div><div class="form-actions"><button class="btn" id="sheetCancel" type="button">Cancel</button><button class="btn primary" id="sheetSave" type="submit">Save changes</button></div></form></div></div>
 <input accept="application/json,.json" hidden="" id="filePicker" type="file"/>
 <noscript><div class="noscript">JavaScript is required to edit and view this offline dashboard.</div></noscript>
@@ -636,7 +657,7 @@ html[data-quota-vnext="yes"] .cockpit-icon-tile .meter-text small{font-size:9px}
 const STORE='ai-quota-control-center-v1', VERSION='3.7.1';
 const BUILD_REVISION='source';
 const releaseHistory=[
- ["3.7.1 · Android keyboard focus, stale-expiring prompt & urgent amber", "Stopped Quick Update chip taps and touch-screen sheet opens from popping up the Android keyboard over Reset and Save changes, surfaced expiring-soon stale pools inside Use first now with a 1-tap Update shortcut, and strengthened Under-use amber badge contrast."],
+ ["3.7.1 · Android keyboard focus, stale-expiring prompt & Home polish", "Stopped Quick Update chip taps and touch-screen sheet opens from popping up the Android keyboard over Reset and Save changes, surfaced expiring-soon stale pools inside Use first now with a 1-tap Update shortcut, strengthened Under-use amber badge contrast, added a 1-tap Still same % confirm button in Quick Update, added direct Update on Check before starting, compacted duplicate Next weekly reset, multi-pool Custom grids and Access ended cards on Home, and added a brief Saved toast confirmation."],
  ["3.7.0 · 1-tap date/time & mobile UX", "Added native calendar/clock picker, Resets-in hours/minutes helper, ±1h/±1d nudge chips, Plan date presets, side-by-side Remaining/Used inputs with 1-tap % chips and Just reset shortcut, deduplicated Quick Update header with Paste text jump, fixed Home Use-first alignment and model visibility, compacted the mobile top bar, and stopped bottom-nav scroll bleed."],
  ["3.6.3 · Validation, guard & a11y hardening", "Rejected non-string/non-number usage values on import/load, enforced shared-origin/recovery/stale-tab entry guards before confirm or parse, replaced raw JSON/OCR error echoes with safe messages, added base CSP, raised remaining controls to 44px, moved footer outside main, and improved focus-ring contrast."],
  ["3.6.2 · Clearer plan deletion", "Plan details now show the linked quota count with a Manage linked quotas shortcut; deleting a plan with linked quotas states how many linked quotas to reassign or delete first; deleting a quota from the provider sheet keeps the sheet open; dialog Delete enforces the shared GitHub Pages and recovery guards."],
@@ -1835,13 +1856,14 @@ function visualTile(s,dupIndex=0,now=Date.now()){
  const subLabel=planAccountText(s);
  const customRows=rows.filter(q=>q.window!=='5h'&&q.window!=='weekly');
  // G3: custom pools are shown at full size, like 5-hour and weekly, not in a small footer.
- const extraSummary=customRows.length?`<span class="home-window-col home-custom-col" data-window="custom"><span class="home-window-label">Custom</span>${homeWindowPoolList(customRows,true,now,day)}${customRows.length>3?`<span class="home-pool-meta">+${customRows.length-3} more · tap for details</span>`:''}</span>`:'';
+ const customList=homeWindowPoolList(customRows,true,now,day);
+ const extraSummary=customRows.length?`<span class="home-window-col home-custom-col" data-window="custom"><span class="home-window-label">Custom</span>${customRows.length>=2?`<span class="home-custom-grid">${customList}</span>`:customList}${customRows.length>3?`<span class="home-pool-meta">+${customRows.length-3} more · tap for details</span>`:''}</span>`:'';
  const ended=planAccessEnded(s,now,day);
  const ariaAccount=[planName,subLabel,ended?'access ended':''].filter(Boolean).join(' · ');
  // G5: the tile's accessible name carries each pool's state, so a screen reader can compare providers.
  const ariaPools=rows.slice(0,4).map(q=>{const u=quotaUsed(q.used),w=q.window==='5h'?'5-hour':q.window==='weekly'?'weekly':'custom';
   return `${q.model} ${w}: ${Number.isFinite(u)?plainPercent(100-u)+' left'+(quotaLastSaved(q,now,day)?', last saved':''):'usage unknown'}`;}).join('; ')+(rows.length>4?`; ${rows.length-4} more`:'');
- return `<button class="cockpit-tile provider-row home-account-card" data-sub-id="${escapeHTML(s.id)}" data-open-provider="${escapeHTML(s.id)}" type="button" aria-label="Open ${escapeHTML(ariaAccount)}, ${rows.length} quota pools${ariaPools?'. '+escapeHTML(ariaPools):''}"><span class="home-account-head"><span class="home-account-title">${escapeHTML(planName)}${isPinnedProvider(s.id)?'<span class="home-account-pin">★ Pinned</span>':''}${ended?'<span class="home-account-ended">Access ended</span>':''}</span><span class="home-account-chevron" aria-hidden="true">›</span></span>${subLabel?`<span class="home-account-sub hx-detail">${escapeHTML(subLabel)}</span>`:''}<span class="home-windows">${homeWindowColumn(s,rows,'5h','5-hour',now,day)}${homeWindowColumn(s,rows,'weekly','Weekly',now,day)}</span>${extraSummary}</button>`;
+ return `<button class="cockpit-tile provider-row home-account-card${ended?' is-ended':''}" data-sub-id="${escapeHTML(s.id)}" data-open-provider="${escapeHTML(s.id)}" type="button" aria-label="Open ${escapeHTML(ariaAccount)}, ${rows.length} quota pools${ariaPools?'. '+escapeHTML(ariaPools):''}"><span class="home-account-head"><span class="home-account-title">${escapeHTML(planName)}${isPinnedProvider(s.id)?'<span class="home-account-pin">★ Pinned</span>':''}${ended?'<span class="home-account-ended">Access ended</span>':''}</span><span class="home-account-chevron" aria-hidden="true">›</span></span>${subLabel?`<span class="home-account-sub hx-detail">${escapeHTML(subLabel)}</span>`:''}<span class="home-windows">${homeWindowColumn(s,rows,'5h','5-hour',now,day)}${homeWindowColumn(s,rows,'weekly','Weekly',now,day)}</span>${extraSummary}</button>`;
 }
 function weeklyPriority(now){
  const plans=new Map(data.subs.map(s=>[s.id,s]));
@@ -1940,13 +1962,15 @@ function startCheckMarkup(now){
  }
  if(!first)return '<section class="quota-start-check" aria-labelledby="quotaStartTitle"><h3 id="quotaStartTitle">Check before starting</h3><p>No quota readings flagged.</p></section>';
  const {q,s,reason}=first;
+ const quickAria=['Quick update',planDisplayName(s),q.model,q.window==='5h'?'5-hour':q.window==='weekly'?'Weekly':'Custom'].filter(Boolean).join(' · ');
  return `<section class="quota-start-check" aria-labelledby="quotaStartTitle"><h3 id="quotaStartTitle">Check before starting</h3>
- <button type="button" data-open-provider="${escapeHTML(s.id)}"><strong>${escapeHTML(planDisplayName(s))}</strong><span class="quota-start-reason">${escapeHTML(reason)}</span><small>${escapeHTML([planAccountText(s),q.model,q.window==='5h'?'5-hour':q.window==='weekly'?'Weekly':'Custom'].filter(Boolean).join(' · '))}</small></button></section>`;
+ <div class="quota-start-row"><button type="button" class="quota-start-main" data-open-provider="${escapeHTML(s.id)}" data-focus-pool="${escapeHTML(q.id)}"><strong>${escapeHTML(planDisplayName(s))}</strong><span class="quota-start-reason">${escapeHTML(reason)}</span><small>${escapeHTML([planAccountText(s),q.model,q.window==='5h'?'5-hour':q.window==='weekly'?'Weekly':'Custom'].filter(Boolean).join(' · '))}</small></button><button type="button" class="tiny-btn quota-start-quick" data-quick="${escapeHTML(q.id)}" aria-label="${escapeHTML(quickAria)}">Update</button></div></section>`;
 }
 function nextWeeklyMarkup(now=Date.now()){
  const {earliestWeekly}=weeklyPriority(now);
  if(!earliestWeekly)return '<div class="weekly-next"><h3>Next weekly reset</h3><p>No upcoming weekly reset time recorded for active access.</p></div>';
  const {q,s,reset,remaining,uncertain}=earliestWeekly;
+ const dupTop=useFirstRows(now)[0]?.q?.id===q.id;
  const day=new Date(now+21600000).toISOString().slice(0,10);
  const stale=Number.isFinite(remaining)&&quotaLastSaved(q,now,day);
  const plan=planDisplayName(s);
@@ -1954,7 +1978,7 @@ function nextWeeklyMarkup(now=Date.now()){
  const when=`${fullFmt.format(new Date(reset.ms))} Dhaka${uncertain?' · access also ends on this date':''}`;
  const warning=stale?'<span class="hx-chip hx-old">Last saved</span>':Number.isFinite(remaining)?quotaWarning(100-remaining,reset,now):'';
  const leftText=Number.isFinite(remaining)?(stale?'Last saved: ':'')+quotaPercent(remaining)+' Left':'Left unknown';
- return `<div class="weekly-next"><h3>Next weekly reset</h3><button type="button" data-open-provider="${escapeHTML(s.id)}"><strong>${escapeHTML(plan)}</strong><span class="priority-left${stale?' quota-last-saved':''}">${leftText}</span>${warning}<small class="priority-deadline">${escapeHTML(when)}</small>${account?`<small class="priority-account">${escapeHTML(account)}</small>`:''}</button></div>`;
+ return `<div class="weekly-next${dupTop?' is-compact':''}"><h3>Next weekly reset</h3><button type="button" data-open-provider="${escapeHTML(s.id)}"><strong>${escapeHTML(plan)}</strong><span class="priority-left${stale?' quota-last-saved':''}">${leftText}</span>${warning}<small class="priority-deadline">${escapeHTML(when)}</small>${account?`<small class="priority-account">${escapeHTML(account)}</small>`:''}</button></div>`;
 }
 function weeklyPriorityMarkup(now=Date.now()){
  const {rows,unchecked,cancelSoon}=weeklyPriority(now);
@@ -2745,13 +2769,14 @@ function readCredit(form){
 }
 function ubNewId(kind){return `${kind}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2,7)}`;}
 function quickEditorFields(item){
- const usedText=canonicalUsedText(item.used);
+ const usedText=canonicalUsedText(item.used),remText=otherPercent(usedText);
  const resets=field('nextReset','Next reset · Dhaka date or date and time','date-text',item.nextReset);
  const relRow=`<div class="date-rel-row"><span>Resets in</span><input type="number" min="0" max="8760" step="1" inputmode="numeric" data-rel-h="nextReset" placeholder="h" aria-label="Hours until reset"><input type="number" min="0" max="59" step="1" inputmode="numeric" data-rel-m="nextReset" placeholder="m" aria-label="Minutes until reset"><button type="button" data-apply-rel="nextReset">Set time</button></div>`;
  const verified=field('verified','Verified in provider UI?','checkbox',item.verified);
+ const confirmBtn=usedText!==''?`<button type="button" class="confirm-same-btn" data-quick-confirm-same="true" aria-pressed="false">Still ${escapeHTML(remText)}% · confirm now</button>`:'';
  return `<div class="quick-top-actions full"><div data-ocr-entry="${escapeHTML(item.id)}"></div><button type="button" class="btn soft" data-jump-paste="true">Paste text</button></div>
-  <div class="quick-pct-pair full">${field('remaining','Remaining % (left)','number',otherPercent(usedText))}${field('used','Used %','number',usedText)}</div>
-  <div class="quick-pct-chips full" role="group" aria-label="Quick remaining percent shortcuts"><button type="button" data-quick-rem-nudge="-10" aria-label="Decrease remaining by 10 percent">-10%</button><button type="button" data-quick-rem-nudge="10" aria-label="Increase remaining by 10 percent">+10%</button>${[100,75,50,25,0].map(p=>`<button type="button" data-quick-rem="${p}">${p}% left</button>`).join('')}<button type="button" class="just-reset-btn" data-quick-just-reset="true">Just reset (0% + next)</button></div>
+  <div class="quick-pct-pair full">${field('remaining','Remaining % (left)','number',remText)}${field('used','Used %','number',usedText)}</div>
+  <div class="quick-pct-chips full" role="group" aria-label="Quick remaining percent shortcuts">${confirmBtn}<button type="button" data-quick-rem-nudge="-10" aria-label="Decrease remaining by 10 percent">-10%</button><button type="button" data-quick-rem-nudge="10" aria-label="Increase remaining by 10 percent">+10%</button>${[100,75,50,25,0].map(p=>`<button type="button" data-quick-rem="${p}">${p}% left</button>`).join('')}<button type="button" class="just-reset-btn" data-quick-just-reset="true">Just reset (0% + next)</button></div>
   <details class="quick-update-details" open><summary>Reset and verification</summary>${resets}${relRow}${verified}</details>`;
 }
 $('#editForm').addEventListener('change',event=>{
@@ -2886,7 +2911,16 @@ async function submitEditor(event){
   curEditor.saving=false;
   if(!savedOk||!stillOwned())return;
   const reopen=continueQuota?()=>{changeTab('quotas');edit('quota');$('#sheetHint').textContent='Step 2 of 2: Choose the new Plan, enter a model and save the quota.';}:(resumeProvider&&data.subs.some(s=>s.id===resumeProvider)?()=>{visualDialog('provider',resumeProvider);}:null);
+  const toastMsg=editor.kind==='quota'&&Number.isFinite(quotaUsed(obj.used))?`Saved · ${plainPercent(100-quotaUsed(obj.used))} left`:'Changes saved';
+  showSaveToast(toastMsg);
   closeSheet(reopen);
+}
+let saveToastTimer=null;
+function showSaveToast(msg){
+ const el=$('#saveToast');if(!el)return;
+ el.textContent=msg;el.hidden=false;
+ clearTimeout(saveToastTimer);
+ saveToastTimer=setTimeout(()=>{el.hidden=true;},2600);
 }
 function exportFile(name,contents,type){
  const url=URL.createObjectURL(new Blob([contents],{type}));
@@ -3341,6 +3375,14 @@ const cockpitDialog=$('#cockpitDialog');
   }
   if(hEl)hEl.value='';if(mEl)mEl.value='';
   applyDate(name,formatted);
+  return;
+ }
+ const bConfirmSame=e.target.closest('button[data-quick-confirm-same]');
+ if(bConfirmSame&&editor?.quick){
+  editor.usageTouched=true;
+  editor.editToken++;
+  bConfirmSame.setAttribute('aria-pressed','true');
+  bConfirmSame.textContent='✓ Confirmed current';
   return;
  }
  const bRemNudge=e.target.closest('button[data-quick-rem-nudge]');
