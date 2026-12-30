@@ -5,7 +5,7 @@
 <meta charset="utf-8"/><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'"/><meta content="width=device-width,initial-scale=1,viewport-fit=cover" name="viewport"/>
 <meta content="#E3FDFD" name="theme-color"/>
 <meta content="Privacy-safe AI quota PWA shell. Personal data saved locally in browser after one-time import." name="description"/>
-<title>AI Quota Control · Mobile PWA v3.7.0</title>
+<title>AI Quota Control · Mobile PWA v3.7.1</title>
 <style>:root{color-scheme:light;--canvas:#E3FDFD;--paper:#FFFFFF;--paper2:#F7FBFB;--ink:#0B3B45;--muted:#265C66;--soft:#486169;--line:#A6E3E9;--accent:#085463;--accent-soft:#CBF1F5;--mint:#0E6B78;--mint-soft:#F3FAFA;--amber:#78490A;--amber-soft:#FDF5E6;--red:#742A2A;--red-soft:#FDF2F2;--radius:14px;--shadow:0 1px 3px rgba(16,42,67,.06),0 8px 24px rgba(16,42,67,.04)}
 *{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;min-width:280px;background:var(--canvas);color:#144B56;font:14px/1.55 system-ui,-apple-system,'Segoe UI','Noto Sans Bengali',sans-serif;word-spacing:.10em;-webkit-font-smoothing:antialiased}button,input,select,textarea{font:inherit}button{cursor:pointer}button:disabled{opacity:.48;cursor:not-allowed}button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid #064552;outline-offset:2px}button,input,select,textarea{font-size:16px}input::placeholder,textarea::placeholder{color:#486169;opacity:1}a{color:var(--accent)}.hide{display:none!important}.sr-only{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap}
 .layout{max-width:1470px;margin:auto;min-height:100dvh}.main-content{min-width:0;padding:20px 15px calc(105px + env(safe-area-inset-bottom,0px));max-width:1170px;margin:0 auto}.side-nav{position:fixed;z-index:20;left:12px;right:12px;bottom:calc(8px + env(safe-area-inset-bottom,0px));display:grid;grid-template-columns:repeat(5,minmax(0,1fr));background:rgba(247,251,251,.96);backdrop-filter:blur(16px);box-shadow:0 4px 22px rgba(11,59,69,.14);border:1px solid #A6E3E9;border-radius:18px;padding:6px 4px;max-width:640px;margin:auto}.nav-brand{display:none}.navitem{color:var(--muted);min-height:52px;border:0;background:none;border-radius:12px;padding:6px 3px;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:3px;font-size:10px;line-height:1.1;letter-spacing:-.01em;font-weight:660}.navitem svg{width:20px;height:20px;stroke:currentColor;stroke-width:1.85;fill:none;stroke-linejoin:round;stroke-linecap:round}.navitem.active{color:#085463;background:#CBF1F5}.nav-footer{display:none}
@@ -425,6 +425,13 @@ html[data-quota-vnext="yes"][data-quota-density="comfortable"] .cockpit[data-das
 .use-first-row small.use-first-note.soon,.use-first-row small.use-first-note.under{color:#694300;font-weight:700}
 .use-first-row small.use-first-note.over{color:#C53030;font-weight:700}
 .use-first-empty,.use-first-more{margin:2px 0 0;font-size:12px;color:#265C66}
+.use-first-stale-check{margin-top:8px;padding-top:8px;border-top:1px dashed #D96B00}
+.use-first-stale-head{font-size:11.5px;font-weight:800;color:#7C2D00;margin:0 0 4px}
+.use-first-stale-item{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:4px 0}
+.use-first-stale-info{min-width:0;flex:1 1 auto}
+.use-first-stale-info strong{display:block;font-size:13px;color:var(--ink);overflow-wrap:anywhere}
+.use-first-stale-info small{display:block;font-size:11.5px;color:#7C2D00;font-weight:650}
+.use-first-stale-item .tiny-btn{flex:0 0 auto;min-width:44px;min-height:44px;padding:8px 10px}
 .home-setup-next{padding:9px 11px;border:1px dashed #085463;border-radius:12px;background:#F3FAFA}
 .home-setup-next p{margin:3px 0 6px;font-size:12px;color:#265C66;overflow-wrap:anywhere}
 .home-setup-next strong{overflow-wrap:anywhere}
@@ -523,9 +530,9 @@ html[data-quota-vnext="yes"] .cockpit-icon-tile .meter-text small{font-size:9px}
 /* 3.6.0 visual hierarchy (owner, 14 Dec 2026): headline (plan + big % left) -> one meaning-coded chip -> main line
    (time left) -> muted detail. Chip colours: amber = use now / under-use, red = at limit / over-use, teal = OK,
    grey = old reading / last saved / unknown. The same colours on Home, board, Quotas, Plans and Dates. */
-:root{--hx-use:#78490A;--hx-use-bg:#FDF0D9;--hx-limit:#8A1F1F;--hx-limit-bg:#FDECEC;--hx-ok:#085463;--hx-ok-bg:#D9F4F7;--hx-old:#3F4F54;--hx-old-bg:#E9EEEF;--hx-detail:#4A6168}
+:root{--hx-use:#7C2D00;--hx-use-bg:#FFE0B2;--hx-use-border:#D96B00;--hx-limit:#8A1F1F;--hx-limit-bg:#FDECEC;--hx-ok:#085463;--hx-ok-bg:#D9F4F7;--hx-old:#3F4F54;--hx-old-bg:#E9EEEF;--hx-detail:#4A6168}
 .hx-chip{display:inline-block;width:fit-content;max-width:100%;padding:2px 9px;border-radius:999px;font-size:12px;font-weight:750;line-height:1.35;letter-spacing:.01em;overflow-wrap:anywhere;box-sizing:border-box}
-.hx-chip.hx-use{background:var(--hx-use-bg);color:var(--hx-use)}
+.hx-chip.hx-use{background:var(--hx-use-bg);color:var(--hx-use);border:1.5px solid var(--hx-use-border);font-weight:800}
 .hx-chip.hx-limit{background:var(--hx-limit-bg);color:var(--hx-limit)}
 .hx-chip.hx-ok{background:var(--hx-ok-bg);color:var(--hx-ok)}
 .hx-chip.hx-old{background:var(--hx-old-bg);color:var(--hx-old)}
@@ -551,7 +558,7 @@ html[data-quota-vnext="yes"] .cockpit-icon-tile .meter-text small{font-size:9px}
 .ub-row.hx-row .ub-when{font-size:13.5px;font-weight:650;color:var(--ink)}
 .ub-row.hx-row .ub-est{font-size:12px;color:var(--hx-detail)}
 .ub-state{display:inline-block;padding:2px 9px;border-radius:999px;font-size:11.5px;font-weight:780;line-height:1.35;overflow-wrap:anywhere;max-width:100%;box-sizing:border-box}
-.ub-state.under{background:var(--hx-use-bg);color:var(--hx-use)}
+.ub-state.under{background:var(--hx-use-bg);color:var(--hx-use);border:1.5px solid var(--hx-use-border);font-weight:800}
 .ub-state.over{background:var(--hx-limit-bg);color:var(--hx-limit)}
 .ub-state.ok{background:var(--hx-ok-bg);color:var(--hx-ok)}
 .ub-state.stale{background:var(--hx-old-bg);color:var(--hx-old)}
@@ -599,15 +606,15 @@ html[data-quota-vnext="yes"] .cockpit-icon-tile .meter-text small{font-size:9px}
 <body>
 <div class="layout"><nav aria-label="Main sections" class="side-nav" id="navigation"></nav>
 <main class="main-content" id="main">
-<header class="topbar"><div class="brand-line"><span aria-hidden="true" class="brand-icon">Q</span><div><div class="brand-title">Quota Control</div><div class="eyebrow">AI usage workspace</div></div></div><div class="top-date"><strong aria-label="Dhaka local time" id="localClock">Asia/Dhaka</strong><span id="lastEdit">Offline snapshot</span><button class="version-chip" id="versionChip" type="button" aria-label="App version 3.7.0, open build and release history">v3.7.0</button></div></header>
+<header class="topbar"><div class="brand-line"><span aria-hidden="true" class="brand-icon">Q</span><div><div class="brand-title">Quota Control</div><div class="eyebrow">AI usage workspace</div></div></div><div class="top-date"><strong aria-label="Dhaka local time" id="localClock">Asia/Dhaka</strong><span id="lastEdit">Offline snapshot</span><button class="version-chip" id="versionChip" type="button" aria-label="App version 3.7.1, open build and release history">v3.7.1</button></div></header>
 <section aria-live="polite" class="save-strip" id="saveStatus" role="status"></section>
-<div class="pwa-update-banner version-notice" id="versionNotice" role="status" hidden><button class="pwa-update-btn" id="versionNoticeOpen" type="button">Updated to v3.7.0 · See what's new</button><button class="version-notice-close" id="versionNoticeClose" type="button" aria-label="Dismiss update notice">×</button></div>
+<div class="pwa-update-banner version-notice" id="versionNotice" role="status" hidden><button class="pwa-update-btn" id="versionNoticeOpen" type="button">Updated to v3.7.1 · See what's new</button><button class="version-notice-close" id="versionNoticeClose" type="button" aria-label="Dismiss update notice">×</button></div>
 <div class="pwa-update-banner" id="pwaUpdateBanner" role="status" aria-live="polite" hidden><button class="pwa-update-btn" id="pwaUpdateRefresh" type="button">New version ready · Tap to refresh</button></div>
 <section aria-live="off" id="appview"></section>
 </main></div>
-<footer class="footnote">Browser-saved personal dashboard · Manual data only · No provider API or automatic cancellations <div class="footer-status" id="footerVersion">v3.7.0 · Browser storage</div></footer>
+<footer class="footnote">Browser-saved personal dashboard · Manual data only · No provider API or automatic cancellations <div class="footer-status" id="footerVersion">v3.7.1 · Browser storage</div></footer>
 <dialog id="cockpitDialog" class="cockpit-dialog" aria-labelledby="cockpitDialogTitle"></dialog>
-<div aria-hidden="true" aria-labelledby="sheetTitle" aria-modal="true" class="sheetback" id="sheetback" role="dialog"><div class="sheet"><div aria-hidden="true" class="grab"></div><div class="sheethead"><h2 id="sheetTitle">Edit quota</h2><button aria-label="Close editor" class="sheet-close" id="sheetClose" type="button">×</button></div><p class="form-hint" id="sheetHint"></p><form id="editForm" novalidate><p class="sheet-error" id="sheetError" role="alert" hidden></p><div class="form-grid" id="sheetFields"></div><div class="form-actions"><button class="btn" id="sheetCancel" type="button">Cancel</button><button class="btn primary" id="sheetSave" type="submit">Save changes</button></div></form></div></div>
+<div aria-hidden="true" aria-labelledby="sheetTitle" aria-modal="true" class="sheetback" id="sheetback" role="dialog"><div class="sheet"><div aria-hidden="true" class="grab"></div><div class="sheethead"><h2 id="sheetTitle" tabindex="-1">Edit quota</h2><button aria-label="Close editor" class="sheet-close" id="sheetClose" type="button">×</button></div><p class="form-hint" id="sheetHint"></p><form id="editForm" novalidate><p class="sheet-error" id="sheetError" role="alert" hidden></p><div class="form-grid" id="sheetFields"></div><div class="form-actions"><button class="btn" id="sheetCancel" type="button">Cancel</button><button class="btn primary" id="sheetSave" type="submit">Save changes</button></div></form></div></div>
 <input accept="application/json,.json" hidden="" id="filePicker" type="file"/>
 <noscript><div class="noscript">JavaScript is required to edit and view this offline dashboard.</div></noscript>
 <script id="bootstrap-data" type="application/json">
@@ -615,7 +622,7 @@ html[data-quota-vnext="yes"] .cockpit-icon-tile .meter-text small{font-size:9px}
   "meta": {
     "snapshot": "Awaiting one-time private data import",
     "timezone": "Asia/Dhaka",
-    "version": "3.7.0",
+    "version": "3.7.1",
     "updated": "",
     "source": "Private local browser; not uploaded to hosting"
   },
@@ -626,9 +633,10 @@ html[data-quota-vnext="yes"] .cockpit-icon-tile .meter-text small{font-size:9px}
 </script>
 <script>
 (()=>{'use strict';
-const STORE='ai-quota-control-center-v1', VERSION='3.7.0';
+const STORE='ai-quota-control-center-v1', VERSION='3.7.1';
 const BUILD_REVISION='source';
 const releaseHistory=[
+ ["3.7.1 · Android keyboard focus, stale-expiring prompt & urgent amber", "Stopped Quick Update chip taps and touch-screen sheet opens from popping up the Android keyboard over Reset and Save changes, surfaced expiring-soon stale pools inside Use first now with a 1-tap Update shortcut, and strengthened Under-use amber badge contrast."],
  ["3.7.0 · 1-tap date/time & mobile UX", "Added native calendar/clock picker, Resets-in hours/minutes helper, ±1h/±1d nudge chips, Plan date presets, side-by-side Remaining/Used inputs with 1-tap % chips and Just reset shortcut, deduplicated Quick Update header with Paste text jump, fixed Home Use-first alignment and model visibility, compacted the mobile top bar, and stopped bottom-nav scroll bleed."],
  ["3.6.3 · Validation, guard & a11y hardening", "Rejected non-string/non-number usage values on import/load, enforced shared-origin/recovery/stale-tab entry guards before confirm or parse, replaced raw JSON/OCR error echoes with safe messages, added base CSP, raised remaining controls to 44px, moved footer outside main, and improved focus-ring contrast."],
  ["3.6.2 · Clearer plan deletion", "Plan details now show the linked quota count with a Manage linked quotas shortcut; deleting a plan with linked quotas states how many linked quotas to reassign or delete first; deleting a quota from the provider sheet keeps the sheet open; dialog Delete enforces the shared GitHub Pages and recovery guards."],
@@ -2094,9 +2102,22 @@ function ubRowMarkup(row,now){
 function useFirstRows(now=Date.now()){
  return ubBoardRows(data,now).filter(r=>r.type==='quota'&&r.state!=='stale'&&Number.isFinite(r.used)&&r.used<100&&r.deadline&&r.deadline.what!=='Reset passed'&&ubEnd(r.deadline)>now);
 }
+function useFirstStaleSoon(now=Date.now()){
+ return ubBoardRows(data,now).filter(r=>r.type==='quota'&&r.state==='stale'&&r.deadline&&r.deadline.what!=='Reset passed'&&ubEnd(r.deadline)>now&&(ubEnd(r.deadline)-now)<=48*3600000&&(!Number.isFinite(r.used)||r.used<100));
+}
 function useFirstMarkup(now=Date.now()){
- const rows=useFirstRows(now),top=rows.slice(0,3),head='<h2 id="useFirstTitle" tabindex="-1">Use first now</h2>';
- if(!top.length)return head+'<p class="use-first-empty">No quota with balance left and an upcoming reset or access end. See the Use-before board below.</p>';
+ const rows=useFirstRows(now),top=rows.slice(0,3),staleSoon=useFirstStaleSoon(now).slice(0,2),head='<h2 id="useFirstTitle" tabindex="-1">Use first now</h2>';
+ const staleBlock=staleSoon.length?`<div class="use-first-stale-check" aria-label="Expiring soon stale balances"><p class="use-first-stale-head">Expiring soon · check balance (${staleSoon.length})</p>${staleSoon.map(r=>{
+  const q=r.q,s=r.s,w={weekly:'Weekly','5h':'5-hour',custom:'Custom'}[q.window]||q.window;
+  const sibs=data.quotas.filter(x=>x.subId===s.id),suffix=poolDisambigSuffix(q,sibs);
+  const planName=planDisplayName(s),acct=planAccountText(s),m=String(q.model||'').trim();
+  const sub=[sibs.length>1&&m&&!isDuplicateWindowLabel(m,q.window)&&!planName.toLowerCase().includes(m.toLowerCase())?m:'',suffix].filter(Boolean).join(' · ');
+  const label=[planName,sub].filter(Boolean).join(' · ');
+  const bal=Number.isFinite(r.used)?`Last saved ${ubPct(100-r.used)} left · `:'';
+  const aria=['Check balance',planName,sub,w,acct].filter(Boolean).join(' · ');
+  return `<div class="use-first-stale-item"><div class="use-first-stale-info"><strong>${escapeHTML(label)}</strong><small>${escapeHTML(bal+hxLeftText(r.deadline,now))}</small></div><button type="button" class="tiny-btn" data-quick="${escapeHTML(q.id)}" aria-label="${escapeHTML(aria)}">Update</button></div>`;
+ }).join('')}</div>`:'';
+ if(!top.length)return head+'<p class="use-first-empty">No quota with balance left and an upcoming reset or access end. See the Use-before board below.</p>'+staleBlock;
  return head+`<ol>${top.map(r=>{
   const q=r.q,w={weekly:'Weekly','5h':'5-hour',custom:'Custom'}[q.window]||q.window;
   const kind=[w,isDuplicateWindowLabel(q.model,q.window)?'':q.model].filter(Boolean).join(' · ');
@@ -2114,7 +2135,7 @@ function useFirstMarkup(now=Date.now()){
   const modelSub=[baseSub,suffix].filter(Boolean).join(' · ');
   const quickAria=['Quick update',planName,modelSub,w,account].filter(Boolean).join(' · ');
   return `<li class="use-first-row hx-row" data-row-key="q:${escapeHTML(q.id)}" data-ub-state="${r.state}"><button type="button" class="use-first-main-btn" data-open-provider="${escapeHTML(r.s.id)}" data-focus-pool="${escapeHTML(q.id)}"><span class="hx-head"><span class="hx-head-left"><strong class="hx-title">${escapeHTML(planName)}</strong>${modelSub?`<span class="hx-model-sub">${escapeHTML(modelSub)}</span>`:''}</span><span class="use-first-left hx-big hx-${tone}">${escapeHTML(ubPct(100-r.used))} left</span></span><small class="use-first-note hx-chip hx-${tone} ${soon?'soon':r.state}">${escapeHTML(note)}</small><span class="use-first-main hx-main">${escapeHTML(hxLeftText(d,now))}</span><small class="hx-detail">${escapeHTML(detail)}</small></button><button type="button" class="tiny-btn use-first-quick" data-quick="${escapeHTML(q.id)}" aria-label="${escapeHTML(quickAria)}">Update</button></li>`;
- }).join('')}</ol>${rows.length>3?`<p class="use-first-more">${rows.length-3} more on the Use-before board below.</p>`:''}`;
+ }).join('')}</ol>${rows.length>3?`<p class="use-first-more">${rows.length-3} more on the Use-before board below.</p>`:''}${staleBlock}`;
 }
 function useBeforeMarkup(now=Date.now()){
  const rows=ubBoardRows(data,now);
@@ -2637,7 +2658,9 @@ function edit(kind,id,quick=false,itemId=null){
  $('#sheetback').classList.add('open');$('#sheetback').setAttribute('aria-hidden','false');
  document.body.style.overflow='hidden';$('#sheetError').hidden=true;
  history.pushState({quotaOverlay:'editor'},'',location.href);overlayMode='editor';
- $('#editForm').querySelector('input,select,textarea')?.focus();
+ const isCoarse=typeof matchMedia==='function'&&matchMedia('(pointer: coarse)').matches;
+ if(quick&&isCoarse)$('#sheetTitle')?.focus({preventScroll:true});
+ else $('#editForm').querySelector('input,select,textarea')?.focus();
 }
 function closeSheet(after=null){if(editor)editor.cancelled=true;const fn=typeof after==='function'?after:null;if(!fn)returnToProvider=null;if(overlayMode==='editor'){releaseOverlay(fn?()=>{returnToProvider=null;fn();}:null);return;}closeSheetCore();returnToProvider=null;if(fn)fn()}
 function validateItem(kind,item,quick=false){if(kind==='quota'){if(!item.model.trim())return 'Model name is required.';if(item.used!==''&&(!Number.isFinite(+item.used)||+item.used<0||+item.used>100))return 'Usage must be 0–100 or blank.';if(item.nextReset&&!parseBD(item.nextReset))return 'Invalid reset date. Use YYYY-MM-DD or YYYY-MM-DD HH:mm.';if(item.behavior==='usage-triggered')item.project=false;const hours=item.cycleHours,checkCycle=quick?validCycleHoursLegacy:validCycleHours;if(hours!==''&&!checkCycle(hours))return 'Projection interval must be between 1 minute and 8760 hours.';if(!data.subs.some(s=>s.id===item.subId))return 'Select a valid subscription first.';if(isGrokProvider(subFor(item).provider)&&item.window==='5h')return 'No Grok 5-hour quota is tracked; choose Weekly or Custom.'}if(kind==='sub'){if(!item.endDate)item.endDateVerified=false;if(!item.plan.trim())return 'Plan name is required.';if([item.cancelDate,item.endDate].some(x=>x&&!parseBD(x)))return 'Invalid subscription date.';if(!validRenewDayStrict(item.renewDay))return 'Renewal day must be 1–31.'}if(kind==='milestone'&&item.date&&!parseBD(item.date))return 'Invalid deadline date.';if(kind==='milestone'&&!item.title.trim())return 'Deadline title required.';return ''}
@@ -3260,7 +3283,6 @@ const cockpitDialog=$('#cockpitDialog');
   const paired=$('#sheetFields [data-date-picker-for="'+name+'"]');
   if(paired)paired.value=val?toNativeDateValue(val,paired.type==='date'):'';
   target.dispatchEvent(new Event('input',{bubbles:true}));
-  target.focus();
  };
  const bShift=e.target.closest('button[data-date-shift]');
  if(bShift){
@@ -3332,7 +3354,6 @@ const cockpitDialog=$('#cockpitDialog');
   const delta=Number(bRemNudge.dataset.quickRemNudge);
   rem.value=String(Math.max(0,Math.min(100,Number((cur+delta).toFixed(4)))));
   rem.dispatchEvent(new Event('input',{bubbles:true}));
-  rem.focus();
   return;
  }
  const bRem=e.target.closest('button[data-quick-rem]');
@@ -3340,7 +3361,6 @@ const cockpitDialog=$('#cockpitDialog');
   const rem=$('#sheetFields [name="remaining"]');if(!rem)return;
   rem.value=bRem.dataset.quickRem;
   rem.dispatchEvent(new Event('input',{bubbles:true}));
-  rem.focus();
   return;
  }
  const bReset=e.target.closest('button[data-quick-just-reset]');

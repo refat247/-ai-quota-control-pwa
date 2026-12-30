@@ -2,6 +2,13 @@
 
 Quota Control history from the original offline HTML through PR #34 and Option 1 PWA Polish. Pull request numbers distinguish updates that shared the same app version. Merged work and offline milestones are listed without inferring separate Firebase deployments.
 
+## [3.7.1] · Android keyboard focus, expiring-stale prompt & urgent amber (30 Dec 2026)
+
+Bounded mobile UX bug-fix pack (no storage key or data format change):
+- **Android keyboard focus fix:** Stopped Quick Update chip taps (`-10%`/`+10%`, `100%–0%`, `Just reset`, date shift/nudge/Month-end/Clear/`Set time`) from calling `input.focus()`, and focused `#sheetTitle` (`tabindex="-1"`) when opening Quick Update on touch (`pointer: coarse`) devices so the Android soft keyboard no longer pops up and covers `Reset` and `Save changes`.
+- **Expiring-soon stale pool prompt in `Use first now`:** Pools with `STALE / Old reading` whose upcoming reset or verified access end is within 48 hours now surface in a compact `Expiring soon · check balance` strip inside `Use first now` with a 1-tap `Update` button.
+- **Stronger Under-use amber badge:** Raised Under-use chip contrast (`#7C2D00` on `#FFE0B2` with `#D96B00` border, 8.2:1 WCAG AAA) while keeping it clearly distinct from Red `At limit` / `Over-use`.
+
 ## [3.7.0] · 1-tap date/time & mobile UX (30 Dec 2026)
 
 Owner-approved mobile UX ergonomics update (no storage key or data format change):

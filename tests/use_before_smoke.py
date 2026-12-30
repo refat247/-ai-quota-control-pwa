@@ -1710,7 +1710,7 @@ def run_rubric_edge(browser, origin, width, height):
     print(f'PASS rubric-edge {width}x{height}: {len(R)} checks (I1 I2 I3 I5 I6 I7 I8) on the section 4 edge fixture')
 
 
-HX_BG = {'use': 'rgb(253, 240, 217)', 'limit': 'rgb(253, 236, 236)', 'ok': 'rgb(217, 244, 247)', 'old': 'rgb(233, 238, 239)'}
+HX_BG = {'use': 'rgb(255, 224, 178)', 'limit': 'rgb(253, 236, 236)', 'ok': 'rgb(217, 244, 247)', 'old': 'rgb(233, 238, 239)'}
 HX_STATE = {'under': 'use', 'over': 'limit', 'ok': 'ok', 'stale': 'old'}
 
 
@@ -2880,8 +2880,8 @@ def run_sw_upgrade_smoke(browser):
                 await reg.update();
                 for (let i = 0; i < 60; i++) {
                     const keys = await caches.keys();
-                    if (keys.includes('ai-quota-shell-v3-7-0') && !keys.includes('ai-quota-shell-v3-6-2')) {
-                        const c = await caches.open('ai-quota-shell-v3-7-0');
+                    if (keys.includes('ai-quota-shell-v3-7-1') && !keys.includes('ai-quota-shell-v3-6-2')) {
+                        const c = await caches.open('ai-quota-shell-v3-7-1');
                         const cachedUrls = (await c.keys()).map(r => new URL(r.url).pathname);
                         return {keys, cachedUrls};
                     }
@@ -2889,23 +2889,23 @@ def run_sw_upgrade_smoke(browser):
                 }
                 return {keys: await caches.keys(), cachedUrls: [], state: reg.installing?.state || reg.waiting?.state || reg.active?.state};
             }""")
-            assert 'ai-quota-shell-v3-7-0' in upgraded['keys'] and 'ai-quota-shell-v3-6-2' not in upgraded['keys'], upgraded
+            assert 'ai-quota-shell-v3-7-1' in upgraded['keys'] and 'ai-quota-shell-v3-6-2' not in upgraded['keys'], upgraded
             assert '/index.html' not in upgraded['cachedUrls'] and '/' in upgraded['cachedUrls'], f'duplicate HTML precache alias: {upgraded}'
-            # Reload online to pick up candidate v3.7.0 HTML, verify version + byte-identical localStorage, then reload offline.
+            # Reload online to pick up candidate v3.7.1 HTML, verify version + byte-identical localStorage, then reload offline.
             page.reload(wait_until='networkidle')
-            assert page.locator('#versionChip').inner_text().strip() == 'v3.7.0', page.locator('#versionChip').inner_text()
+            assert page.locator('#versionChip').inner_text().strip() == 'v3.7.1', page.locator('#versionChip').inner_text()
             assert storage(page) == populated, 'SW upgrade mutated stored data'
             ctx.set_offline(True)
             page.reload(wait_until='domcontentloaded')
-            assert page.locator('#versionChip').inner_text().strip() == 'v3.7.0'
+            assert page.locator('#versionChip').inner_text().strip() == 'v3.7.1'
             assert 'Upgrade Test Plan' in page.locator('#appview').inner_text()
             assert storage(page) == populated
             page.goto(origin + 'index.html', wait_until='domcontentloaded')
-            assert page.locator('#versionChip').inner_text().strip() == 'v3.7.0'
+            assert page.locator('#versionChip').inner_text().strip() == 'v3.7.1'
             assert 'Upgrade Test Plan' in page.locator('#appview').inner_text()
             assert not errs, errs
             ctx.close()
-        print('PASS D20 exact baseline SW upgrade: b9210e6b (v3.6.2) -> candidate dist/ (v3.7.0) activated, old cache purged, single canonical ./ precache, data preserved offline')
+        print('PASS D20 exact baseline SW upgrade: b9210e6b (v3.6.2) -> candidate dist/ (v3.7.1) activated, old cache purged, single canonical ./ precache, data preserved offline')
     finally:
         shutil.rmtree(stage, ignore_errors=True)
 
