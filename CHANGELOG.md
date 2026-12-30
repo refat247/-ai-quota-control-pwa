@@ -10,6 +10,7 @@ Bounded mobile UX bug-fix pack (no storage key or data format change):
 - **1-tap `Still XX% · confirm now` in Quick Update:** Lets the owner refresh a stale reading's timestamp when the balance has not changed, without typing a number or triggering the keyboard, while keeping date-only `D02` staleness guards intact.
 - **Stronger Under-use amber badge:** Raised Under-use chip contrast (`#7C2D00` on `#FFE0B2` with `#D96B00` border, 8.2:1 WCAG AAA) while keeping it clearly distinct from Red `At limit` / `Over-use`.
 - **Home scan & confirmation polish:** Added a direct 1-tap `Update` button on `Check before starting`, compacted `Next weekly reset` when it duplicates `Use first now` #1, arranged 2+ Custom pools in a 2-column grid on account cards, muted/compacted `Access ended` cards on Home, and added a brief `Saved` toast after committing edits.
+- **Cross-tab real-phone polish (`Plans`, `Quotas`, `Backup` & Sheet):** Fixed `Plans` tiles to show verified `Access ended` / `Access ends` / `Planned cancel` dates instead of contradicting Home with `Unknown renewal` or `Nd left`, switched mobile `Quotas` provider shortcuts from 3 cramped columns to 2 readable columns, masked the bottom of sticky `.form-actions` so scrolled fields never peek underneath `Cancel / Save changes`, and added `▾ / ▴` disclosure chevrons to `Backup` `<details>` headings.
 
 ## [3.7.0] · 1-tap date/time & mobile UX (30 Dec 2026)
 

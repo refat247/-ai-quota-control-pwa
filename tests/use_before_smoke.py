@@ -3084,9 +3084,13 @@ def run_v370_ux(browser, origin, width, height):
     expect(p.locator('#saveToast')).to_contain_text('Saved · 86% left')
     expect(p.locator('#homeUseFirst .use-first-row')).to_have_count(2)
     expect(p.locator('#homeUseFirst .use-first-stale-check')).to_have_count(0)
+    # v3.7.1 Plans truth parity: cancel-planned/trial with verified endDate shows Access ends (not Unknown renewal); non-cancelled plan with past verified endDate shows Access ended
+    p.locator('[data-tab="subscriptions"]').first.click()
+    expect(p.locator('.cockpit-plan-tile[data-open-plan="s2"]')).to_contain_text('Access ends 31 Dec 2026')
+    expect(p.locator('.cockpit-plan-tile[data-open-plan="s2"]')).not_to_contain_text('Unknown renewal')
     assert not errs, errs
     ctx.close()
-    print(f'PASS v370-ux {width}x{height}: D01-D10 + R2 D01-D06 + v3.7.1 shortcuts, focus, stale-prompt, confirm-same, compact home & toast')
+    print(f'PASS v370-ux {width}x{height}: D01-D10 + R2 D01-D06 + v3.7.1 shortcuts, focus, stale-prompt, confirm-same, compact home, Plans parity & toast')
 
 
 def main():
