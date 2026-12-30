@@ -2880,7 +2880,7 @@ def run_sw_upgrade_smoke(browser):
                 await reg.update();
                 for (let i = 0; i < 60; i++) {
                     const keys = await caches.keys();
-                    if (keys.includes('ai-quota-shell-v3-7-1') && !keys.includes('ai-quota-shell-v3-6-2')) {
+                    if (keys.includes('ai-quota-shell-v3-7-1') && !keys.includes('ai-quota-shell-v3-6-2') && reg.active && navigator.serviceWorker.controller === reg.active) {
                         const c = await caches.open('ai-quota-shell-v3-7-1');
                         const cachedUrls = (await c.keys()).map(r => new URL(r.url).pathname);
                         return {keys, cachedUrls};
@@ -3128,8 +3128,8 @@ def run_v370_ux(browser, origin, width, height):
             {'id': 'r2', 'provider': 'Beta', 'plan': 'Beta Plan', 'emails': 'b@example.com', 'status': 'keep', 'renewDay': '', 'cancelDate': '', 'endDate': '2027-01-01 12:00', 'endDateVerified': True, 'credit': '', 'memo': ''},
         ],
         'quotas': [
-            {'id': 'rq1', 'subId': 'r1', 'model': 'Core', 'scope': '', 'window': 'weekly', 'cycleHours': '', 'used': '0.0000012345678901234567', 'nextReset': '2026-12-30 10:00', 'behavior': 'manual', 'project': False, 'verified': True, 'note': '', 'usageReading': {'recordedAt': '2026-12-28T09:00:00.000Z', 'source': 'manual'}},
-            {'id': 'rq2', 'subId': 'r2', 'model': 'Core', 'scope': '', 'window': 'weekly', 'cycleHours': '', 'used': '10', 'nextReset': '2027-01-01 12:00', 'behavior': 'manual', 'project': False, 'verified': True, 'note': '', 'usageReading': {'recordedAt': '2026-12-28T09:00:00.000Z', 'source': 'manual'}},
+            {'id': 'rq1', 'subId': 'r1', 'model': 'Core', 'scope': '', 'window': 'weekly', 'cycleHours': '', 'used': '0.000001234567890123456789', 'nextReset': '2026-12-30 10:00', 'behavior': 'manual', 'project': False, 'verified': True, 'note': '', 'usageReading': {'recordedAt': '2026-12-28T09:00:00.000Z', 'source': 'manual'}},
+            {'id': 'rq2', 'subId': 'r2', 'model': 'Core', 'scope': '', 'window': 'weekly', 'cycleHours': '', 'used': '0x10', 'nextReset': '2027-01-01 12:00', 'behavior': 'manual', 'project': False, 'verified': True, 'note': '', 'usageReading': {'recordedAt': '2026-12-28T09:00:00.000Z', 'source': 'manual'}},
         ],
         'milestones': [],
     }
@@ -3144,10 +3144,17 @@ def run_v370_ux(browser, origin, width, height):
     expect(p.locator('#sheetback')).not_to_be_visible()
     expect(p.locator('#saveToast')).to_have_text('Changes saved')
     saved_rq1 = next(q for q in json.loads(storage(p))['quotas'] if q['id'] == 'rq1')
-    assert saved_rq1['used'] == '0.0000012345678901234567', f'R2 P2-01 decimal precision drift: {saved_rq1["used"]}'
+    assert saved_rq1['used'] == '0.000001234567890123456789', f'R4 24-digit decimal precision drift: {saved_rq1["used"]}'
+    # R4 P0: legacy hex syntax "0x10" (16% used) must NOT be wiped on Still 84% confirm -> Save
+    p.locator('#homeUseFirst .use-first-stale-check [data-quick="rq2"]').click()
+    p.locator('[data-quick-confirm-same="true"]').click()
+    p.locator('#sheetSave').click()
+    expect(p.locator('#sheetback')).not_to_be_visible()
+    saved_rq2 = next(q for q in json.loads(storage(p))['quotas'] if q['id'] == 'rq2')
+    assert saved_rq2['used'] == '0x10', f'R4 P0 legacy hex used wiped/altered: {saved_rq2["used"]}'
     assert not errs, errs
     ctx.close()
-    print(f'PASS v370-ux {width}x{height}: v3.7.0 D01-D10 + R2 D01-D06 + v3.7.1 keyboard/scroll/stale-prompt/confirm/Plans-live/precision/overflow verified')
+    print(f'PASS v370-ux {width}x{height}: v3.7.0 D01-D10 + R2 D01-D06 + v3.7.1 keyboard/scroll/stale-prompt/confirm-exact-and-hex/Plans-live/overflow verified')
 
 
 def main():

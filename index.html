@@ -462,8 +462,8 @@ html[data-quota-vnext="yes"][data-quota-density="comfortable"] .cockpit[data-das
 #homeNextWeekly .weekly-next.is-compact .priority-left{font-size:15px}
 #homeNextWeekly .weekly-next.is-compact .priority-deadline{font-size:12px}
 #homeNextWeekly .weekly-next.is-compact .priority-account{font-size:11px}
-.confirm-same-btn{background:#F0FAF8;border-color:#0E6B78;color:#085463;font-weight:750}
-.confirm-same-btn[aria-pressed="true"]{background:#085463;border-color:#085463;color:#fff}
+.quick-pct-chips .confirm-same-btn{background:#F0FAF8;border-color:#0E6B78;color:#085463;font-weight:750}
+.quick-pct-chips .confirm-same-btn[aria-pressed="true"]{background:#085463;border-color:#085463;color:#fff}
 .save-toast{position:fixed;left:50%;bottom:calc(74px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:25;background:#085463;color:#fff;padding:8px 16px;border-radius:999px;font-size:13px;font-weight:750;box-shadow:0 8px 22px rgba(8,52,63,.24);pointer-events:none;max-width:calc(100vw - 32px);text-align:center}
 @media(min-width:990px){.save-toast{bottom:24px}}
 .dialog-save-status{margin:0 0 8px;padding:7px 12px;border-radius:10px;background:#D9F4F7;color:#085463;font-size:12.5px;font-weight:750}
@@ -2009,7 +2009,7 @@ function nextWeeklyMarkup(now=Date.now(),boardRows=null){
  const when=`${fullFmt.format(new Date(reset.ms))} Dhaka${uncertain?' · access also ends on this date':''}`;
  const warning=stale?'<span class="hx-chip hx-old">Last saved</span>':Number.isFinite(remaining)?quotaWarning(100-remaining,reset,now):'';
  const leftText=Number.isFinite(remaining)?(stale?'Last saved: ':'')+quotaPercent(remaining)+' Left':'Left unknown';
- return `<div class="weekly-next${dupTop?' is-compact':''}"><h3>Next weekly reset</h3><button type="button" data-open-provider="${escapeHTML(s.id)}"><strong>${escapeHTML(plan)}</strong><span class="priority-left${stale?' quota-last-saved':''}">${leftText}</span>${warning}<small class="priority-deadline">${escapeHTML(when)}</small>${account?`<small class="priority-account">${escapeHTML(account)}</small>`:''}</button></div>`;
+ return `<div class="weekly-next${dupTop?' is-compact':''}"><h3>Next weekly reset</h3><button type="button" data-open-provider="${escapeHTML(s.id)}" data-focus-pool="${escapeHTML(q.id)}"><strong>${escapeHTML(plan)}</strong><span class="priority-left${stale?' quota-last-saved':''}">${leftText}</span>${warning}<small class="priority-deadline">${escapeHTML(when)}</small>${account?`<small class="priority-account">${escapeHTML(account)}</small>`:''}</button></div>`;
 }
 function weeklyPriorityMarkup(now=Date.now()){
  const {rows,unchecked,cancelSoon}=weeklyPriority(now);
@@ -2021,7 +2021,7 @@ function weeklyPriorityMarkup(now=Date.now()){
   const account=[planAccountText(s),q.model===s.plan?'':q.model,windowName].filter(Boolean).join(' · ');
   const warning=stale?'<span class="hx-chip hx-old">Last saved</span>':quotaWarning(100-remaining,q.window==='weekly'?reset:null,now);
   const leftText=Number.isFinite(remaining)?(stale?'Last saved: ':'')+quotaPercent(remaining)+' left':'Left unknown';
-  return `<button type="button" data-open-provider="${escapeHTML(s.id)}" data-row-key="w:${escapeHTML(q.id)}"><strong>${escapeHTML(plan)}</strong><span class="priority-left${stale?' quota-last-saved':''}">${leftText}</span>${warning}<small class="priority-deadline">${escapeHTML(when)}</small><small class="priority-account">${escapeHTML(account)}</small></button>`;
+  return `<button type="button" data-open-provider="${escapeHTML(s.id)}" data-focus-pool="${escapeHTML(q.id)}" data-row-key="w:${escapeHTML(q.id)}"><strong>${escapeHTML(plan)}</strong><span class="priority-left${stale?' quota-last-saved':''}">${leftText}</span>${warning}<small class="priority-deadline">${escapeHTML(when)}</small><small class="priority-account">${escapeHTML(account)}</small></button>`;
  };
  const items=rows.slice(0,3).map(row=>{
   const {expiryFirst,deadline}=row;
@@ -2363,7 +2363,7 @@ function visualDialog(kind,id,opener=null){
  if(supportsDuet(s))body+=duetCard(s);
  body+=resetInventoryCard(s)+creditPoolsCard(s);
  body+=`<div class="button-row sheet-secondary-actions"><button class="btn sm" data-pin-provider="${escapeHTML(s.id)}">${isPinnedProvider(s.id)?'★ Pinned':'☆ Pin'}</button><button class="btn sm" data-edit="sub" data-id="${escapeHTML(s.id)}">Edit plan</button><button class="btn sm" data-new="quota" data-sub-id="${escapeHTML(s.id)}">+ Add model</button></div>`;
- }else if(kind==='plan'){const s=data.subs.find(x=>x.id===id);if(!s)return;[cl,av]=providerStyle(s.provider);title=s.provider;sub=s.plan;body=planCard(s);}
+ }else if(kind==='plan'){const s=data.subs.find(x=>x.id===id);if(!s)return;[cl,av]=providerStyle(s.provider);title=s.provider;sub=[s.plan,planAccountText(s)].filter(Boolean).join(' · ');body=planCard(s);}
  else if(kind==='events'){title=id==='past'?'Past timestamps':'All tracked dates';const items=allEvents().filter(e=>id==='past'?difference(e.date).state==='expired':true);sub=items.length+' events';body=`<div class="cockpit-event-list">${items.map(eventRow).join('')||'<div class="cockpit-tiles-empty">Nothing tracked</div>'}</div>`;}
  else if(kind==='milestones'){title='Custom milestones';sub=data.milestones.length+' entries';body=`<button class="btn primary" data-new="milestone">+ Add milestone</button>`+data.milestones.map(m=>`<div class="cockpit-detail-row"><div class="cockpit-detail-text"><strong>${escapeHTML(m.title)}</strong><small>${escapeHTML(fmtDate(m.date))} · ${escapeHTML(m.note)}</small></div><button class="tiny-btn" data-edit="milestone" data-id="${escapeHTML(m.id)}">Edit</button></div>`).join('');}
  d.innerHTML=`<div class="cockpit-dialog-inner"><div class="cockpit-dialog-grab"></div><div class="cockpit-dialog-head"><span class="cockpit-avatar ${cl}">${av}</span><div style="min-width:0;flex:1"><h2 id="cockpitDialogTitle">${escapeHTML(title)}</h2><small>${escapeHTML(sub)}</small></div><button class="cockpit-dialog-close" data-close-cockpit="true" aria-label="Close details">×</button></div>${body}<p class="cockpit-nav-note">Manual, browser-local data. No provider API sync.</p></div>`;d.showModal();history.pushState({quotaOverlay:'dialog'},'',location.href);overlayMode='dialog';d.querySelector('[data-close-cockpit]').focus();
@@ -2637,6 +2637,11 @@ function refreshLive(opts=null){
    updatePublicResetStatus();
   }
  }
+ const toastEl=$('#saveToast');
+ if(toastEl&&!toastEl.hidden&&toastEl.dataset.savedQuotaId){
+  const tq=data.quotas.find(x=>x.id===toastEl.dataset.savedQuotaId);
+  if(!tq||quotaLastSaved(tq,now)){toastEl.textContent='Changes saved';delete toastEl.dataset.savedQuotaId;}
+ }
  refreshOpenSheetStatus();
 }
 // An open provider or plan sheet re-evaluates its pool rows on the same tick as the board (S9), so Home and the
@@ -2741,7 +2746,7 @@ function quickSheetTitle(item){
  const head=model&&plan&&model.toLowerCase().startsWith(plan.toLowerCase())?model:[plan,model].filter(Boolean).join(' · ');
  return ['Quick update',head,suffix,acct,win].filter(Boolean).join(' · ');
 }
-function field(name,label,type,value){const rawV=value??'',trimV=typeof rawV==='string'?rawV.trim():rawV,v=name==='renewDay'?(trimV===''?'':validRenewDay(trimV)?String(Number(trimV)):rawV):name==='used'?(trimV===''?'':Number.isFinite(quotaUsed(rawV))?String(quotaUsed(rawV)):rawV):name==='cycleHours'?(trimV===''?'':validCycleHoursLegacy(rawV)?String(Number(trimV)):rawV):rawV,safe=escapeHTML(v);let control='';if(type==='checkbox')return `<label class="inline-check full"><input name="${name}" type="checkbox" ${v===true?'checked':''}> ${escapeHTML(label)}</label>`;if(type==='date-text'){const dateOnly=name==='cancelDate',nativeVal=escapeHTML(toNativeDateValue(v,dateOnly)),isPlanDate=name==='endDate'||name==='cancelDate';const chips=isPlanDate?`<span class="date-chip-row"><button type="button" data-date-shift="168" data-date-target="${name}">+7d</button><button type="button" data-date-shift="336" data-date-target="${name}">+14d</button><button type="button" data-date-shift="720" data-date-target="${name}">+30d</button><button type="button" data-date-monthend="${name}">Month end</button><button type="button" data-date-nudge="-24" data-date-target="${name}">-1d</button><button type="button" data-date-nudge="24" data-date-target="${name}">+1d</button><button type="button" class="date-chip-clear" data-date-clear="${name}">Clear</button></span>`:`<span class="date-chip-row"><button type="button" data-date-shift="5" data-date-target="${name}">Now +5h</button><button type="button" data-date-shift="24" data-date-target="${name}">Now +1d</button><button type="button" data-date-shift="168" data-date-target="${name}">Now +7d</button><button type="button" data-date-nudge="-1" data-date-target="${name}">-1h</button><button type="button" data-date-nudge="1" data-date-target="${name}">+1h</button><button type="button" data-date-nudge="-24" data-date-target="${name}">-1d</button><button type="button" data-date-nudge="24" data-date-target="${name}">+1d</button><button type="button" class="date-chip-clear" data-date-clear="${name}">Clear</button></span>`;return `<div class="formlabel date-field-group"><label for="f-${name}">${escapeHTML(label)}</label><span class="date-input-wrap"><input id="f-${name}" type="text" name="${name}" value="${safe}" placeholder="${dateOnly?'2026-12-31':'2026-11-18 09:00'}" inputmode="text"><span class="date-picker-btn" title="Pick date${dateOnly?'':' and time'}"><span aria-hidden="true">📅</span><input type="${dateOnly?'date':'datetime-local'}" class="date-native-picker" data-date-picker-for="${name}" value="${nativeVal}" aria-label="Pick ${escapeHTML(label)}"></span></span>${chips}</div>`;}if(type==='textarea')control=`<textarea name="${name}" rows="3">${safe}</textarea>`;else if(type==='select-sub')control=`<select name="${name}">${data.subs.map(s=>`<option value="${escapeHTML(s.id)}" ${v===s.id?'selected':''}>${escapeHTML(accountLabel(s))}</option>`).join('')}</select>`;else if(type==='select-window')control=`<select name="${name}">${[['weekly','Weekly'],['5h','5-hour'],['custom','Custom / Bot']].map(([k,l])=>`<option value="${k}" ${k===v?'selected':''}>${l}</option>`).join('')}</select>`;else if(type==='select-behavior')control=`<select name="${name}">${[['usage-triggered','Usage-triggered / manual'],['time-driven','Time-driven / optional projection'],['weekly-scheduled','Weekly schedule'],['manual','Manual only']].map(([k,l])=>`<option value="${k}" ${v===k?'selected':''}>${l}</option>`).join('')}</select>`;else if(type==='select-status'){const knownStatus=Object.prototype.hasOwnProperty.call(statusNames,v);control=`<select name="${name}">${knownStatus?'':`<option value="${escapeHTML(v)}" selected>${v?escapeHTML('Unknown ('+v+')'):'Unknown (not set)'}</option>`}${Object.entries(statusNames).map(([k,l])=>`<option value="${k}" ${v===k?'selected':''}>${escapeHTML(l)}</option>`).join('')}</select>`;}else control=`<input type="${type==='number'?'number':'text'}" name="${name}" value="${safe}" ${type==='number'?(['used','remaining'].includes(name)?'step="any" min="0" max="100" inputmode="decimal"':'step="any" inputmode="decimal"'):''}>`;return `<label class="formlabel ${['model','scope','note','emails','memo','credit','plan','title'].includes(name)?'full':''}">${escapeHTML(label)}${control}</label>`}
+function field(name,label,type,value){const rawV=value??'',trimV=typeof rawV==='string'?rawV.trim():rawV,v=name==='renewDay'?(trimV===''?'':validRenewDay(trimV)?String(Number(trimV)):rawV):name==='used'?(trimV===''?'':Number.isFinite(quotaUsed(rawV))?String(quotaUsed(rawV)):rawV):name==='cycleHours'?(trimV===''?'':validCycleHoursLegacy(rawV)?String(Number(trimV)):rawV):rawV,safe=escapeHTML(v);let control='';if(type==='checkbox')return `<label class="inline-check full"><input name="${name}" type="checkbox" ${v===true?'checked':''}> ${escapeHTML(label)}</label>`;if(type==='date-text'){const dateOnly=name==='cancelDate',nativeVal=escapeHTML(toNativeDateValue(v,dateOnly)),isPlanDate=name==='endDate'||name==='cancelDate';const chips=isPlanDate?`<span class="date-chip-row"><button type="button" data-date-shift="168" data-date-target="${name}">+7d</button><button type="button" data-date-shift="336" data-date-target="${name}">+14d</button><button type="button" data-date-shift="720" data-date-target="${name}">+30d</button><button type="button" data-date-monthend="${name}">Month end</button><button type="button" data-date-nudge="-24" data-date-target="${name}">-1d</button><button type="button" data-date-nudge="24" data-date-target="${name}">+1d</button><button type="button" class="date-chip-clear" data-date-clear="${name}">Clear</button></span>`:`<span class="date-chip-row"><button type="button" data-date-shift="5" data-date-target="${name}">Now +5h</button><button type="button" data-date-shift="24" data-date-target="${name}">Now +1d</button><button type="button" data-date-shift="168" data-date-target="${name}">Now +7d</button><button type="button" data-date-nudge="-1" data-date-target="${name}">-1h</button><button type="button" data-date-nudge="1" data-date-target="${name}">+1h</button><button type="button" data-date-nudge="-24" data-date-target="${name}">-1d</button><button type="button" data-date-nudge="24" data-date-target="${name}">+1d</button><button type="button" class="date-chip-clear" data-date-clear="${name}">Clear</button></span>`;return `<div class="formlabel date-field-group"><label for="f-${name}">${escapeHTML(label)}</label><span class="date-input-wrap"><input id="f-${name}" type="text" name="${name}" value="${safe}" placeholder="${dateOnly?'2026-12-31':'2026-11-18 09:00'}" inputmode="text"><span class="date-picker-btn" title="Pick date${dateOnly?'':' and time'}"><span aria-hidden="true">📅</span><input type="${dateOnly?'date':'datetime-local'}" class="date-native-picker" data-date-picker-for="${name}" value="${nativeVal}" aria-label="Pick ${escapeHTML(label)}"></span></span>${chips}</div>`;}if(type==='textarea')control=`<textarea name="${name}" rows="3">${safe}</textarea>`;else if(type==='select-sub')control=`<select name="${name}">${data.subs.map(s=>`<option value="${escapeHTML(s.id)}" ${v===s.id?'selected':''}>${escapeHTML([planDisplayName(s),planAccountText(s)].filter(Boolean).join(' · '))}</option>`).join('')}</select>`;else if(type==='select-window')control=`<select name="${name}">${[['weekly','Weekly'],['5h','5-hour'],['custom','Custom / Bot']].map(([k,l])=>`<option value="${k}" ${k===v?'selected':''}>${l}</option>`).join('')}</select>`;else if(type==='select-behavior')control=`<select name="${name}">${[['usage-triggered','Usage-triggered / manual'],['time-driven','Time-driven / optional projection'],['weekly-scheduled','Weekly schedule'],['manual','Manual only']].map(([k,l])=>`<option value="${k}" ${v===k?'selected':''}>${l}</option>`).join('')}</select>`;else if(type==='select-status'){const knownStatus=Object.prototype.hasOwnProperty.call(statusNames,v);control=`<select name="${name}">${knownStatus?'':`<option value="${escapeHTML(v)}" selected>${v?escapeHTML('Unknown ('+v+')'):'Unknown (not set)'}</option>`}${Object.entries(statusNames).map(([k,l])=>`<option value="${k}" ${v===k?'selected':''}>${escapeHTML(l)}</option>`).join('')}</select>`;}else control=`<input type="${type==='number'?'number':'text'}" name="${name}" value="${safe}" ${type==='number'?(['used','remaining'].includes(name)?'step="any" min="0" max="100" inputmode="decimal"':'step="any" inputmode="decimal"'):''}>`;return `<label class="formlabel ${['model','scope','note','emails','memo','credit','plan','title'].includes(name)?'full':''}">${escapeHTML(label)}${control}</label>`}
 function newItem(kind){if(kind==='quota')return {id:'quota-'+Date.now(),subId:data.subs[0]?.id||'',scope:'',model:'',window:'weekly',used:'',nextReset:'',behavior:'manual',cycleHours:'',project:false,verified:false,note:''};if(kind==='sub')return {id:'sub-'+Date.now(),provider:'',plan:'',emails:'',status:'unknown',renewDay:'',cancelDate:'',endDate:'',credit:'',memo:''};return {id:'milestone-'+Date.now(),title:'',date:'',kind:'quota-target',note:''}}
 function duetFields(promo){
  const dateField=(name,label,value)=>`<label class="formlabel">${label}<input name="${name}" value="${escapeHTML(value??'')}" placeholder="YYYY-MM-DD or YYYY-MM-DD HH:MM"></label>`;
@@ -2863,14 +2868,14 @@ function readCredit(form){
 }
 function ubNewId(kind){return `${kind}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2,7)}`;}
 function quickEditorFields(item){
+ const numUsed=canonicalUsedText(item.used),remText=otherPercent(numUsed);
  const rawUsed=Number.isFinite(quotaUsed(item.used))?(typeof item.used==='string'?item.used.trim():String(item.used)):'';
- const usedText=rawUsed||canonicalUsedText(item.used),remText=otherPercent(usedText);
  const resets=field('nextReset','Next reset · Dhaka date or date and time','date-text',item.nextReset);
  const relRow=`<div class="date-rel-row"><span>Resets in</span><input type="number" min="0" max="8760" step="1" inputmode="numeric" data-rel-h="nextReset" placeholder="h" aria-label="Hours until reset"><input type="number" min="0" max="59" step="1" inputmode="numeric" data-rel-m="nextReset" placeholder="m" aria-label="Minutes until reset"><button type="button" data-apply-rel="nextReset">Set time</button></div>`;
  const verified=field('verified','Verified in provider UI?','checkbox',item.verified);
- const confirmBtn=usedText!==''?`<button type="button" class="confirm-same-btn" data-quick-confirm-same="true" data-confirm-rem="${escapeHTML(remText)}" data-confirm-used="${escapeHTML(usedText)}" aria-pressed="false">Still ${escapeHTML(remText)}% · confirm now</button>`:'';
+ const confirmBtn=numUsed!==''?`<button type="button" class="confirm-same-btn" data-quick-confirm-same="true" data-confirm-rem="${escapeHTML(remText)}" data-confirm-num="${escapeHTML(numUsed)}" data-confirm-raw="${escapeHTML(rawUsed)}" aria-pressed="false">Still ${escapeHTML(remText)}% · confirm now</button>`:'';
  return `<div class="quick-top-actions full"><div data-ocr-entry="${escapeHTML(item.id)}"></div><button type="button" class="btn soft" data-jump-paste="true">Paste text</button></div>
-  <div class="quick-pct-pair full">${field('remaining','Remaining % (left)','number',remText)}${field('used','Used %','number',usedText)}</div>
+  <div class="quick-pct-pair full">${field('remaining','Remaining % (left)','number',remText)}${field('used','Used %','number',numUsed)}</div>
   <div class="quick-pct-chips full" role="group" aria-label="Quick remaining percent shortcuts">${confirmBtn}<button type="button" data-quick-rem-nudge="-10" aria-label="Decrease remaining by 10 percent">-10%</button><button type="button" data-quick-rem-nudge="10" aria-label="Increase remaining by 10 percent">+10%</button>${[100,75,50,25,0].map(p=>`<button type="button" data-quick-rem="${p}">${p}% left</button>`).join('')}<button type="button" class="just-reset-btn" data-quick-just-reset="true">Just reset (0% + next)</button></div>
   <details class="quick-update-details" open><summary>Reset and verification</summary>${resets}${relRow}${verified}</details>`;
 }
@@ -2895,6 +2900,7 @@ $('#editForm').addEventListener('input',event=>{
  if(editor?.kind==='sub'&&input.name==='endDate')event.currentTarget.elements.endDateVerified.checked=false;
  if(editor?.kind==='quota'&&['remaining','used'].includes(input.name)){
   editor.usageTouched=true;
+  editor.confirmSameUsed=undefined;
   const cb=$('#sheetFields [data-quick-confirm-same]');
   if(cb&&cb.getAttribute('aria-pressed')==='true'){
    cb.setAttribute('aria-pressed','false');
@@ -2979,6 +2985,7 @@ async function submitEditor(event){
   for(const [n,_,type] of fields||[]){
    const value=type==='checkbox'?Boolean(event.currentTarget.elements[n].checked):String(frm.get(n)??'').trim();
    if(editor.quick&&n==='used'){
+    if(editor.confirmSameUsed!==undefined){obj.used=editor.confirmSameUsed;continue;}
     const prevNorm=canonicalUsedText(obj.used);
     if(editor.usageTouched||value!==prevNorm)obj.used=value;
     continue;
@@ -3019,15 +3026,16 @@ async function submitEditor(event){
   const toastMsg=isFreshNow?`Saved · ${plainPercent(100-quotaUsed(savedQ.used))} left`:'Changes saved';
   const willReopenProvider=Boolean(!continueQuota&&resumeProvider&&data.subs.some(s=>s.id===resumeProvider));
   const reopen=continueQuota?()=>{changeTab('quotas');edit('quota');$('#sheetHint').textContent='Step 2 of 2: Choose the new Plan, enter a model and save the quota.';}:(willReopenProvider?()=>{visualDialog('provider',resumeProvider);const d=$('#cockpitDialog');if(d&&d.open){let st=d.querySelector('.dialog-save-status');if(!st){st=document.createElement('p');st.className='dialog-save-status';st.setAttribute('role','status');st.setAttribute('aria-live','polite');d.querySelector('.cockpit-dialog-head')?.insertAdjacentElement('afterend',st);}st.textContent=toastMsg;if(isFreshNow&&savedQ)st.dataset.savedQuotaId=savedQ.id;else delete st.dataset.savedQuotaId;}}:null);
-  if(!willReopenProvider)showSaveToast(toastMsg);
+  if(!willReopenProvider)showSaveToast(toastMsg,isFreshNow&&savedQ?savedQ.id:null);
   closeSheet(reopen);
 }
 let saveToastTimer=null;
-function showSaveToast(msg){
+function showSaveToast(msg,savedQuotaId=null){
  const el=$('#saveToast');if(!el)return;
  el.textContent=msg;el.hidden=false;
+ if(savedQuotaId)el.dataset.savedQuotaId=savedQuotaId;else delete el.dataset.savedQuotaId;
  clearTimeout(saveToastTimer);
- saveToastTimer=setTimeout(()=>{el.hidden=true;},2600);
+ saveToastTimer=setTimeout(()=>{el.hidden=true;delete el.dataset.savedQuotaId;},2600);
 }
 function exportFile(name,contents,type){
  const url=URL.createObjectURL(new Blob([contents],{type}));
@@ -3486,11 +3494,12 @@ const cockpitDialog=$('#cockpitDialog');
  }
  const bConfirmSame=e.target.closest('button[data-quick-confirm-same]');
  if(bConfirmSame&&editor?.quick){
-  const targetRem=bConfirmSame.dataset.confirmRem,targetUsed=bConfirmSame.dataset.confirmUsed;
+  const targetRem=bConfirmSame.dataset.confirmRem,targetNum=bConfirmSame.dataset.confirmNum,targetRaw=bConfirmSame.dataset.confirmRaw;
   const rem=$('#sheetFields [name="remaining"]'),used=$('#sheetFields [name="used"]');
   if(rem&&targetRem!==undefined)rem.value=targetRem;
-  if(used&&targetUsed!==undefined)used.value=targetUsed;
+  if(used&&targetNum!==undefined)used.value=targetNum;
   editor.usageTouched=true;
+  editor.confirmSameUsed=targetRaw!==undefined?targetRaw:targetNum;
   editor.editToken++;
   bConfirmSame.setAttribute('aria-pressed','true');
   bConfirmSame.textContent=`✓ Confirmed (${targetRem}%)`;
