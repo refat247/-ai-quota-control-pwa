@@ -61,6 +61,7 @@ def add_test_quota(page):
     page.locator('#sheetFields [name="model"]').fill("Synthetic weekly")
     page.locator('#sheetFields [name="window"]').select_option("weekly")
     page.locator("#sheetSave").click()
+    expect(page.locator("#sheetback")).not_to_be_visible()
 
 
 def exercise(browser, origin):
@@ -123,6 +124,15 @@ def exercise(browser, origin):
     page.on("dialog", lambda dialog: dialog.accept())
     page.locator("#pasteJSON").fill(json.dumps(dataset))
     page.locator('[data-action="pasteImport"]').click()
+    page.wait_for_function(
+        """(key) => {
+            const raw = localStorage.getItem(key);
+            if (!raw) return false;
+            const parsed = JSON.parse(raw);
+            return Array.isArray(parsed.subs) && parsed.subs.length === 2;
+        }""",
+        arg=STORE,
+    )
     expected = page.evaluate("(key) => localStorage.getItem(key)", STORE)
     open_quotas(page)
     page.locator('[data-quota-list="list"]').click()
@@ -255,6 +265,7 @@ def public_reset_feed(browser, origin):
     expect(feed).to_contain_text("Pro <script>")
     expect(feed).to_contain_text("11/12/2026")
     expect(feed.locator("a, script")).to_have_count(0)
+    page.wait_for_function("() => Boolean(localStorage.getItem('si-public-resets-v1'))")
     cached = page.evaluate("localStorage.getItem('si-public-resets-v1')")
     context.set_offline(True)
     page.locator("[data-public-resets]").click()
