@@ -6,6 +6,9 @@ let revision,lockedPool;
 function guardOpen(){
  return guardWriteEntry('edit');
 }
+function isCurrent(){
+ return !recoveryRequired&&!sharedGitHubOrigin&&stableStorage&&hasWebLocks&&revision===rawState();
+}
 function choices(target){
  if(recoveryRequired||sharedGitHubOrigin||!stableStorage||!hasWebLocks)throw safeBridgeError('Saving is unavailable on this origin, browser, or while recovering data.');
  revision=rawState();
@@ -18,9 +21,9 @@ function choices(target){
  lockedPool=target?data.quotas.find(q=>q.id===target):null;
  if(target&&!lockedPool)throw safeBridgeError('This quota is no longer available.');
  return copy({target:lockedPool?.id||'',plans:data.subs.filter(s=>!lockedPool||s.id===lockedPool.subId)
-  .map(({id,provider,plan,emails,cancelDate})=>({id,provider,plan,account:emails,cancelDate})),
+  .map(s=>({id:s.id,provider:s.provider,plan:s.plan,account:planAccountText(s),cancelDate:s.cancelDate})),
   pools:data.quotas.filter(q=>!lockedPool||q.id===lockedPool.id)
-  .map(({id,subId,model,window,used,nextReset})=>({id,subId,model,window,used,nextReset}))});
+  .map(({id,subId,model,scope,window,used,nextReset})=>({id,subId,model,scope,window,used,nextReset}))});
 }
 const exactReset=value=>/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(value)&&parseBD(value);
 const dateOnly=value=>/^\d{4}-\d{2}-\d{2}$/.test(value)&&parseBD(value)?.dateOnly===true;
@@ -47,7 +50,13 @@ async function apply({plan,updates,grants,cancellation,stillOwned=null}){
    recordUsage(pool,'screenshot');
    count++;
   }
-  if(row.reset&&pool.nextReset!==row.reset.replace('T',' ')){pool.nextReset=row.reset.replace('T',' ');count++;}
+  if(row.reset&&pool.nextReset!==row.reset.replace('T',' ')){
+   const nextStr=row.reset.replace('T',' '),prevR=parseBD(pool.nextReset),newR=parseBD(nextStr),nowMs=Date.now(),dayStr=today();
+   const prevPassed=Boolean(prevR&&(prevR.dateOnly?prevR.ymd<dayStr:prevR.ms<=nowMs));
+   const newFuture=Boolean(newR&&(newR.dateOnly?newR.ymd>=dayStr:newR.ms>nowMs));
+   if(row.remaining===''&&prevPassed&&newFuture)delete pool.usageReading;
+   pool.nextReset=nextStr;count++;
+  }
  }
  if(cancellation){
   if(!dateOnly(cancellation))throw safeBridgeError('Enter the subscription cancellation date.');
@@ -82,5 +91,5 @@ function closeOverlay(){if(overlayMode==='ocr')releaseOverlay();}
 function fromEditor(target,launch){
  if(editor?.quick&&editor.id===target)closeSheet(()=>launch(target));
 }
-window.quotaOcrReview={guardOpen,choices,apply,openOverlay,closeOverlay,fromEditor};
+window.quotaOcrReview={guardOpen,isCurrent,choices,apply,openOverlay,closeOverlay,fromEditor};
 })();

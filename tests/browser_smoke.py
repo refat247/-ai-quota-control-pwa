@@ -244,7 +244,10 @@ def main():
         color_fixture['quotas'][2]['used']='95'
         color_fixture['quotas'][3]['used']=''
         color_fixture['quotas'][4]['used']='0'
+        fresh_iso=datetime.now(timezone.utc).isoformat(timespec='milliseconds').replace('+00:00','Z')
         color_fixture['quotas'][13]['used']='100'
+        color_fixture['quotas'][13]['nextReset']='2030-01-01 12:00'
+        color_fixture['quotas'][13]['usageReading']={'source':'manual','recordedAt':fresh_iso}
         color_fixture['quotas'][14]['used']='95'
         color_raw=json.dumps(color_fixture)
         for width in (320,360,390,430):

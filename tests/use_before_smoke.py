@@ -412,13 +412,13 @@ def run_regressions(browser, origin, width, height):
     dialog.locator('[data-delete-nested="reset"][data-item="u1"]').click()
     assert dialogs[count:] == ['Saved data changed in another tab. Reopen the app before updating.'] * 2, dialogs[count:]
     assert storage(page) == tab2_raw, 'another tab\'s save was overwritten'
-    # N4: the full plan editor refuses too, with the same message, and storage keeps the other tab's save.
+    # N4 + R7: the full plan editor refuses upfront on a stale tab before opening, and storage keeps the other tab's save.
+    before_edit_dialogs = len(dialogs)
     dialog.locator('[data-edit="sub"]').first.click()
-    page.locator('#sheetSave').click()
-    expect(page.locator('#sheetError')).to_have_text('Saved data changed in another tab. Reopen the app before updating.')
-    assert storage(page) == tab2_raw, 'full editor overwrote another tab\'s save'
-    page.keyboard.press('Escape')
+    page.wait_for_timeout(120)
+    assert dialogs[before_edit_dialogs:] == ['Saved data changed in another tab. Reopen the app before updating.'], dialogs[before_edit_dialogs:]
     expect(page.locator('#sheetback')).to_be_hidden()
+    assert storage(page) == tab2_raw, 'full editor overwrote another tab\'s save'
 
     assert not errors, errors
     context.close()
@@ -809,9 +809,10 @@ def run_review6(browser, origin, width, height):
     a.goto(origin)
     b = context.new_page()
     b.goto(origin)
-    b.evaluate(f'localStorage.removeItem({json.dumps(STORE)})')
     open_provider(a, 's0')
     a.locator('#cockpitDialog [data-edit="sub"]').click()
+    expect(a.locator('#sheetback')).to_be_visible()
+    b.evaluate(f'localStorage.removeItem({json.dumps(STORE)})')
     a.locator('#sheetSave').click()
     expect(a.locator('#sheetError')).to_have_text('Saved data changed in another tab. Reopen the app before updating.')
     assert a.evaluate(f'localStorage.getItem({json.dumps(STORE)})') is None, 'a cleared copy came back'
@@ -2271,34 +2272,125 @@ def run_v363_hardening(browser, origin, width, height):
     assert p7.evaluate('window.__lsWrites') == [], f'No-lock read-only mode wrote to localStorage: {p7.evaluate("window.__lsWrites")}'
     ctx7.close()
 
-    assert not errors and not e2 and not e3 and not e4 and not e5 and not e6, (errors, e2, e3, e4, e5, e6)
-    print(f'PASS v363-hardening {width}x{height}: D01-D15 / R1-R8 guards, two-tab Web Locks, overlay/paste ownership, legacy cycleHours, safe errors, CSP, 44px targets, nav/paste focus, footer landmark, word-spacing')
+    # Round-6 D02-D19 browser regressions: 44x44 .sheet-close, aria-labelledby on #cockpitDialog, Quick Update with legacy cycleHours=9000,
+    # whitespace renewDay -> empty input, stale 95% no Near limit, duplicate Weekly/Weekly limit pools distinct on Home, Paste Cancel focus,
+    # post-write read-back failure honesty, and 5.4MB UTF-8 Bangla file import round-trip.
+    ctx8 = browser.new_context(viewport={'width': width, 'height': height})
+    p8 = ctx8.new_page()
+    d8, e8 = [], []
+    p8.on('dialog', lambda d: (d8.append((d.type, d.message)), d.accept()))
+    p8.on('pageerror', lambda err: e8.append(str(err)))
+    r6_seed = {
+        'meta': {'snapshot': 'synthetic', 'version': '3.6.3', 'updated': '2026-12-12 15:00', 'revision': 7},
+        'subs': [
+            {'id': 'r6s1', 'provider': 'Claude', 'plan': 'Pro', 'emails': '', 'status': 'keep',
+             'renewDay': '   ', 'cancelDate': '', 'endDate': '', 'credit': '', 'memo': ''}
+        ],
+        'quotas': [
+            {'id': 'r6q1', 'subId': 'r6s1', 'model': 'Weekly', 'scope': 'all', 'window': 'weekly', 'used': '95',
+             'nextReset': '2026-12-20 12:00', 'behavior': 'manual', 'cycleHours': '9000', 'project': False, 'verified': False, 'note': '',
+             'usageReading': {'source': 'manual', 'recordedAt': OLD}},
+            {'id': 'r6q2', 'subId': 'r6s1', 'model': 'Weekly limit', 'scope': 'all', 'window': 'weekly', 'used': '95',
+             'nextReset': '2026-12-20 12:00', 'behavior': 'manual', 'cycleHours': '', 'project': False, 'verified': False, 'note': '',
+             'usageReading': {'source': 'manual', 'recordedAt': OLD}}
+        ],
+        'milestones': []
+    }
+    p8.clock.install(time=NOW)
+    p8.goto(origin, wait_until='networkidle')
+    p8.evaluate('(raw) => localStorage.setItem("ai-quota-control-center-v1", raw)', json.dumps(r6_seed))
+    p8.reload(wait_until='networkidle')
+    # D06: Stale 95% reading must NOT show "Near limit" on Home.
+    home_card_text = p8.locator('[data-open-provider="r6s1"]').first.inner_text()
+    assert 'Last saved' in home_card_text and 'Near limit' not in home_card_text, home_card_text
+    # D16: Two weekly pools ("Weekly" and "Weekly limit") show distinct names on Home.
+    pool_names = p8.locator('[data-open-provider="r6s1"] .home-pool-name').all_inner_texts()
+    assert pool_names == ['Weekly', 'Weekly limit'], pool_names
+    # D18: Dates -> All events dialog accessible name comes from #cockpitDialogTitle.
+    p8.locator('[data-tab="deadlines"]').first.click()
+    p8.locator('[data-open-events="all"]').click()
+    assert p8.locator('#cockpitDialog').get_attribute('aria-labelledby') == 'cockpitDialogTitle'
+    assert p8.locator('#cockpitDialogTitle').inner_text() == 'All tracked dates'
+    close_dialog(p8)
+    # D05 + D15: Plan editor shows empty renewDay for "   " AND .sheet-close is >= 44x44px.
+    p8.locator('[data-tab="subscriptions"]').first.click()
+    p8.locator('[data-open-plan="r6s1"]').click()
+    p8.locator('#cockpitDialog [data-edit="sub"]').click()
+    expect(p8.locator('#sheetback')).to_be_visible()
+    assert p8.locator('#sheetFields [name="renewDay"]').input_value() == ''
+    sc_box = p8.locator('#sheetClose').bounding_box()
+    assert sc_box and sc_box['width'] >= 43.5 and sc_box['height'] >= 43.5, sc_box
+    p8.locator('#sheetClose').click()
+    expect(p8.locator('#sheetback')).to_be_hidden()
+    # D04: Quick Update on legacy cycleHours="9000" quota succeeds cleanly.
+    p8.locator('[data-tab="overview"]').first.click()
+    p8.locator('[data-open-provider="r6s1"]').first.click()
+    p8.locator('#cockpitDialog [data-quick="r6q1"]').click()
+    p8.locator('#sheetFields [name="used"]').fill('40')
+    p8.locator('#sheetSave').click()
+    p8.evaluate("() => navigator.locks.request('ai-quota-control-center-v1-write', () => true)")
+    p8.wait_for_timeout(80)
+    assert json.loads(storage(p8))['quotas'][0]['used'] == '40'
+    close_dialog(p8)
+    # D17: Paste Usage Cancel moves focus to #usagePanel summary.
+    p8.locator('[data-tab="quotas"]').first.click()
+    p8.locator('#usagePanel summary').click()
+    p8.locator('#usagePaste').fill('Current week (all models)\n55% used\n')
+    p8.locator('[data-usage-action="preview"]').click()
+    p8.locator('[data-usage-action="cancel"]').click()
+    assert p8.evaluate('document.activeElement && document.activeElement.tagName === "SUMMARY" && !!document.activeElement.closest("#usagePanel")'), 'Paste Cancel did not restore focus to summary'
+    # D19: Large ~5.4 MB UTF-8 Bangla backup file imports cleanly via #filePicker.
+    big_bangla = deepcopy(r6_seed)
+    big_bangla['subs'][0]['memo'] = ('বাংলা ' * 330000)  # ~1.98M chars, ~5.3MB UTF-8
+    big_bytes = json.dumps(big_bangla, ensure_ascii=False, indent=2).encode('utf-8')
+    assert len(big_bytes) > 5_000_000, len(big_bytes)
+    p8.locator('[data-tab="backup"]').first.click()
+    d8.clear()
+    p8.locator('#filePicker').set_input_files(files={'name': 'big-bn.json', 'mimeType': 'application/json', 'buffer': big_bytes})
+    p8.evaluate("() => navigator.locks.request('ai-quota-control-center-v1-write', () => true)")
+    p8.wait_for_timeout(120)
+    assert any('Import saved' in m for _, m in d8), d8
+    # D02: Post-write read-back failure must NOT claim "prior browser records remain unchanged".
+    d8.clear()
+    p8.evaluate("""() => {
+        const origGet = Storage.prototype.getItem;
+        const origSet = Storage.prototype.setItem;
+        let wrote = false;
+        Storage.prototype.setItem = function(k, v) { origSet.call(this, k, v); if (k === 'ai-quota-control-center-v1') wrote = true; };
+        Storage.prototype.getItem = function(k) { if (k === 'ai-quota-control-center-v1' && wrote) throw new Error('SYNTHETIC_READBACK_FAIL'); return origGet.call(this, k); };
+    }""")
+    p8.locator('#pasteJSON').fill(json.dumps(r6_seed))
+    p8.locator('button[data-action="pasteImport"]').click()
+    p8.evaluate("() => navigator.locks.request('ai-quota-control-center-v1-write', () => true)")
+    p8.wait_for_timeout(80)
+    assert any('could not be read back' in m for _, m in d8), d8
+    assert not any('remain unchanged' in m for _, m in d8), d8
+    ctx8.close()
+
+    assert not errors and not e2 and not e3 and not e4 and not e5 and not e6 and not e8, (errors, e2, e3, e4, e5, e6, e8)
+    print(f'PASS v363-hardening {width}x{height}: D01-D20 / R1-R8 guards, two-tab Web Locks, read-back honesty, overlay/paste ownership, legacy cycleHours/renewDay, safe errors, CSP, 44px targets, nav/paste focus, footer landmark, word-spacing')
 
 
 def run_sw_upgrade_smoke(browser):
-    """D16 (M8/R4): real populated baseline (v3.6.2 SW) -> candidate (v3.6.3 dist/) SW upgrade + offline reload."""
-    import shutil, tempfile
+    """D20 (M8/R4): exact baseline commit b9210e6b4a83d2716704ebffac91f1a5b18660f2 (v3.6.2) -> exact candidate dist/ (v3.6.3) SW upgrade + offline reload."""
+    import shutil, subprocess, tempfile
+    BASELINE_SHA = 'b9210e6b4a83d2716704ebffac91f1a5b18660f2'
+    ASSETS = ('index.html', 'sw.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png')
     dist = ROOT / 'dist'
     stage = Path(tempfile.mkdtemp(prefix='ai-quota-sw-upgrade-'))
     try:
-        for f in ('index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'):
-            shutil.copy2(dist / f, stage / f)
-        # Seed baseline v3.6.2 SW first.
-        (stage / 'sw.js').write_text(
-            "const CACHE='ai-quota-shell-v3-6-2';\n"
-            "const ASSETS=['./','./index.html','./manifest.webmanifest','./icon-192.png','./icon-512.png'];\n"
-            "self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(ASSETS)).then(()=>self.skipWaiting()))});\n"
-            "self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(ks=>Promise.all(ks.filter(k=>k.startsWith('ai-quota-shell-')&&k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});\n"
-            "self.addEventListener('fetch',e=>{e.respondWith(caches.match(e.request).then(v=>v||fetch(e.request)))});\n",
-            encoding='utf-8'
-        )
+        # Extract exact baseline v3.6.2 package from Git baseline commit.
+        for f in ASSETS:
+            raw = subprocess.check_output(['git', 'show', f'{BASELINE_SHA}:{f}'], cwd=ROOT)
+            (stage / f).write_bytes(raw)
         with serve(stage) as origin:
             ctx = browser.new_context(viewport={'width': 390, 'height': 844})
             page = ctx.new_page()
             errs = []
             page.on('pageerror', lambda err: errs.append(str(err)))
             page.goto(origin, wait_until='networkidle')
-            # Populate user data under baseline v3.6.2 SW and register baseline SW.
+            assert page.locator('#versionChip').inner_text().strip() == 'v3.6.2', page.locator('#versionChip').inner_text()
+            # Populate user data under exact baseline v3.6.2 app and register exact baseline v3.6.2 SW.
             populated = json.dumps({
                 'meta': {'snapshot': 'synthetic', 'version': '3.6.2', 'updated': '2026-12-12 15:00', 'revision': 12},
                 'subs': [{'id': 'up1', 'provider': 'Claude', 'plan': 'Upgrade Test Plan', 'emails': 'u@example.test',
@@ -2309,14 +2401,17 @@ def run_sw_upgrade_smoke(browser):
                 'milestones': []
             })
             page.evaluate('(raw) => localStorage.setItem("ai-quota-control-center-v1", raw)', populated)
+            page.reload(wait_until='networkidle')
+            assert 'Upgrade Test Plan' in page.locator('#appview').inner_text()
             assert page.evaluate("""async () => {
                 await navigator.serviceWorker.register('./sw.js', {updateViaCache: 'none'});
                 await navigator.serviceWorker.ready;
                 const keys = await caches.keys();
                 return keys.includes('ai-quota-shell-v3-6-2');
-            }"""), 'baseline v3.6.2 SW did not install'
-            # Swap to exact built candidate dist/sw.js (fresh bytes/mtime) and trigger SW update.
-            (stage / 'sw.js').write_bytes((dist / 'sw.js').read_bytes())
+            }"""), 'exact baseline v3.6.2 SW did not install'
+            # Swap ALL 5 assets to exact built candidate dist/ package (fresh bytes/mtime) and trigger SW update.
+            for f in ASSETS:
+                (stage / f).write_bytes((dist / f).read_bytes())
             upgraded = page.evaluate("""async () => {
                 const reg = await navigator.serviceWorker.getRegistration();
                 await reg.update();
@@ -2333,17 +2428,21 @@ def run_sw_upgrade_smoke(browser):
             }""")
             assert 'ai-quota-shell-v3-6-3' in upgraded['keys'] and 'ai-quota-shell-v3-6-2' not in upgraded['keys'], upgraded
             assert '/index.html' not in upgraded['cachedUrls'] and '/' in upgraded['cachedUrls'], f'duplicate HTML precache alias: {upgraded}'
-            # Verify data preserved byte-for-byte and offline reload works for both / and /index.html.
+            # Reload online to pick up candidate v3.6.3 HTML, verify version + byte-identical localStorage, then reload offline.
+            page.reload(wait_until='networkidle')
+            assert page.locator('#versionChip').inner_text().strip() == 'v3.6.3', page.locator('#versionChip').inner_text()
             assert storage(page) == populated, 'SW upgrade mutated stored data'
             ctx.set_offline(True)
             page.reload(wait_until='domcontentloaded')
+            assert page.locator('#versionChip').inner_text().strip() == 'v3.6.3'
             assert 'Upgrade Test Plan' in page.locator('#appview').inner_text()
             assert storage(page) == populated
             page.goto(origin + 'index.html', wait_until='domcontentloaded')
+            assert page.locator('#versionChip').inner_text().strip() == 'v3.6.3'
             assert 'Upgrade Test Plan' in page.locator('#appview').inner_text()
             assert not errs, errs
             ctx.close()
-        print('PASS D16 populated SW upgrade: v3.6.2 -> v3.6.3 activated, old cache purged, single canonical ./ precache, data preserved offline')
+        print('PASS D20 exact baseline SW upgrade: b9210e6b (v3.6.2) -> candidate dist/ (v3.6.3) activated, old cache purged, single canonical ./ precache, data preserved offline')
     finally:
         shutil.rmtree(stage, ignore_errors=True)
 

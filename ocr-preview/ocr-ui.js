@@ -5,7 +5,11 @@ const BASE=new URL('ocr/',document.baseURI);
 const modes=[6,11,11];
 const escape=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const $=id=>document.getElementById(id);
-let barcode=null,catalog=null,generation=0,saveToken=0,preview=null,returnFocusEl=null;
+let barcode=null,catalog=null,generation=0,saveToken=0,preview=null,returnFocusEl=null,activeWorker=null;
+async function stopActiveWorker(){
+ const w=activeWorker;activeWorker=null;
+ if(w){try{await w.terminate();}catch(_){}}
+}
 const template=`
 <dialog id="ocr-review" aria-labelledby="ocr-heading">
  <div class="ocr-top"><h2 id="ocr-heading">Scan quota screenshot</h2><button class="btn" id="ocr-close" type="button">Close</button></div>
@@ -39,6 +43,7 @@ function stopPreview(){
 function clear(){
  generation++;
  saveToken++;
+ void stopActiveWorker();
  stopPreview();
  $('ocr-file').value='';
  $('ocr-fields').hidden=true;
@@ -132,8 +137,14 @@ function addGrant(value={}){
 function poolOptions(select){
  const plan=$('ocr-account').value,previous=select.value;
  const pools=plan?catalog.pools.filter(p=>p.subId===plan):[];
- select.innerHTML='<option value="">Skip / choose target…</option>'+pools.map(p=>
-  `<option value="${escape(p.id)}">${escape(p.model+' · '+p.window)}</option>`).join('');
+ const counts=new Map();
+ for(const p of pools){const k=p.model+' · '+p.window;counts.set(k,(counts.get(k)||0)+1);}
+ const seen=new Map();
+ select.innerHTML='<option value="">Skip / choose target…</option>'+pools.map(p=>{
+  const k=p.model+' · '+p.window,idx=(seen.get(k)||0)+1;seen.set(k,idx);
+  const label=counts.get(k)>1?[p.model,p.window,p.scope&&p.scope.trim()?p.scope.trim():`Pool ${idx}`].join(' · '):k;
+  return `<option value="${escape(p.id)}">${escape(label)}</option>`;
+ }).join('');
  if(pools.some(p=>p.id===previous))select.value=previous;
  if(catalog.target){
   select.value=catalog.target;
@@ -149,6 +160,9 @@ function reviewedChange(){
  updateForm();
 }
 async function save(){
+ if(window.quotaOcrReview.isCurrent&&!window.quotaOcrReview.isCurrent()){
+  announceSave('The saved data changed or saving is unavailable. Close this review and reload the app.');return;
+ }
  const plan=$('ocr-account').value;
  if(!plan||!$('ocr-confirm').checked)return;
  const inputs=[...$('ocr-fields').querySelectorAll('input')];
@@ -204,8 +218,14 @@ function timeLimit(task,ms){
 
 async function scan(file){
  if(!catalog||!$('ocr-review').open)return;
+ if(window.quotaOcrReview.isCurrent&&!window.quotaOcrReview.isCurrent()){
+  $('ocr-status').textContent='The saved data changed or saving is unavailable. Close this review and reload the app.';
+  $('ocr-file').value='';return;
+ }
  const current=++generation;
  saveToken++;
+ await stopActiveWorker();
+ if(current!==generation)return;
  stopPreview();
  $('ocr-fields').hidden=true;
  $('ocr-confirm').checked=false;
@@ -228,6 +248,8 @@ async function scan(file){
   });
   try{worker=await timeLimit(startup,18000);}
   catch(error){startup.then(late=>Promise.resolve(late.terminate()).catch(()=>{}),()=>{});throw error;}
+  if(current!==generation){try{await worker.terminate();}catch(_){}worker=null;return;}
+  activeWorker=worker;
   const passes=[];
   canvas=document.createElement('canvas');
   for(const [index,mode] of modes.entries()){
@@ -253,16 +275,17 @@ async function scan(file){
  }finally{
   if(canvas)canvas.width=canvas.height=1;
   if(bitmap)bitmap.close();
+  if(activeWorker===worker)activeWorker=null;
   if(worker){try{await worker.terminate();}catch(_){}}
   if(current===generation)$('ocr-file').value='';
  }
 }
 
 document.body.insertAdjacentHTML('beforeend',template);
-$('ocr-close').addEventListener('click',()=>{saveToken++;generation++;window.quotaOcrReview.closeOverlay();});
+$('ocr-close').addEventListener('click',()=>{saveToken++;generation++;void stopActiveWorker();window.quotaOcrReview.closeOverlay();});
 $('ocr-review').addEventListener('cancel',event=>{
  event.preventDefault();
- saveToken++;generation++;
+ saveToken++;generation++;void stopActiveWorker();
  window.quotaOcrReview.closeOverlay();
 });
 $('ocr-review').addEventListener('close',()=>{
