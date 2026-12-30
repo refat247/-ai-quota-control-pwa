@@ -102,6 +102,8 @@ def paste_import(page, dataset):
     page.locator('[data-tab="backup"]').first.click()
     page.locator('#pasteJSON').fill(json.dumps(dataset))
     page.locator('[data-action="pasteImport"]').click()
+    page.evaluate("() => navigator.locks ? navigator.locks.request('ai-quota-control-center-v1-write', () => true) : true")
+    page.wait_for_timeout(20)
 
 
 def subs_by_id(raw):
@@ -410,13 +412,13 @@ def run_regressions(browser, origin, width, height):
     dialog.locator('[data-delete-nested="reset"][data-item="u1"]').click()
     assert dialogs[count:] == ['Saved data changed in another tab. Reopen the app before updating.'] * 2, dialogs[count:]
     assert storage(page) == tab2_raw, 'another tab\'s save was overwritten'
-    # N4: the full plan editor refuses too, with the same message, and storage keeps the other tab's save.
+    # N4 + R7: the full plan editor refuses upfront on a stale tab before opening, and storage keeps the other tab's save.
+    before_edit_dialogs = len(dialogs)
     dialog.locator('[data-edit="sub"]').first.click()
-    page.locator('#sheetSave').click()
-    expect(page.locator('#sheetError')).to_have_text('Saved data changed in another tab. Reopen the app before updating.')
-    assert storage(page) == tab2_raw, 'full editor overwrote another tab\'s save'
-    page.keyboard.press('Escape')
+    page.wait_for_timeout(120)
+    assert dialogs[before_edit_dialogs:] == ['Saved data changed in another tab. Reopen the app before updating.'], dialogs[before_edit_dialogs:]
     expect(page.locator('#sheetback')).to_be_hidden()
+    assert storage(page) == tab2_raw, 'full editor overwrote another tab\'s save'
 
     assert not errors, errors
     context.close()
@@ -807,9 +809,10 @@ def run_review6(browser, origin, width, height):
     a.goto(origin)
     b = context.new_page()
     b.goto(origin)
-    b.evaluate(f'localStorage.removeItem({json.dumps(STORE)})')
     open_provider(a, 's0')
     a.locator('#cockpitDialog [data-edit="sub"]').click()
+    expect(a.locator('#sheetback')).to_be_visible()
+    b.evaluate(f'localStorage.removeItem({json.dumps(STORE)})')
     a.locator('#sheetSave').click()
     expect(a.locator('#sheetError')).to_have_text('Saved data changed in another tab. Reopen the app before updating.')
     assert a.evaluate(f'localStorage.getItem({json.dumps(STORE)})') is None, 'a cleared copy came back'
@@ -939,7 +942,7 @@ def run_review8(browser, origin, width, height):
         bad_cycle = review8_data()
         bad_cycle['quotas'][1]['cycleHours'] = value
         paste_import(page, bad_cycle)
-        assert dialogs[-1].startswith('Import stopped. Projection interval (hours) of "Custom pool"'), dialogs
+        assert dialogs[-1].startswith('Import stopped. Quotas, row ') and 'Custom pool' not in dialogs[-1], dialogs
         assert storage(page) == before, f'cycleHours {value} changed storage'
     # Blank and positive finite intervals still import (AC4).
     for value in ('', '24', 24):
@@ -1883,6 +1886,1028 @@ def run_plan_delete_ux(browser, origin, width, height):
     print(f'PASS plan-delete-ux {width}x{height}: count+shortcut, singular/plural alert, sheet stays open on quota delete, I5 focus')
 
 
+def run_v363_hardening(browser, origin, width, height):
+    """3.6.3: M1-M8 + R1-R8 regression checks (D-01 through D-08)."""
+    context = browser.new_context(viewport={'width': width, 'height': height})
+    page = context.new_page()
+    dialogs, errors = [], []
+    page.on('dialog', lambda d: (dialogs.append((d.type, d.message)), d.accept()))
+    page.on('pageerror', lambda err: errors.append(str(err)))
+    page.clock.install(time=NOW)
+    page.goto(origin, wait_until='networkidle')
+    seed = {
+        'meta': {'snapshot': 'synthetic-3.6.3', 'timezone': 'Asia/Dhaka', 'version': '3.6.3', 'updated': ''},
+        'subs': [
+            dict(id='h1', provider='Claude', plan='Claude Pro', emails='Test Account H', status='keep',
+                 renewDay='15', cancelDate='', endDate='', credit='', memo=''),
+        ],
+        'quotas': [
+            dict(id='hq1', subId='h1', model='Weekly limit', scope='synthetic', window='weekly', used='25',
+                 nextReset='2026-12-16 09:00', behavior='manual', cycleHours='', project=False, verified=True,
+                 note='', usageReading=dict(source='manual', recordedAt=RECENT)),
+        ],
+        'milestones': [
+            dict(id='hm1', title='Synthetic target', date='2026-12-15 10:00', kind='quota-target', note=''),
+        ],
+    }
+    paste_import(page, seed)
+    baseline = storage(page)
+
+    # D-01 (R2/R6) + D04/D06/D07: invalid used, array meta, unsafe revision, bad provenance, unusable cycleHours 5e-324, blank plan, invalid renewDay (abc, true), non-string emails/title must reject.
+    for mutate in [
+        lambda c: c['quotas'][0].__setitem__('used', False),
+        lambda c: c['quotas'][0].__setitem__('used', True),
+        lambda c: c['quotas'][0].__setitem__('used', []),
+        lambda c: c['quotas'][0].__setitem__('used', [50]),
+        lambda c: c['quotas'][0].__setitem__('cycleHours', '5e-324'),
+        lambda c: c['quotas'][0].__setitem__('usageReading', {'source': 'bogus', 'recordedAt': RECENT}),
+        lambda c: c.__setitem__('meta', []),
+        lambda c: c['meta'].__setitem__('revision', 'invalid revision'),
+        lambda c: c['meta'].__setitem__('revision', 9007199254740992),
+        lambda c: c['subs'][0].__setitem__('plan', '   '),
+        lambda c: c['subs'][0].__setitem__('emails', 42),
+        lambda c: c['subs'][0].__setitem__('renewDay', 'abc'),
+        lambda c: c['subs'][0].__setitem__('renewDay', True),
+        lambda c: c['milestones'][0].__setitem__('title', 12345),
+    ]:
+        cand = json.loads(json.dumps(seed))
+        mutate(cand)
+        dialogs.clear()
+        page.locator('[data-tab="backup"]').first.click()
+        page.locator('#pasteJSON').fill(json.dumps(cand))
+        page.locator('button[data-action="pasteImport"]').click()
+        assert storage(page) == baseline, f'invalid import mutated storage: {cand}'
+        assert not any(t == 'confirm' for t, _ in dialogs), f'confirm fired on invalid import: {dialogs}'
+
+    # D04 (R2/R5): MAX_SAFE_INTEGER-1 imports to MAX_SAFE_INTEGER, next edit wraps safely to 1, and exported MAX_SAFE_INTEGER restores cleanly.
+    max_seed = json.loads(json.dumps(seed))
+    max_seed['meta']['revision'] = 9007199254740990
+    paste_import(page, max_seed)
+    saved_max = json.loads(storage(page))
+    assert saved_max['meta']['revision'] == 9007199254740991
+    paste_import(page, saved_max)
+    assert json.loads(storage(page))['meta']['revision'] == 1
+    page.reload(wait_until='networkidle')
+    assert 'Read-only recovery' not in page.locator('#appview').inner_text()
+
+    # D01 + F05 + D05 (I3/R5): legacy backup with omitted milestone.title and renewDay "0xA" imports, reloads, and shows canonical "10" in Plan editor, while editor rejects "1e1".
+    legacy = json.loads(json.dumps(seed))
+    del legacy['milestones'][0]['title']
+    legacy['subs'][0]['renewDay'] = '0xA'
+    paste_import(page, legacy)
+    assert 'title' not in json.loads(storage(page))['milestones'][0]
+    assert json.loads(storage(page))['subs'][0]['renewDay'] == '0xA'
+    page.reload(wait_until='networkidle')
+    assert 'Read-only recovery' not in page.locator('#appview').inner_text()
+    page.locator('[data-tab="subscriptions"]').first.click()
+    page.locator('[data-open-plan="h1"]').click()
+    page.locator('#cockpitDialog [data-edit="sub"][data-id="h1"]').click()
+    assert page.locator('#sheetFields [name="renewDay"]').input_value() == '10'
+    page.locator('#sheetFields [name="renewDay"]').fill('1e1')
+    page.locator('#sheetSave').click()
+    expect(page.locator('#sheetError')).to_contain_text('Renewal day must be 1–31.')
+    page.locator('#sheetCancel').click()
+    expect(page.locator('#sheetback')).not_to_have_class(re.compile(r'\bopen\b'))
+    paste_import(page, seed)
+    baseline = storage(page)
+
+    # F07 + D06 (M1/R6): >24h old 95%-used weekly reading with future reset shows "Last saved" on Next weekly reset and does NOT claim "Near limit" in Check before starting.
+    stale_seed = json.loads(json.dumps(seed))
+    stale_seed['quotas'][0]['used'] = '95'
+    stale_seed['quotas'][0]['usageReading'] = dict(source='manual', recordedAt='2026-12-10T00:00:00.000Z')
+    paste_import(page, stale_seed)
+    page.locator('[data-tab="overview"]').first.click()
+    expect(page.locator('#homeNextWeekly .weekly-next')).to_contain_text('Last saved')
+    expect(page.locator('.quota-start-check')).not_to_contain_text('Near limit')
+    expect(page.locator('.quota-start-check')).to_contain_text('Old reading')
+    paste_import(page, seed)
+    baseline = storage(page)
+
+    # D08 + F08 + D09 + D10 (M6/M7/I5): nav focus, Home "All models" shortcut focus, Quotas list toggle focus, direct edit save focus, and 44px .usage-paste summary.
+    page.locator('[data-tab="overview"]').first.click()
+    all_btn = page.locator('#appview [data-tab="quotas"]').first
+    all_btn.focus()
+    page.keyboard.press('Enter')
+    assert page.evaluate('() => document.activeElement && document.activeElement !== document.body && document.querySelector("#appview").contains(document.activeElement)')
+    paste_sum = page.locator('.usage-paste > summary').bounding_box()
+    assert paste_sum and paste_sum['height'] >= 43.5, paste_sum
+    list_btn = page.locator('#appview [data-quota-list="list"]')
+    list_btn.focus()
+    page.keyboard.press('Enter')
+    assert page.evaluate('() => document.activeElement && document.activeElement !== document.body && document.querySelector("#appview").contains(document.activeElement)')
+    page.locator('#quotaList button[data-quick="hq1"]').click()
+    page.locator('#sheetSave').click()
+    expect(page.locator('#sheetback')).not_to_have_class(re.compile(r'\bopen\b'))
+    assert page.evaluate('() => document.activeElement && document.activeElement !== document.body && document.querySelector("#appview").contains(document.activeElement)')
+    qtab = page.locator('#navigation button[data-tab="quotas"]')
+    qtab.focus()
+    page.keyboard.press('Enter')
+    assert page.evaluate('() => document.activeElement?.dataset?.tab') == 'quotas'
+    btab = page.locator('#navigation button[data-tab="backup"]')
+    btab.focus()
+    page.keyboard.press('Enter')
+    assert page.evaluate('() => document.activeElement?.dataset?.tab') == 'backup'
+    baseline = storage(page)
+
+    # D-03 (R8): malformed secret/userinfo URL must not echo into alert() via paste or file import.
+    secret = 'https://alice:SYNTH_SECRET_9876@example.test/api?token=LEAK_CHECK_42'
+    dialogs.clear()
+    page.locator('#pasteJSON').fill(secret)
+    page.locator('button[data-action="pasteImport"]').click()
+    assert len(dialogs) == 1 and dialogs[0][0] == 'alert', dialogs
+    for marker in ('alice', 'SYNTH_SECRET', 'LEAK_CHECK', 'https://'):
+        assert marker not in dialogs[0][1], f'secret leaked in paste alert: {dialogs[0][1]}'
+    dialogs.clear()
+    page.locator('#filePicker').set_input_files(
+        files={'name': 'bad.json', 'mimeType': 'application/json', 'buffer': secret.encode()}
+    )
+    page.wait_for_timeout(150)
+    assert len(dialogs) == 1 and dialogs[0][0] == 'alert', dialogs
+    for marker in ('alice', 'SYNTH_SECRET', 'LEAK_CHECK', 'https://'):
+        assert marker not in dialogs[0][1], f'secret leaked in file alert: {dialogs[0][1]}'
+
+    # D-02 (R3/R7): stale tab Reset and Paste Import must refuse BEFORE confirm() and preserve Tab B bytes.
+    tab_b = json.loads(baseline)
+    tab_b['meta']['revision'] = int(tab_b['meta'].get('revision', 0)) + 1
+    tab_b['quotas'][0]['used'] = '66'
+    tab_b_raw = json.dumps(tab_b)
+    page.evaluate('(raw) => localStorage.setItem("ai-quota-control-center-v1", raw)', tab_b_raw)
+    dialogs.clear()
+    page.locator('button[data-action="reset"]').click()
+    assert dialogs == [('alert', 'Saved data changed in another tab. Reopen the app before updating.')], dialogs
+    assert storage(page) == tab_b_raw
+    dialogs.clear()
+    page.locator('#pasteJSON').fill(json.dumps(seed))
+    page.locator('button[data-action="pasteImport"]').click()
+    assert dialogs == [('alert', 'Saved data changed in another tab. Reopen the app before updating.')], dialogs
+    assert storage(page) == tab_b_raw
+    # F10 (R7): denied stale paste keeps textarea intact for retry.
+    assert page.locator('#pasteJSON').input_value() == json.dumps(seed)
+
+    # D-04 (M3), D-05 (M6), D-06 (M7), D-07 (M6): CSP meta, 44px hit targets, footer outside main, word-spacing.
+    page.reload(wait_until='networkidle')
+    csp = page.evaluate('() => document.querySelector(\'meta[http-equiv="Content-Security-Policy"]\')?.content || ""')
+    assert "default-src 'self'" in csp and "object-src 'none'" in csp, csp
+    assert page.evaluate('() => { const f=document.querySelector("footer"), m=document.querySelector("main"); return Boolean(f && m && !m.contains(f) && getComputedStyle(f).display !== "none"); }')
+    ws = page.evaluate('() => parseFloat(getComputedStyle(document.body).wordSpacing) || 0')
+    assert ws >= 1.2, f'word-spacing too small: {ws}'
+    chip_box = page.locator('#versionChip').bounding_box()
+    assert chip_box and chip_box['height'] >= 43.5 and chip_box['width'] >= 43.5, chip_box
+    page.locator('[data-tab="backup"]').first.click()
+    sum_box = page.locator('#appview details summary').first.bounding_box()
+    assert sum_box and sum_box['height'] >= 43.5, sum_box
+    page.locator('[data-tab="deadlines"]').first.click()
+    page.locator('[data-public-resets-box] summary').click()
+    ref_box = page.locator('button[data-public-resets]').bounding_box()
+    assert ref_box and ref_box['height'] >= 43.5, ref_box
+    fits(page)
+    context.close()
+
+    # D-02 (R7) + D09 (M6): recoveryRequired blocks #filePicker BEFORE confirm(), preserves corrupt raw bytes, and recovery button >= 44px.
+    ctx2 = browser.new_context(viewport={'width': width, 'height': height})
+    p2 = ctx2.new_page()
+    d2, e2 = [], []
+    p2.on('dialog', lambda d: (d2.append((d.type, d.message)), d.accept()))
+    p2.on('pageerror', lambda err: e2.append(str(err)))
+    p2.goto(origin, wait_until='networkidle')
+    p2.evaluate('() => localStorage.setItem("ai-quota-control-center-v1", "{CORRUPT_RAW")')
+    p2.reload(wait_until='networkidle')
+    rec_box = p2.locator('button[data-action="exportRaw"]').bounding_box()
+    assert rec_box and rec_box['height'] >= 43.5, rec_box
+    p2.locator('#filePicker').set_input_files(
+        files={'name': 'seed.json', 'mimeType': 'application/json', 'buffer': json.dumps(seed).encode()}
+    )
+    p2.wait_for_timeout(150)
+    assert not any(t == 'confirm' for t, _ in d2), d2
+    assert storage(p2) == '{CORRUPT_RAW'
+    ctx2.close()
+
+    # D-02 (R7): sharedGitHubOrigin blocks Reset and Duplicate BEFORE confirm() or STORAGE WARNING.
+    ctx3 = browser.new_context(viewport={'width': width, 'height': height})
+    p3 = ctx3.new_page()
+    d3, e3 = [], []
+    p3.on('dialog', lambda d: (d3.append((d.type, d.message)), d.accept()))
+    p3.on('pageerror', lambda err: e3.append(str(err)))
+    dist_html = (ROOT / 'dist' / 'index.html').read_bytes()
+    def gh_route(route):
+        if route.request.url.endswith('/test/'):
+            route.fulfill(status=200, content_type='text/html; charset=utf-8', body=dist_html)
+        else:
+            route.abort()
+    p3.route('https://refat247.github.io/**', gh_route)
+    p3.goto('https://refat247.github.io/test/', wait_until='domcontentloaded')
+    p3.evaluate('(raw) => localStorage.setItem("ai-quota-control-center-v1", raw)', json.dumps(seed))
+    p3.reload(wait_until='domcontentloaded')
+    p3.locator('[data-tab="backup"]').first.click()
+    d3.clear()
+    p3.locator('button[data-action="reset"]').click()
+    assert d3 == [('alert', 'Editing is disabled on this shared GitHub Pages host. Use the dedicated Firebase web.app site.')], d3
+    assert 'STORAGE WARNING' not in p3.locator('#footerVersion').inner_text()
+    p3.locator('[data-tab="quotas"]').first.click()
+    p3.locator('button[data-quota-list="list"]').click()
+    p3.locator('details.mini-details summary').first.click()
+    d3.clear()
+    p3.locator('button[data-copy]').first.click()
+    assert d3 == [('alert', 'Editing is disabled on this shared GitHub Pages host. Use the dedicated Firebase web.app site.')], d3
+    assert 'STORAGE WARNING' not in p3.locator('#footerVersion').inner_text()
+    ctx3.close()
+
+    # D05 (R3): real two-tab Web Locks write serialization — Tab A & Tab B both submit concurrently;
+    # the first acquires the lock and commits, the second sees stale state inside the lock and preserves the winner.
+    ctx4 = browser.new_context(viewport={'width': width, 'height': height})
+    pA = ctx4.new_page()
+    pB = ctx4.new_page()
+    dA, dB, e4 = [], [], []
+    pA.on('dialog', lambda d: (dA.append((d.type, d.message)), d.accept()))
+    pB.on('dialog', lambda d: (dB.append((d.type, d.message)), d.accept()))
+    pA.on('pageerror', lambda err: e4.append(str(err)))
+    pB.on('pageerror', lambda err: e4.append(str(err)))
+    pA.goto(origin, wait_until='networkidle')
+    pA.evaluate('(raw) => localStorage.setItem("ai-quota-control-center-v1", raw)', json.dumps(seed))
+    pA.reload(wait_until='networkidle')
+    pB.goto(origin, wait_until='networkidle')
+    # Hold the write lock in pA so both Save clicks queue behind the exclusive lock deterministically.
+    pA.evaluate("""() => {
+        window.__lockReady = new Promise(resReady => {
+            window.__releaseLock = null;
+            navigator.locks.request('ai-quota-control-center-v1-write', () => new Promise(resDone => {
+                window.__releaseLock = resDone;
+                resReady(true);
+            }));
+        });
+    }""")
+    pA.evaluate('() => window.__lockReady')
+    for pg, val in ((pA, '41'), (pB, '82')):
+        pg.locator('[data-open-provider="h1"]').first.click()
+        pg.locator('#cockpitDialog button[data-quick="hq1"]').click()
+        pg.locator('#sheetFields [name="used"]').fill(val)
+    pA.locator('#sheetSave').click()
+    pB.locator('#sheetSave').click()
+    pA.wait_for_timeout(80)
+    # Release lock: pA runs first and saves 41; pB enters lock next, detects stale state, alerts, and keeps 41.
+    pA.evaluate('() => window.__releaseLock && window.__releaseLock()')
+    pA.wait_for_timeout(200)
+    winner = json.loads(storage(pA))['quotas'][0]['used']
+    assert winner == '41', f'expected Tab A winner 41, got {winner}'
+    assert dA == [], dA
+    assert dB == [('alert', 'Saved data changed in another tab. Reopen the app before updating.')], dB
+    ctx4.close()
+
+    # Round-5 D01-D15 browser regressions (same-tab overlay snapshot, Paste/Editor ownership, legacy cycleHours=9000,
+    # non-boolean verified/project, malformed meta.updated recovery, no-lock zero writes, 44px filter chips, Plans disambiguation,
+    # Paste select focus preservation, Duet row key disambiguation).
+    ctx5 = browser.new_context(viewport={'width': width, 'height': height})
+    p5 = ctx5.new_page()
+    d5, e5 = [], []
+    p5.on('dialog', lambda d: (d5.append((d.type, d.message)), d.accept()))
+    p5.on('pageerror', lambda err: e5.append(str(err)))
+    r5_seed = {
+        'meta': {'snapshot': 'synthetic', 'version': '3.6.2', 'updated': '2026-12-12 15:00', 'revision': 5},
+        'subs': [
+            {
+                'id': 'sA', 'provider': 'Claude', 'plan': 'Pro', 'emails': '', 'status': 'keep',
+                'renewDay': '', 'cancelDate': '', 'endDate': '', 'credit': '', 'memo': '',
+                'fullResets': [{'id': 'fr1', 'kind': 'full', 'expires': '2026-12-25 12:00', 'status': 'unused'}],
+                'duet': {'weekly': {'limit': 5000, 'used': 500, 'reset': '2026-12-20 12:00', 'recordedAt': RECENT}, 'daily': None, 'expires': ''}
+            },
+            {
+                'id': 'sB', 'provider': 'Claude', 'plan': 'Pro', 'emails': '', 'status': 'keep',
+                'renewDay': '', 'cancelDate': '', 'endDate': '', 'credit': '', 'memo': '',
+                'duet': {'weekly': {'limit': 5000, 'used': 1000, 'reset': '2026-12-21 12:00', 'recordedAt': RECENT}, 'daily': None, 'expires': ''}
+            }
+        ],
+        'quotas': [
+            {'id': 'qA', 'subId': 'sA', 'model': 'Weekly A', 'scope': 'all', 'window': 'weekly', 'used': '20',
+             'nextReset': '2026-12-20 12:00', 'behavior': 'manual', 'cycleHours': '', 'project': False, 'verified': False, 'note': '',
+             'usageReading': {'source': 'manual', 'recordedAt': RECENT}},
+            {'id': 'qB', 'subId': 'sB', 'model': 'Weekly B', 'scope': 'all', 'window': 'weekly', 'used': '30',
+             'nextReset': '2026-12-21 12:00', 'behavior': 'manual', 'cycleHours': '9000', 'project': False, 'verified': False, 'note': '',
+             'usageReading': {'source': 'manual', 'recordedAt': RECENT}}
+        ],
+        'milestones': []
+    }
+    p5.goto(origin, wait_until='networkidle')
+    p5.evaluate('(raw) => localStorage.setItem("ai-quota-control-center-v1", raw)', json.dumps(r5_seed))
+    p5.reload(wait_until='networkidle')
+    # D13: Home filter chips >= 44px even when filters disclosed.
+    p5.locator('#cockpitFilters summary').click()
+    for i in range(p5.locator('.home-filter-chips .chip').count()):
+        box = p5.locator('.home-filter-chips .chip').nth(i).bounding_box()
+        assert box and box['height'] >= 43.5, f'Home filter chip {i} < 44px: {box}'
+    # D14: Two accounts with Duet have distinct data-row-key values on the board.
+    duet_keys = p5.locator('#useBeforeBoard li[data-row-key^="d:"]').evaluate_all('els => els.map(e => e.getAttribute("data-row-key"))')
+    assert len(duet_keys) == 2 and len(set(duet_keys)) == 2, f'Duet row keys collided: {duet_keys}'
+    # D13: Plans tab distinguishes two identical provider+plan+status accounts.
+    p5.locator('[data-tab="subscriptions"]').first.click()
+    plan_texts = p5.locator('.cockpit-plan-tile').all_inner_texts()
+    assert len(plan_texts) == 2 and plan_texts[0] != plan_texts[1], f'Plans tiles identical: {plan_texts}'
+    # D03: Legacy cycleHours: "9000" round-trips cleanly through Backup pasteImport.
+    p5.locator('[data-tab="backup"]').first.click()
+    d5.clear()
+    p5.locator('#pasteJSON').fill(json.dumps(r5_seed))
+    p5.locator('button[data-action="pasteImport"]').click()
+    p5.evaluate("() => navigator.locks.request('ai-quota-control-center-v1-write', () => true)")
+    p5.wait_for_timeout(50)
+    assert any('Import saved' in m for _, m in d5), d5
+    # D04: Non-boolean verified/project ("false") rejected on import without changing storage.
+    bad_bool = deepcopy(r5_seed)
+    bad_bool['quotas'][0]['verified'] = 'false'
+    before_bad = storage(p5)
+    d5.clear()
+    p5.locator('#pasteJSON').fill(json.dumps(bad_bool))
+    p5.locator('button[data-action="pasteImport"]').click()
+    p5.wait_for_timeout(50)
+    assert any('Invalid JSON dataset' in m for _, m in d5), d5
+    assert storage(p5) == before_bad
+    # D14 + D02: Paste Usage select keeps focus on change AND changing target cancels queued Confirm save.
+    p5.locator('[data-tab="quotas"]').first.click()
+    p5.locator('#usagePanel summary').click()
+    p5.locator('#usagePaste').fill('Current week (all models)\n71% used\n')
+    p5.locator('[data-usage-action="preview"]').click()
+    sel = p5.locator('#usageRow0')
+    sel.focus()
+    sel.select_option('qA')
+    assert p5.evaluate('document.activeElement && document.activeElement.id') == 'usageRow0', 'Paste select lost focus'
+    p5.evaluate("""() => {
+        window.__lockReady2 = new Promise(r => {
+            window.__releaseLock2 = null;
+            navigator.locks.request('ai-quota-control-center-v1-write', () => new Promise(done => { window.__releaseLock2 = done; r(true); }));
+        });
+    }""")
+    p5.evaluate('() => window.__lockReady2')
+    p5.locator('[data-usage-action="confirm"]').click()
+    p5.locator('#usageRow0').select_option('qB')
+    p5.evaluate('() => window.__releaseLock2 && window.__releaseLock2()')
+    p5.wait_for_timeout(120)
+    after_cancel = {q['id']: q['used'] for q in json.loads(storage(p5))['quotas']}
+    assert after_cancel['qA'] == '20', f'Queued Paste Usage save mutated old target qA: {after_cancel}'
+    ctx5.close()
+
+    # D05: Malformed cached meta.updated ({"toString": null}) enters Read-only recovery with zero pageerrors.
+    ctx6 = browser.new_context(viewport={'width': width, 'height': height})
+    p6 = ctx6.new_page()
+    e6 = []
+    p6.on('pageerror', lambda err: e6.append(str(err)))
+    p6.goto(origin, wait_until='networkidle')
+    bad_meta = deepcopy(r5_seed)
+    bad_meta['meta']['updated'] = {'toString': None}
+    p6.evaluate('(raw) => localStorage.setItem("ai-quota-control-center-v1", raw)', json.dumps(bad_meta))
+    p6.reload(wait_until='networkidle')
+    assert 'READ-ONLY RECOVERY' in p6.locator('#saveStatus').inner_text()
+    assert not e6, e6
+    ctx6.close()
+
+    # D09: Without navigator.locks, app performs ZERO localStorage.setItem writes at startup or UI clicks.
+    ctx7 = browser.new_context(viewport={'width': width, 'height': height})
+    ctx7.add_init_script("""
+        Object.defineProperty(navigator, 'locks', {configurable: true, value: undefined});
+        window.__lsWrites = [];
+        const origSet = Storage.prototype.setItem;
+        Storage.prototype.setItem = function(k, v) { window.__lsWrites.push(k); return origSet.call(this, k, v); };
+    """)
+    p7 = ctx7.new_page()
+    p7.goto(origin, wait_until='networkidle')
+    p7.locator('#cockpitFilters summary').click()
+    p7.locator('[data-home-density="comfortable"]').click()
+    assert p7.evaluate('window.__lsWrites') == [], f'No-lock read-only mode wrote to localStorage: {p7.evaluate("window.__lsWrites")}'
+    ctx7.close()
+
+    # Round-6 D02-D19 browser regressions: 44x44 .sheet-close, aria-labelledby on #cockpitDialog, Quick Update with legacy cycleHours=9000,
+    # whitespace renewDay -> empty input, stale 95% no Near limit, duplicate Weekly/Weekly limit pools distinct on Home, Paste Cancel focus,
+    # post-write read-back failure honesty, and 5.4MB UTF-8 Bangla file import round-trip.
+    ctx8 = browser.new_context(viewport={'width': width, 'height': height})
+    p8 = ctx8.new_page()
+    d8, e8 = [], []
+    p8.on('dialog', lambda d: (d8.append((d.type, d.message)), d.accept()))
+    p8.on('pageerror', lambda err: e8.append(str(err)))
+    r6_seed = {
+        'meta': {'snapshot': 'synthetic', 'version': '3.6.3', 'updated': '2026-12-12 15:00', 'revision': 7},
+        'subs': [
+            {'id': 'r6s1', 'provider': 'Claude', 'plan': 'Pro', 'emails': '', 'status': 'keep',
+             'renewDay': '   ', 'cancelDate': '', 'endDate': '', 'credit': '', 'memo': ''}
+        ],
+        'quotas': [
+            {'id': 'r6q1', 'subId': 'r6s1', 'model': 'Weekly', 'scope': 'all', 'window': 'weekly', 'used': '95',
+             'nextReset': '2026-12-20 12:00', 'behavior': 'manual', 'cycleHours': '9000', 'project': False, 'verified': False, 'note': '',
+             'usageReading': {'source': 'manual', 'recordedAt': OLD}},
+            {'id': 'r6q2', 'subId': 'r6s1', 'model': 'Weekly limit', 'scope': 'all', 'window': 'weekly', 'used': '95',
+             'nextReset': '2026-12-20 12:00', 'behavior': 'manual', 'cycleHours': '', 'project': False, 'verified': False, 'note': '',
+             'usageReading': {'source': 'manual', 'recordedAt': OLD}}
+        ],
+        'milestones': []
+    }
+    p8.clock.install(time=NOW)
+    p8.goto(origin, wait_until='networkidle')
+    p8.evaluate('(raw) => localStorage.setItem("ai-quota-control-center-v1", raw)', json.dumps(r6_seed))
+    p8.reload(wait_until='networkidle')
+    # D06: Stale 95% reading must NOT show "Near limit" on Home.
+    home_card_text = p8.locator('[data-open-provider="r6s1"]').first.inner_text()
+    assert 'Last saved' in home_card_text and 'Near limit' not in home_card_text, home_card_text
+    # D16: Two weekly pools ("Weekly" and "Weekly limit") show distinct names on Home.
+    pool_names = p8.locator('[data-open-provider="r6s1"] .home-pool-name').all_inner_texts()
+    assert pool_names == ['Weekly', 'Weekly limit'], pool_names
+    # D18: Dates -> All events dialog accessible name comes from #cockpitDialogTitle.
+    p8.locator('[data-tab="deadlines"]').first.click()
+    p8.locator('[data-open-events="all"]').click()
+    assert p8.locator('#cockpitDialog').get_attribute('aria-labelledby') == 'cockpitDialogTitle'
+    assert p8.locator('#cockpitDialogTitle').inner_text() == 'All tracked dates'
+    close_dialog(p8)
+    # D05 + D15: Plan editor shows empty renewDay for "   " AND .sheet-close is >= 44x44px.
+    p8.locator('[data-tab="subscriptions"]').first.click()
+    p8.locator('[data-open-plan="r6s1"]').click()
+    p8.locator('#cockpitDialog [data-edit="sub"]').click()
+    expect(p8.locator('#sheetback')).to_be_visible()
+    assert p8.locator('#sheetFields [name="renewDay"]').input_value() == ''
+    sc_box = p8.locator('#sheetClose').bounding_box()
+    assert sc_box and sc_box['width'] >= 43.5 and sc_box['height'] >= 43.5, sc_box
+    p8.locator('#sheetClose').click()
+    expect(p8.locator('#sheetback')).to_be_hidden()
+    # D04: Quick Update on legacy cycleHours="9000" quota succeeds cleanly.
+    p8.locator('[data-tab="overview"]').first.click()
+    p8.locator('[data-open-provider="r6s1"]').first.click()
+    p8.locator('#cockpitDialog [data-quick="r6q1"]').click()
+    p8.locator('#sheetFields [name="used"]').fill('40')
+    p8.locator('#sheetSave').click()
+    p8.evaluate("() => navigator.locks.request('ai-quota-control-center-v1-write', () => true)")
+    p8.wait_for_timeout(80)
+    assert json.loads(storage(p8))['quotas'][0]['used'] == '40'
+    close_dialog(p8)
+    # D17: Paste Usage Cancel moves focus to #usagePanel summary.
+    p8.locator('[data-tab="quotas"]').first.click()
+    p8.locator('#usagePanel summary').click()
+    p8.locator('#usagePaste').fill('Current week (all models)\n55% used\n')
+    p8.locator('[data-usage-action="preview"]').click()
+    p8.locator('[data-usage-action="cancel"]').click()
+    assert p8.evaluate('document.activeElement && document.activeElement.tagName === "SUMMARY" && !!document.activeElement.closest("#usagePanel")'), 'Paste Cancel did not restore focus to summary'
+    # D19: Large ~5.4 MB UTF-8 Bangla backup file imports cleanly via #filePicker.
+    big_bangla = deepcopy(r6_seed)
+    big_bangla['subs'][0]['memo'] = ('বাংলা ' * 330000)  # ~1.98M chars, ~5.3MB UTF-8
+    big_bytes = json.dumps(big_bangla, ensure_ascii=False, indent=2).encode('utf-8')
+    assert len(big_bytes) > 5_000_000, len(big_bytes)
+    p8.locator('[data-tab="backup"]').first.click()
+    d8.clear()
+    p8.locator('#filePicker').set_input_files(files={'name': 'big-bn.json', 'mimeType': 'application/json', 'buffer': big_bytes})
+    p8.evaluate("() => navigator.locks.request('ai-quota-control-center-v1-write', () => true)")
+    p8.wait_for_timeout(120)
+    assert any('Import saved' in m for _, m in d8), d8
+    # D02: Post-write read-back failure must NOT claim "prior browser records remain unchanged".
+    d8.clear()
+    p8.evaluate("""() => {
+        const origGet = Storage.prototype.getItem;
+        const origSet = Storage.prototype.setItem;
+        let wrote = false;
+        Storage.prototype.setItem = function(k, v) { origSet.call(this, k, v); if (k === 'ai-quota-control-center-v1') wrote = true; };
+        Storage.prototype.getItem = function(k) { if (k === 'ai-quota-control-center-v1' && wrote) throw new Error('SYNTHETIC_READBACK_FAIL'); return origGet.call(this, k); };
+    }""")
+    p8.locator('#pasteJSON').fill(json.dumps(r6_seed))
+    p8.locator('button[data-action="pasteImport"]').click()
+    p8.evaluate("() => navigator.locks.request('ai-quota-control-center-v1-write', () => true)")
+    p8.wait_for_timeout(80)
+    assert any('could not be read back' in m for _, m in d8), d8
+    assert not any('remain unchanged' in m for _, m in d8), d8
+    ctx8.close()
+
+    # Round-7 D01-D16 browser regressions: D01 tab-switch cancels pending file import, D02 subs:[null] safe alert,
+    # D04 Blocked: Unknown on blank usage, D05 fresh weekly 95% near reset agrees with Board OK (no red Near limit chip),
+    # D07 legacy unknown status preserved on memo edit, D09 recovery skips version key write, D14 duplicate Custom pools
+    # disambiguated on Home, D16 detailed list Delete restores focus.
+    ctx9 = browser.new_context(viewport={'width': width, 'height': height})
+    p9 = ctx9.new_page()
+    d9, e9 = [], []
+    p9.on('dialog', lambda d: (d9.append((d.type, d.message)), d.accept()))
+    p9.on('pageerror', lambda err: e9.append(str(err)))
+    r7_seed = {
+        'meta': {'snapshot': 'synthetic', 'version': '3.6.3', 'updated': '2026-12-12 15:00', 'revision': 9},
+        'subs': [
+            {'id': 'r7s1', 'provider': 'Claude', 'plan': 'Pro', 'emails': '', 'status': 'legacy-custom',
+             'renewDay': '', 'cancelDate': '', 'endDate': '', 'credit': '', 'memo': 'orig',
+             'fullResets': [{'id': 'r7f1', 'kind': 'full', 'expires': '2026-12-20 12:00', 'status': 'unused'}]}
+        ],
+        'quotas': [
+            {'id': 'r7q1', 'subId': 'r7s1', 'model': 'Weekly', 'scope': 'all', 'window': 'weekly', 'used': '95',
+             'nextReset': '2026-12-12 16:59', 'behavior': 'manual', 'cycleHours': '', 'project': False, 'verified': False, 'note': '',
+             'usageReading': {'source': 'manual', 'recordedAt': RECENT}},
+            {'id': 'r7q2', 'subId': 'r7s1', 'model': 'Bot', 'scope': '', 'window': 'custom', 'used': '10',
+             'nextReset': '2026-12-20 12:00', 'behavior': 'manual', 'cycleHours': '', 'project': False, 'verified': False, 'note': '',
+             'usageReading': {'source': 'manual', 'recordedAt': RECENT}},
+            {'id': 'r7q3', 'subId': 'r7s1', 'model': 'Bot', 'scope': '', 'window': 'custom', 'used': '10',
+             'nextReset': '2026-12-20 12:00', 'behavior': 'manual', 'cycleHours': '', 'project': False, 'verified': False, 'note': '',
+             'usageReading': {'source': 'manual', 'recordedAt': RECENT}}
+        ],
+        'milestones': []
+    }
+    p9.clock.install(time=NOW)
+    p9.goto(origin, wait_until='networkidle')
+    p9.evaluate('(raw) => localStorage.setItem("ai-quota-control-center-v1", raw)', json.dumps(r7_seed))
+    p9.reload(wait_until='networkidle')
+    # D05: Fresh weekly 95% with 59m left is Board OK -> Home must NOT show red alert Near limit chip.
+    assert p9.locator('[data-open-provider="r7s1"] .home-pool-meta.alert').count() == 0, 'fresh weekly OK showed red alert on Home'
+    # D14: Two Custom pools with same model name are disambiguated on Home.
+    custom_names = p9.locator('[data-open-provider="r7s1"] .home-custom-col .home-pool-name').all_inner_texts()
+    assert custom_names == ['Bot · Pool 1', 'Bot · Pool 2'], custom_names
+    # D07: Legacy unknown status preserved when saving unrelated memo edit.
+    p9.locator('[data-tab="subscriptions"]').first.click()
+    p9.locator('[data-open-plan="r7s1"]').click()
+    p9.locator('#cockpitDialog [data-edit="sub"]').click()
+    p9.locator('#sheetFields [name="memo"]').fill('updated memo')
+    p9.locator('#sheetSave').click()
+    p9.evaluate("() => navigator.locks.request('ai-quota-control-center-v1-write', () => true)")
+    p9.wait_for_timeout(80)
+    assert json.loads(storage(p9))['subs'][0]['status'] == 'legacy-custom', json.loads(storage(p9))['subs'][0]
+    # D04: Blank relevant weekly reading shows Blocked: Unknown on provider sheet.
+    r7_blank = deepcopy(json.loads(storage(p9)))
+    r7_blank['quotas'][0]['used'] = ''
+    p9.evaluate('(raw) => localStorage.setItem("ai-quota-control-center-v1", raw)', json.dumps(r7_blank))
+    p9.reload(wait_until='networkidle')
+    open_provider(p9, 'r7s1')
+    expect(p9.locator('#cockpitDialog [data-reset-value]')).to_contain_text('Blocked (≥90% used): Unknown')
+    close_dialog(p9)
+    # D02: subs:[null] produces safe alert without TypeError.
+    p9.locator('[data-tab="backup"]').first.click()
+    d9.clear()
+    p9.locator('#pasteJSON').fill('{"meta":{},"subs":[null],"quotas":[],"milestones":[]}')
+    p9.locator('button[data-action="pasteImport"]').click()
+    p9.wait_for_timeout(50)
+    assert any('Plans, row 1' in m for _, m in d9), d9
+    assert not e9, e9
+    # D01: Switching away from Backup while write lock is held cancels pending pasteImport.
+    before_d01 = storage(p9)
+    d9.clear()
+    p9.evaluate("""() => {
+        window.__lockReadyR7 = new Promise(r => {
+            window.__releaseLockR7 = null;
+            navigator.locks.request('ai-quota-control-center-v1-write', () => new Promise(done => { window.__releaseLockR7 = done; r(true); }));
+        });
+    }""")
+    p9.evaluate('() => window.__lockReadyR7')
+    p9.locator('#pasteJSON').fill(json.dumps(r7_seed))
+    p9.locator('button[data-action="pasteImport"]').click()
+    p9.locator('[data-tab="overview"]').first.click()
+    p9.evaluate('() => window.__releaseLockR7 && window.__releaseLockR7()')
+    p9.wait_for_timeout(120)
+    assert storage(p9) == before_d01, 'Leaving Backup did not cancel pending import'
+    # D16: Deleting a quota in detailed Quotas list restores focus to surviving control (not body).
+    p9.locator('[data-tab="quotas"]').first.click()
+    p9.locator('[data-quota-list="list"]').click()
+    p9.locator('article[data-quota-id="r7q2"] details.mini-details summary').click()
+    p9.locator('article[data-quota-id="r7q2"] [data-delete="quota"]').click()
+    p9.evaluate("() => navigator.locks.request('ai-quota-control-center-v1-write', () => true)")
+    p9.wait_for_timeout(80)
+    assert p9.evaluate('document.activeElement && document.activeElement !== document.body && !!document.activeElement.closest("#appview")'), 'Delete in detailed list dropped focus to body'
+    ctx9.close()
+
+    # D09: Recovery startup with Web Locks must NOT write ai-quota-last-seen-version.
+    ctx10 = browser.new_context(viewport={'width': width, 'height': height})
+    p10 = ctx10.new_page()
+    p10.goto(origin, wait_until='networkidle')
+    p10.evaluate('() => { localStorage.clear(); localStorage.setItem("ai-quota-control-center-v1", "{BROKEN"); }')
+    p10.reload(wait_until='networkidle')
+    assert p10.evaluate('localStorage.getItem("ai-quota-last-seen-version")') is None, 'Recovery wrote version key'
+    ctx10.close()
+
+    # Round-8 regressions (D01-D09): badInput preservation, empty-Home file import + same-file reselect, Duplicate editorOpenSeq,
+    # clearing passed reset drops stale reading, stale weekly excluded from weeklyPriority, cancelled plan qualifier in sheet,
+    # Provider -> Edit credit pool -> Cancel restores focus, Dates account disambiguation, and Dates live tick update.
+    ctx11 = browser.new_context(viewport={'width': width, 'height': height})
+    p11 = ctx11.new_page()
+    e11, d11 = [], []
+    p11.on('pageerror', lambda err: e11.append(str(err)))
+    p11.on('dialog', lambda dlg: (d11.append((dlg.type, dlg.message)), dlg.accept()))
+    p11.clock.install(time=datetime(2026, 12, 12, 6, 0, tzinfo=timezone.utc))  # 12:00 Dhaka
+    p11.goto(origin, wait_until='networkidle')
+    # D02: Empty Home -> Import backup -> valid JSON restores cleanly.
+    r8_seed = {
+        'meta': {'snapshot': 'synthetic', 'version': '3.6.3', 'updated': '2026-12-12 12:00', 'revision': 1},
+        'subs': [
+            {'id': 'r8s1', 'provider': 'Gemini', 'plan': 'Gemini Pro', 'emails': '', 'status': 'keep',
+             'renewDay': '20', 'cancelDate': '', 'endDate': '', 'credit': '', 'memo': '',
+             'creditPools': [{'id': 'cp1', 'name': 'Bonus Pool', 'unit': 'usd', 'limit': 1000, 'used': 200,
+                              'balance': None, 'minBalance': None, 'resetAt': '2026-12-19 12:00',
+                              'windowHours': None, 'firstUseAt': '', 'expires': '', 'recordedAt': '2026-12-12T05:30:00.000Z'}]},
+            {'id': 'r8s2', 'provider': 'Gemini', 'plan': 'Gemini Pro', 'emails': '', 'status': 'keep',
+             'renewDay': '20', 'cancelDate': '', 'endDate': '', 'credit': '', 'memo': ''},
+            {'id': 'r8s3', 'provider': 'Claude', 'plan': 'Cancelled Plan', 'emails': 'c@example.test', 'status': 'cancelled',
+             'renewDay': '', 'cancelDate': '', 'endDate': '', 'endDateVerified': False, 'credit': '', 'memo': ''},
+        ],
+        'quotas': [
+            {'id': 'r8q1', 'subId': 'r8s1', 'model': 'Pro Weekly', 'scope': 'all', 'window': 'weekly',
+             'used': '20', 'nextReset': '2026-12-12 11:30', 'behavior': 'manual', 'cycleHours': '',
+             'project': False, 'verified': False, 'note': '', 'usageReading': {'source': 'manual', 'recordedAt': '2026-12-12T05:00:00.000Z'}},
+            {'id': 'r8q2', 'subId': 'r8s2', 'model': 'Pro Weekly', 'scope': 'all', 'window': 'weekly',
+             'used': '20', 'nextReset': '2026-12-15 12:00', 'behavior': 'manual', 'cycleHours': '',
+             'project': False, 'verified': False, 'note': '', 'usageReading': {'source': 'manual', 'recordedAt': '2026-12-09T05:00:00.000Z'}},
+            {'id': 'r8q3', 'subId': 'r8s3', 'model': 'Cancelled Weekly', 'scope': 'all', 'window': 'weekly',
+             'used': '20', 'nextReset': '2026-12-15 12:00', 'behavior': 'manual', 'cycleHours': '',
+             'project': False, 'verified': False, 'note': '', 'usageReading': {'source': 'manual', 'recordedAt': '2026-12-12T05:30:00.000Z'}},
+        ],
+        'milestones': [
+            {'id': 'r8m1', 'title': 'Soon Target', 'date': '2026-12-12 12:05', 'kind': 'quota-target', 'note': ''},
+        ]
+    }
+    p11.locator('#appview [data-action="import"]').evaluate('el => el.dataset.ready = "1"')
+    p11.locator('#filePicker').set_input_files({'name': 'empty-home.json', 'mimeType': 'application/json', 'buffer': json.dumps(r8_seed).encode('utf-8')})
+    p11.evaluate("() => navigator.locks.request('ai-quota-control-center-v1-write', () => true)")
+    p11.wait_for_timeout(120)
+    assert storage(p11) and len(json.loads(storage(p11))['subs']) == 3, f'D02 empty Home import failed: {d11}'
+    assert p11.locator('#filePicker').evaluate('el => el.value') == '', 'D02 filePicker value not cleared immediately'
+    # D05: 3-day-old weekly pool (r8q2) must NOT be recommended in #weeklyPriority.
+    assert 'Pro Weekly' not in p11.locator('#weeklyPriority ol').inner_text() if p11.locator('#weeklyPriority ol').count() else True
+    expect(p11.locator('#weeklyPriority')).to_contain_text('2 to check')
+    # D06: Cancelled plan without verified end shows Last saved + plan cancelled, access end unverified in Provider sheet.
+    open_provider(p11, 'r8s3')
+    expect(p11.locator('#cockpitDialog [data-q-bal="r8q3"]')).to_contain_text('Last saved: 80% Left · 20% used · plan cancelled, access end unverified')
+    close_dialog(p11)
+    # D07: Provider sheet -> Edit credit pool -> Cancel restores focus (not document.body).
+    open_provider(p11, 'r8s1')
+    p11.locator('#cockpitDialog [data-edit="credit"][data-item="cp1"]').click()
+    p11.locator('#sheetback.open').wait_for(state='visible')
+    p11.locator('#sheetCancel').click()
+    p11.locator('#sheetback').wait_for(state='hidden')
+    assert p11.evaluate('document.activeElement && document.activeElement !== document.body && !!document.activeElement.closest("#appview")'), 'D07 Cancel from provider->credit editor dropped focus to body'
+    # D04: Quick Update clearing passed reset (11:30 at 12:00) without touching usage must keep Last saved + Reading time unknown.
+    open_provider(p11, 'r8s1')
+    p11.locator('#cockpitDialog [data-quick="r8q1"]').click()
+    p11.locator('#sheetback.open').wait_for(state='visible')
+    p11.locator('#sheetFields details.quick-update-details summary').click()
+    p11.locator('#sheetFields [name="nextReset"]').fill('')
+    p11.locator('#sheetSave').click()
+    p11.evaluate("() => navigator.locks.request('ai-quota-control-center-v1-write', () => true)")
+    p11.wait_for_timeout(120)
+    expect(p11.locator('#cockpitDialog [data-q-bal="r8q1"]')).to_contain_text('Last saved: 80% Left · 20% used')
+    expect(p11.locator('#cockpitDialog .quota-reading')).to_contain_text('Reading time unknown')
+    close_dialog(p11)
+    # D01: Typing incomplete numeric text (badInput=true) in Full Quota used field must show #sheetError and preserve 20%.
+    p11.locator('[data-tab="quotas"]').first.click()
+    p11.locator('[data-quota-list="list"]').click()
+    p11.locator('article[data-quota-id="r8q1"] details.mini-details summary').click()
+    p11.locator('article[data-quota-id="r8q1"] [data-edit="quota"]').click()
+    p11.locator('#sheetback.open').wait_for(state='visible')
+    used_input = p11.locator('#sheetFields [name="used"]')
+    used_input.click()
+    used_input.press('Control+A')
+    used_input.press_sequentially('1e')
+    assert used_input.evaluate('el => el.validity.badInput') is True, 'Expected badInput=true on 1e'
+    p11.locator('#sheetSave').click()
+    expect(p11.locator('#sheetError')).to_be_visible()
+    assert json.loads(storage(p11))['quotas'][0]['used'] == '20', 'D01 badInput wiped saved used value'
+    p11.locator('#sheetCancel').click()
+    p11.locator('#sheetback').wait_for(state='hidden')
+    # D03: Pending Duplicate while lock held is cancelled when Full edit opens on same tab.
+    before_dup = len(json.loads(storage(p11))['quotas'])
+    p11.evaluate("""() => {
+        window.__lockReadyR8 = new Promise(r => {
+            window.__releaseLockR8 = null;
+            navigator.locks.request('ai-quota-control-center-v1-write', () => new Promise(done => { window.__releaseLockR8 = done; r(true); }));
+        });
+    }""")
+    p11.evaluate('() => window.__lockReadyR8')
+    p11.locator('article[data-quota-id="r8q1"] [data-copy="r8q1"]').click()
+    p11.locator('article[data-quota-id="r8q1"] [data-edit="quota"]').click()
+    p11.locator('#sheetback.open').wait_for(state='visible')
+    p11.evaluate('() => window.__releaseLockR8 && window.__releaseLockR8()')
+    p11.wait_for_timeout(120)
+    assert len(json.loads(storage(p11))['quotas']) == before_dup, 'D03 pending Duplicate committed after Full edit opened'
+    p11.locator('#sheetCancel').click()
+    p11.locator('#sheetback').wait_for(state='hidden')
+    # D08 + D09: Dates disambiguates identical-plan renewals (Account 1 / Account 2) and updates upcoming/past counts on live tick.
+    p11.locator('[data-tab="deadlines"]').first.click()
+    p11.locator('[data-date-mode="all"]').click()
+    dates_text = p11.locator('#datesEventList').inner_text()
+    assert 'Account 1' in dates_text and 'Account 2' in dates_text, f'D08 identical-plan renewals not disambiguated: {dates_text}'
+    expect(p11.locator('#datesSummary')).to_contain_text('5 upcoming · 0 past timestamps')
+    expect(p11.locator('#datesEventList')).to_contain_text('Soon Target')
+    p11.clock.fast_forward(6 * 60 * 1000)
+    expect(p11.locator('#datesSummary')).to_contain_text('4 upcoming · 1 past timestamps')
+    assert 'Soon Target' not in p11.locator('#datesEventList').inner_text()
+    expect(p11.locator('#datesMoreBtns')).to_contain_text('Past · 1')
+    assert not e11, e11
+    ctx11.close()
+
+    # Round-9 regressions (F01-F08): Paste 1000%/-5%/99.999%/10:75/garbage, nested resetToggle overlay ownership,
+    # Provider Pin focus return, same plan+model+window scope disambiguation, Dates cached status live tick,
+    # no-lock Provider Update keeps sheet open, and prototype-safe status:"constructor".
+    ctx12 = browser.new_context(viewport={'width': width, 'height': height})
+    p12 = ctx12.new_page()
+    e12, d12 = [], []
+    p12.on('pageerror', lambda err: e12.append(str(err)))
+    p12.on('dialog', lambda dlg: (d12.append((dlg.type, dlg.message)), dlg.accept()))
+    p12.clock.install(time=datetime(2026, 12, 12, 6, 0, tzinfo=timezone.utc))  # 12:00 Dhaka
+    p12.goto(origin, wait_until='networkidle')
+    r9_seed = {
+        'meta': {'snapshot': 'synthetic', 'version': '3.6.3', 'updated': '2026-12-12 12:00', 'revision': 1},
+        'subs': [
+            {'id': 'r9s1', 'provider': 'Claude', 'plan': 'Claude Pro', 'emails': 'a@example.test', 'status': 'keep',
+             'renewDay': '15', 'cancelDate': '', 'endDate': '', 'credit': '', 'memo': '',
+             'fullResets': [{'id': 'fr1', 'kind': 'full', 'expires': '2026-12-20 12:00', 'status': 'unused'}]},
+            {'id': 'r9s2', 'provider': 'ChatGPT', 'plan': 'ChatGPT Plus', 'emails': 'b@example.test', 'status': 'constructor',
+             'renewDay': '20', 'cancelDate': '', 'endDate': '', 'credit': '', 'memo': ''},
+        ],
+        'quotas': [
+            {'id': 'r9q1', 'subId': 'r9s1', 'model': 'Pro Pool', 'scope': 'API', 'window': 'weekly',
+             'used': '20', 'nextReset': '2026-12-18 12:00', 'behavior': 'manual', 'cycleHours': '',
+             'project': False, 'verified': False, 'note': '', 'usageReading': {'source': 'manual', 'recordedAt': '2026-12-12T05:30:00.000Z'}},
+            {'id': 'r9q2', 'subId': 'r9s1', 'model': 'Pro Pool', 'scope': 'Web', 'window': 'weekly',
+             'used': '20', 'nextReset': '2026-12-18 12:00', 'behavior': 'manual', 'cycleHours': '',
+             'project': False, 'verified': False, 'note': '', 'usageReading': {'source': 'manual', 'recordedAt': '2026-12-12T05:30:00.000Z'}},
+            {'id': 'r9q3', 'subId': 'r9s2', 'model': 'Codex Weekly', 'scope': 'Main', 'window': 'weekly',
+             'used': '10', 'nextReset': '2026-12-18 12:00', 'behavior': 'manual', 'cycleHours': '',
+             'project': False, 'verified': False, 'note': '', 'usageReading': {'source': 'manual', 'recordedAt': '2026-12-12T05:30:00.000Z'}},
+        ],
+        'milestones': []
+    }
+    p12.evaluate('(raw) => { localStorage.setItem("ai-quota-control-center-v1", raw); localStorage.setItem("si-public-resets-v1", JSON.stringify({fetchedAt: Date.UTC(2026,11,12,6,0), rows: []})); }', json.dumps(r9_seed))
+    p12.reload(wait_until='networkidle')
+    # F08: legacy status:"constructor" renders "Unknown" (never native function Object) with hx-old tone.
+    p12.locator('[data-tab="subscriptions"]').first.click()
+    plan_tile = p12.locator('[data-open-plan="r9s2"]')
+    expect(plan_tile).to_contain_text('Unknown')
+    assert 'function Object' not in plan_tile.inner_text(), plan_tile.inner_text()
+    assert plan_tile.locator('.hx-chip.hx-old').count() == 1, 'F08 unknown legacy status must have hx-old tone'
+    # F06: Dates tab live tick transitions announcement status to "· cached" after 5 minutes.
+    p12.locator('[data-tab="deadlines"]').first.click()
+    p12.locator('[data-public-resets-box] summary').click()
+    assert '· cached' not in p12.locator('[data-public-reset-status]').inner_text()
+    p12.clock.fast_forward(6 * 60 * 1000)
+    expect(p12.locator('[data-public-reset-status]')).to_contain_text('· cached')
+    # F04: Home -> Provider sheet -> Pin restores focus into #appview (never BODY).
+    p12.locator('[data-tab="overview"]').first.click()
+    open_provider(p12, 'r9s1')
+    # F05: Provider sheet disambiguates same plan+model+window pools by scope (visible + aria-label).
+    expect(p12.locator('#cockpitDialog')).to_contain_text('Pro Pool · API')
+    expect(p12.locator('#cockpitDialog')).to_contain_text('Pro Pool · Web')
+    assert p12.locator('#cockpitDialog [data-quick="r9q1"]').get_attribute('aria-label') == 'Update Pro Pool · API'
+    assert p12.locator('#cockpitDialog [data-quick="r9q2"]').get_attribute('aria-label') == 'Update Pro Pool · Web'
+    p12.locator('#cockpitDialog [data-pin-provider="r9s1"]').click()
+    p12.locator('#cockpitDialog').wait_for(state='hidden')
+    assert p12.evaluate('document.activeElement && document.activeElement !== document.body && !!document.activeElement.closest("#appview")'), 'F04 Pin dropped focus to BODY'
+    # F03: Pending Mark used while lock held must NOT hijack a newly opened ChatGPT sheet.
+    p12.evaluate("""() => {
+        window.__lockReadyR9 = new Promise(r => {
+            window.__releaseLockR9 = null;
+            navigator.locks.request('ai-quota-control-center-v1-write', () => new Promise(done => { window.__releaseLockR9 = done; r(true); }));
+        });
+    }""")
+    p12.evaluate('() => window.__lockReadyR9')
+    open_provider(p12, 'r9s1')
+    p12.locator('#cockpitDialog [data-reset-toggle="r9s1"]').click()
+    p12.locator('#cockpitDialog').wait_for(state='hidden')
+    open_provider(p12, 'r9s2')
+    p12.evaluate('() => window.__releaseLockR9 && window.__releaseLockR9()')
+    p12.wait_for_timeout(120)
+    expect(p12.locator('#cockpitDialogTitle')).to_have_text('ChatGPT')
+    assert json.loads(storage(p12))['subs'][0]['fullResets'][0]['status'] == 'unused', 'F03 stale Mark used committed after new sheet opened'
+    close_dialog(p12)
+    # F01 + F02 + F05: Paste Usage rejects 1000%/-5%, preserves 99.999%, rejects 10:75 & trailing garbage, and shows scope in target picker.
+    p12.locator('[data-tab="quotas"]').first.click()
+    p12.locator('.usage-paste summary').click()
+    p12.locator('#usagePaste').fill('Codex weekly limit 1000% used')
+    p12.locator('[data-usage-action="preview"]').click()
+    expect(p12.locator('#usagePanel .notice.warn')).to_contain_text('No usage lines recognised')
+    p12.locator('#usagePaste').fill('Claude weekly limit 99.999% used resets 2027-01-05 10:75')
+    p12.locator('[data-usage-action="preview"]').click()
+    expect(p12.locator('#usagePanel')).to_contain_text('used 99.999%')
+    expect(p12.locator('#usagePanel')).to_contain_text('Reset time not understood')
+    opts_text = p12.locator('#usageRow0').inner_text()
+    assert 'API' in opts_text and 'Web' in opts_text, f'F05 Paste target picker missing scope: {opts_text}'
+    p12.locator('#usageRow0').select_option('r9q1')
+    p12.locator('[data-usage-action="confirm"]').click()
+    p12.evaluate("() => navigator.locks.request('ai-quota-control-center-v1-write', () => true)")
+    p12.wait_for_timeout(120)
+    saved_r9q1 = next(q for q in json.loads(storage(p12))['quotas'] if q['id'] == 'r9q1')
+    assert saved_r9q1['used'] == '99.999', saved_r9q1
+    assert saved_r9q1['nextReset'] == '2026-12-18 12:00', saved_r9q1
+    assert not e12, e12
+    ctx12.close()
+
+    # F07: Without Web Locks, clicking Update in Provider sheet shows alert and keeps the Provider sheet open.
+    ctx13 = browser.new_context(viewport={'width': width, 'height': height})
+    ctx13.add_init_script("Object.defineProperty(navigator, 'locks', {value: undefined, configurable: true});")
+    p13 = ctx13.new_page()
+    d13, e13 = [], []
+    p13.on('pageerror', lambda err: e13.append(str(err)))
+    p13.on('dialog', lambda dlg: (d13.append((dlg.type, dlg.message)), dlg.accept()))
+    p13.goto(origin, wait_until='networkidle')
+    p13.evaluate('(raw) => localStorage.setItem("ai-quota-control-center-v1", raw)', json.dumps(r9_seed))
+    p13.reload(wait_until='networkidle')
+    open_provider(p13, 'r9s1')
+    p13.locator('#cockpitDialog [data-quick="r9q1"]').click()
+    p13.wait_for_timeout(80)
+    assert any('Web Locks' in m for _, m in d13), d13
+    expect(p13.locator('#cockpitDialog')).to_be_visible()
+    assert not e13, e13
+    ctx13.close()
+
+    # Round-10 regressions (D02-D05, D08-D10): padded/whitespace used in Quick Update, abandoned filePicker launch,
+    # Paste confirm cancelled on detailed-list switch, mixed fresh/stale Full reset Blocked: Unknown, Home same-scope
+    # duplicate ordinals, Dates offline focus preservation on Original source link, and >=44px .form-select controls.
+    ctx14 = browser.new_context(viewport={'width': width, 'height': height})
+    p14 = ctx14.new_page()
+    d14, e14 = [], []
+    p14.on('pageerror', lambda err: e14.append(str(err)))
+    p14.on('dialog', lambda dlg: (d14.append((dlg.type, dlg.message)), dlg.accept()))
+    p14.clock.install(time=datetime(2026, 12, 12, 6, 0, tzinfo=timezone.utc))  # 12:00 Dhaka
+    p14.goto(origin, wait_until='networkidle')
+    r10_seed = {
+        'meta': {'snapshot': 'synthetic', 'version': '3.6.3', 'updated': '2026-12-12 12:00', 'revision': 1},
+        'subs': [
+            {'id': 'r10s1', 'provider': 'Claude', 'plan': 'Claude Pro', 'emails': 'u@example.test', 'status': 'keep',
+             'renewDay': '15', 'cancelDate': '', 'endDate': '', 'credit': '', 'memo': '',
+             'fullResets': [{'id': 'r10fr1', 'kind': 'full', 'expires': '2026-12-20 12:00', 'status': 'unused'}]},
+        ],
+        'quotas': [
+            {'id': 'r10q1', 'subId': 'r10s1', 'model': 'Identical', 'scope': 'Workspace', 'window': 'weekly',
+             'used': ' 40 ', 'nextReset': '2026-12-18 12:00', 'behavior': 'manual', 'cycleHours': '',
+             'project': False, 'verified': False, 'note': '', 'usageReading': {'source': 'manual', 'recordedAt': '2026-12-12T05:30:00.000Z'}},
+            {'id': 'r10q2', 'subId': 'r10s1', 'model': 'Identical', 'scope': 'Workspace', 'window': 'weekly',
+             'used': '   ', 'nextReset': '2026-12-18 12:00', 'behavior': 'manual', 'cycleHours': '',
+             'project': False, 'verified': False, 'note': '', 'usageReading': {'source': 'manual', 'recordedAt': '2026-12-12T05:30:00.000Z'}},
+            {'id': 'r10q3', 'subId': 'r10s1', 'model': 'Session 5h', 'scope': 'Main', 'window': '5h',
+             'used': '98', 'nextReset': '2026-12-12 15:00', 'behavior': 'manual', 'cycleHours': '',
+             'project': False, 'verified': False, 'note': '', 'usageReading': {'source': 'manual', 'recordedAt': '2026-12-11T23:00:00.000Z'}},
+        ],
+        'milestones': []
+    }
+    p14.evaluate('(raw) => { localStorage.setItem("ai-quota-control-center-v1", raw); localStorage.setItem("si-public-resets-v1", JSON.stringify({fetchedAt: Date.UTC(2026,11,12,6,0), rows: [{provider:"Codex",type:"Full",scope:"All",verification:"Official",announced:"2026-12-12T05:00:00.000Z",expiry:"",source:"https://example.com/reset"}]})); }', json.dumps(r10_seed))
+    p14.reload(wait_until='networkidle')
+    # D08: Home disambiguates same model+window+scope with Workspace #1 / Workspace #2.
+    home_txt = p14.locator('#homeProviderList').inner_text()
+    assert 'Workspace #1' in home_txt and 'Workspace #2' in home_txt, f'D08 Home missing same-scope ordinals: {home_txt}'
+    # D05: Fresh weekly 40% + stale 5h 98% must show Blocked: Unknown (not No).
+    open_provider(p14, 'r10s1')
+    expect(p14.locator('#cockpitDialog [data-reset-value]')).to_contain_text('Blocked (≥90% used): Unknown')
+    # D02a: Whitespace-only used ("   ") opens with blank Remaining & blank Used (never 100).
+    p14.locator('#cockpitDialog [data-quick="r10q2"]').click()
+    p14.locator('#sheetback.open').wait_for(state='visible')
+    assert p14.locator('#sheetFields [name="remaining"]').input_value() == '', 'D02 whitespace used showed non-blank Remaining'
+    assert p14.locator('#sheetFields [name="used"]').input_value() == '', 'D02 whitespace used showed non-blank Used'
+    p14.locator('#sheetCancel').click()
+    p14.locator('#sheetback').wait_for(state='hidden')
+    # D02b: Padded legacy used (" 40 ") date-only Quick Update preserves 40% (never wipes to "").
+    open_provider(p14, 'r10s1')
+    p14.locator('#cockpitDialog [data-quick="r10q1"]').click()
+    p14.locator('#sheetback.open').wait_for(state='visible')
+    assert p14.locator('#sheetFields [name="used"]').input_value() == '40', 'D02 padded used did not canonicalize to 40'
+    p14.locator('#sheetFields details.quick-update-details summary').click()
+    p14.locator('#sheetFields [name="nextReset"]').fill('2026-12-19 12:00')
+    p14.locator('#sheetSave').click()
+    p14.evaluate("() => navigator.locks.request('ai-quota-control-center-v1-write', () => true)")
+    p14.wait_for_timeout(120)
+    q1_after = next(q for q in json.loads(storage(p14))['quotas'] if q['id'] == 'r10q1')
+    assert str(q1_after['used']).strip() == '40', f'D02 date-only Quick Update wiped used: {q1_after}'
+    close_dialog(p14)
+    # D04 + D10: Paste confirm cancelled when switching to Open detailed list; detailed .form-select >= 44px.
+    p14.locator('[data-tab="quotas"]').first.click()
+    p14.locator('.usage-paste summary').click()
+    p14.locator('#usagePaste').fill('Claude current session 37% used')
+    p14.locator('[data-usage-action="preview"]').click()
+    p14.evaluate("""() => {
+        window.__lockReadyR10 = new Promise(r => {
+            window.__releaseLockR10 = null;
+            navigator.locks.request('ai-quota-control-center-v1-write', () => new Promise(done => { window.__releaseLockR10 = done; r(true); }));
+        });
+    }""")
+    p14.evaluate('() => window.__lockReadyR10')
+    p14.locator('[data-usage-action="confirm"]').click()
+    p14.locator('[data-quota-list="list"]').click()
+    p14.evaluate('() => window.__releaseLockR10 && window.__releaseLockR10()')
+    p14.wait_for_timeout(120)
+    q3_after = next(q for q in json.loads(storage(p14))['quotas'] if q['id'] == 'r10q3')
+    assert str(q3_after['used']) == '98', f'D04 Paste confirm wrote after switching to detailed list: {q3_after}'
+    for sel_id in ('#providerFilter', '#sortFilter'):
+        box = p14.locator(sel_id).bounding_box()
+        assert box and box['height'] >= 43.5, f'D10 {sel_id} height < 44px: {box}'
+    # D09: Dates offline/online event keeps keyboard focus on cached Original source link.
+    p14.locator('[data-tab="deadlines"]').first.click()
+    p14.locator('[data-public-resets-box] summary').click()
+    src_link = p14.locator('[data-public-reset-list] a').first
+    src_link.focus()
+    p14.evaluate("() => window.dispatchEvent(new Event('offline'))")
+    assert p14.evaluate('document.activeElement && document.activeElement.tagName === "A" && document.activeElement.getAttribute("href") === "https://example.com/reset"'), 'D09 offline event lost focus on Original source link'
+    # D03: Abandoned Backup picker (Backup -> Home -> Backup) ignores stale file change without reading or confirming.
+    p14.locator('[data-tab="backup"]').first.click()
+    before_d03 = storage(p14)
+    d14.clear()
+    p14.evaluate('() => { const fp = document.querySelector("#filePicker"); fp.__origClick = fp.click; fp.click = () => {}; }')
+    p14.locator('#appview [data-action="import"]').click()
+    p14.locator('[data-tab="overview"]').first.click()
+    p14.locator('[data-tab="backup"]').first.click()
+    p14.locator('#filePicker').set_input_files({'name': 'stale.json', 'mimeType': 'application/json', 'buffer': json.dumps({'meta': {}, 'subs': [], 'quotas': [], 'milestones': []}).encode('utf-8')})
+    p14.wait_for_timeout(120)
+    assert storage(p14) == before_d03 and not d14, f'D03 stale picker result was not ignored: {d14}'
+    # F04: Malformed provider:{"toString":1} with duet:{} shows safe alert without uncaught TypeError.
+    d14.clear()
+    p14.locator('#pasteJSON').fill('{"meta":{},"subs":[{"id":"bad1","provider":{"toString":1},"plan":"P","duet":{}}],"quotas":[],"milestones":[]}')
+    p14.locator('[data-action="pasteImport"]').click()
+    p14.wait_for_timeout(80)
+    assert any('Import stopped' in m or 'Invalid JSON dataset' in m for _, m in d14), f'F04 missing safe alert: {d14}'
+    assert storage(p14) == before_d03
+    # F07: Detailed Quotas list disambiguates duplicate model+window pools (visible + aria-label).
+    p14.locator('[data-tab="quotas"]').first.click()
+    p14.locator('[data-quota-list="list"]').click()
+    expect(p14.locator('#quotaList')).to_contain_text('Identical · Workspace #1')
+    expect(p14.locator('#quotaList')).to_contain_text('Identical · Workspace #2')
+    assert p14.locator('article[data-quota-id="r10q1"] [data-quick="r10q1"]').get_attribute('aria-label') == 'Quick update Identical · Workspace #1'
+    assert p14.locator('article[data-quota-id="r10q2"] [data-quick="r10q2"]').get_attribute('aria-label') == 'Quick update Identical · Workspace #2'
+    # F06 + F08: Cancelled plan linked history shows Usage unknown for "   " and Edit plan save keeps #cancelledPlans open & focus visible.
+    r10_cancel = deepcopy(json.loads(storage(p14)))
+    r10_cancel['subs'][0]['status'] = 'cancelled'
+    p14.evaluate('(raw) => localStorage.setItem("ai-quota-control-center-v1", raw)', json.dumps(r10_cancel))
+    p14.reload(wait_until='networkidle')
+    p14.locator('[data-tab="subscriptions"]').first.click()
+    p14.locator('#cancelledPlans summary').click()
+    p14.locator('#cancelledPlans [data-open-plan="r10s1"]').click()
+    expect(p14.locator('#cockpitDialog')).to_contain_text('Usage unknown')
+    assert '  % used' not in p14.locator('#cockpitDialog').inner_text()
+    p14.locator('#cockpitDialog [data-edit="sub"]').click()
+    p14.locator('#sheetFields [name="memo"]').fill('Updated note')
+    p14.locator('#sheetSave').click()
+    p14.evaluate("() => navigator.locks.request('ai-quota-control-center-v1-write', () => true)")
+    p14.wait_for_timeout(120)
+    assert p14.locator('#cancelledPlans').evaluate('el => el.open') is True, 'F08 #cancelledPlans collapsed after edit save'
+    assert p14.evaluate('document.activeElement && document.activeElement !== document.body && !document.activeElement.closest("details:not([open])")'), 'F08 focus hidden inside closed details or body'
+    assert not e14, e14
+    ctx14.close()
+
+    assert not errors and not e2 and not e3 and not e4 and not e5 and not e6 and not e8 and not e9 and not e11 and not e12 and not e13 and not e14, (errors, e2, e3, e4, e5, e6, e8, e9, e11, e12, e13, e14)
+    print(f'PASS v363-hardening {width}x{height}: F01-F09 (final) + D02-D12 (R10) + F01-F08 (R9) + D01-D12 (R8) / R1-R8 guards')
+
+
+def run_sw_upgrade_smoke(browser):
+    """D20 (M8/R4): exact baseline commit b9210e6b4a83d2716704ebffac91f1a5b18660f2 (v3.6.2) -> exact candidate dist/ (v3.6.3) SW upgrade + offline reload."""
+    import shutil, subprocess, tempfile
+    BASELINE_SHA = 'b9210e6b4a83d2716704ebffac91f1a5b18660f2'
+    ASSETS = ('index.html', 'sw.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png')
+    dist = ROOT / 'dist'
+    stage = Path(tempfile.mkdtemp(prefix='ai-quota-sw-upgrade-'))
+    try:
+        # Extract exact baseline v3.6.2 package from Git baseline commit.
+        for f in ASSETS:
+            raw = subprocess.check_output(['git', 'show', f'{BASELINE_SHA}:{f}'], cwd=ROOT)
+            (stage / f).write_bytes(raw)
+        with serve(stage) as origin:
+            ctx = browser.new_context(viewport={'width': 390, 'height': 844})
+            page = ctx.new_page()
+            errs = []
+            page.on('pageerror', lambda err: errs.append(str(err)))
+            page.goto(origin, wait_until='networkidle')
+            assert page.locator('#versionChip').inner_text().strip() == 'v3.6.2', page.locator('#versionChip').inner_text()
+            # Populate user data under exact baseline v3.6.2 app and register exact baseline v3.6.2 SW.
+            populated = json.dumps({
+                'meta': {'snapshot': 'synthetic', 'version': '3.6.2', 'updated': '2026-12-12 15:00', 'revision': 12},
+                'subs': [{'id': 'up1', 'provider': 'Claude', 'plan': 'Upgrade Test Plan', 'emails': 'u@example.test',
+                          'status': 'keep', 'renewDay': '10', 'cancelDate': '', 'endDate': '', 'credit': '', 'memo': ''}],
+                'quotas': [{'id': 'uq1', 'subId': 'up1', 'model': 'Upgrade Pool', 'scope': 'all', 'window': 'weekly',
+                            'used': '33', 'nextReset': '2026-12-20 12:00', 'behavior': 'manual', 'cycleHours': '',
+                            'project': False, 'verified': False, 'note': '', 'usageReading': {'source': 'manual', 'recordedAt': RECENT}}],
+                'milestones': []
+            })
+            page.evaluate('(raw) => localStorage.setItem("ai-quota-control-center-v1", raw)', populated)
+            page.reload(wait_until='networkidle')
+            assert 'Upgrade Test Plan' in page.locator('#appview').inner_text()
+            assert page.evaluate("""async () => {
+                await navigator.serviceWorker.register('./sw.js', {updateViaCache: 'none'});
+                await navigator.serviceWorker.ready;
+                const keys = await caches.keys();
+                return keys.includes('ai-quota-shell-v3-6-2');
+            }"""), 'exact baseline v3.6.2 SW did not install'
+            # Swap ALL 5 assets to exact built candidate dist/ package (fresh bytes/mtime) and trigger SW update.
+            for f in ASSETS:
+                (stage / f).write_bytes((dist / f).read_bytes())
+            upgraded = page.evaluate("""async () => {
+                const reg = await navigator.serviceWorker.getRegistration();
+                await reg.update();
+                for (let i = 0; i < 60; i++) {
+                    const keys = await caches.keys();
+                    if (keys.includes('ai-quota-shell-v3-6-3') && !keys.includes('ai-quota-shell-v3-6-2')) {
+                        const c = await caches.open('ai-quota-shell-v3-6-3');
+                        const cachedUrls = (await c.keys()).map(r => new URL(r.url).pathname);
+                        return {keys, cachedUrls};
+                    }
+                    await new Promise(r => setTimeout(r, 100));
+                }
+                return {keys: await caches.keys(), cachedUrls: [], state: reg.installing?.state || reg.waiting?.state || reg.active?.state};
+            }""")
+            assert 'ai-quota-shell-v3-6-3' in upgraded['keys'] and 'ai-quota-shell-v3-6-2' not in upgraded['keys'], upgraded
+            assert '/index.html' not in upgraded['cachedUrls'] and '/' in upgraded['cachedUrls'], f'duplicate HTML precache alias: {upgraded}'
+            # Reload online to pick up candidate v3.6.3 HTML, verify version + byte-identical localStorage, then reload offline.
+            page.reload(wait_until='networkidle')
+            assert page.locator('#versionChip').inner_text().strip() == 'v3.6.3', page.locator('#versionChip').inner_text()
+            assert storage(page) == populated, 'SW upgrade mutated stored data'
+            ctx.set_offline(True)
+            page.reload(wait_until='domcontentloaded')
+            assert page.locator('#versionChip').inner_text().strip() == 'v3.6.3'
+            assert 'Upgrade Test Plan' in page.locator('#appview').inner_text()
+            assert storage(page) == populated
+            page.goto(origin + 'index.html', wait_until='domcontentloaded')
+            assert page.locator('#versionChip').inner_text().strip() == 'v3.6.3'
+            assert 'Upgrade Test Plan' in page.locator('#appview').inner_text()
+            assert not errs, errs
+            ctx.close()
+        print('PASS D20 exact baseline SW upgrade: b9210e6b (v3.6.2) -> candidate dist/ (v3.6.3) activated, old cache purged, single canonical ./ precache, data preserved offline')
+    finally:
+        shutil.rmtree(stage, ignore_errors=True)
+
+
 def main():
     evidence = Path(sys.argv[1] if len(sys.argv) > 1 else 'use-before-evidence').resolve()
     assert ROOT not in evidence.parents and evidence != ROOT, 'keep screenshots outside the repository'
@@ -1910,6 +2935,8 @@ def main():
             run_rubric_edge(browser, origin, width, height)
             run_hierarchy(browser, origin, width, height)
             run_plan_delete_ux(browser, origin, width, height)
+            run_v363_hardening(browser, origin, width, height)
+        run_sw_upgrade_smoke(browser)
         browser.close()
 
 

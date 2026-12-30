@@ -13,8 +13,24 @@ self.addEventListener('activate',event=>{
   keys.filter(key=>key!==CACHE&&(key.startsWith(CACHE_PREFIX)||key.startsWith(LEGACY_PREFIX))).map(key=>caches.delete(key))
  )).then(()=>self.clients.claim()));
 });
+const appUrl=new URL('./',scope).href;
+const indexUrl=new URL('./index.html',scope).href;
+const scopePath=new URL(scope).pathname;
+function isAppDocument(url){
+ return url.origin===self.location.origin&&(url.pathname===scopePath||url.pathname===scopePath+'index.html');
+}
 self.addEventListener('fetch',event=>{
  const request=event.request;
- if(request.method!=='GET'||!urls.has(request.url))return;
+ if(request.method!=='GET')return;
+ const reqUrl=new URL(request.url);
+ if(isAppDocument(reqUrl)){
+  if(request.mode==='navigate'){
+   event.respondWith(caches.open(CACHE).then(async cache=>(await cache.match(appUrl))||(await cache.match(indexUrl))||fetch(request)));
+   return;
+  }
+  event.respondWith(caches.open(CACHE).then(async cache=>(await cache.match(appUrl))||(await cache.match(indexUrl))||fetch(request)));
+  return;
+ }
+ if(!urls.has(request.url))return;
  event.respondWith(caches.open(CACHE).then(async cache=>(await cache.match(request.url))||fetch(request)));
 });

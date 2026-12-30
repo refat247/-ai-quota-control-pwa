@@ -1,4 +1,4 @@
-AI Quota Control PWA — v3.6.2 (সব tab-এ headline আগে: plan-এর নাম + বড় "% left", তারপর একটা রঙিন chip, তারপর কত সময় বাকি, তারপর ছোট ধূসর detail; সাথে clearer plan/quota deletion)
+AI Quota Control PWA — v3.6.3 (সব tab-এ headline আগে + stricter import/entry-guard/CSP/44px/a11y hardening)
 
 এটি mobile-first, manual AI quota tracking app। এটি provider-এর live quota API বা automatic account sync নয়।
 

@@ -5,7 +5,11 @@ const BASE=new URL('ocr/',document.baseURI);
 const modes=[6,11,11];
 const escape=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const $=id=>document.getElementById(id);
-let barcode=null,catalog=null,generation=0,preview=null;
+let barcode=null,catalog=null,generation=0,saveToken=0,preview=null,returnFocusEl=null,activeWorker=null;
+async function stopActiveWorker(){
+ const w=activeWorker;activeWorker=null;
+ if(w){try{await w.terminate();}catch(_){}}
+}
 const template=`
 <dialog id="ocr-review" aria-labelledby="ocr-heading">
  <div class="ocr-top"><h2 id="ocr-heading">Scan quota screenshot</h2><button class="btn" id="ocr-close" type="button">Close</button></div>
@@ -38,6 +42,8 @@ function stopPreview(){
 
 function clear(){
  generation++;
+ saveToken++;
+ void stopActiveWorker();
  stopPreview();
  $('ocr-file').value='';
  $('ocr-fields').hidden=true;
@@ -57,18 +63,23 @@ function mount(){
   button.type='button';button.className+=' ocr-launch';button.textContent='Scan screenshot';
   button.addEventListener('click',()=>{
    const target=slot.dataset.ocrEntry;
-   if(target)window.quotaOcrReview.fromEditor(target,open);
-   else open();
+   if(target)window.quotaOcrReview.fromEditor(target,t=>open(t,button));
+   else open(undefined,button);
   });
   slot.append(button);
  });
 }
 
-function open(target){
+function safeStatusText(error,fallback){
+ return error&&typeof error.safeOcrMessage==='string'?error.safeOcrMessage:fallback;
+}
+function open(target,opener=null){
  if($('ocr-review').open)return;
+ if(window.quotaOcrReview.guardOpen&&!window.quotaOcrReview.guardOpen())return;
+ returnFocusEl=opener||document.activeElement;
  clear();
  try{catalog=window.quotaOcrReview.choices(target);}
- catch(error){catalog=null;$('ocr-status').textContent=error.message;}
+ catch(error){catalog=null;$('ocr-status').textContent=safeStatusText(error,'Saved data could not be opened. Close this review and reload the app.');}
  if(!window.quotaOcrReview.openOverlay($('ocr-review')))return;
  $('ocr-intro').textContent=catalog?.target?
   `Updating ${[catalog.plans[0]?.plan,catalog.plans[0]?.account,catalog.pools[0].model].filter(Boolean).join(' · ')}. Match the screenshot to this quota before saving. The image stays on this device.`:
@@ -126,8 +137,18 @@ function addGrant(value={}){
 function poolOptions(select){
  const plan=$('ocr-account').value,previous=select.value;
  const pools=plan?catalog.pools.filter(p=>p.subId===plan):[];
- select.innerHTML='<option value="">Skip / choose target…</option>'+pools.map(p=>
-  `<option value="${escape(p.id)}">${escape(p.model+' · '+p.window)}</option>`).join('');
+ select.innerHTML='<option value="">Skip / choose target…</option>'+pools.map(p=>{
+  const mk=String(p.model||'').trim().toLowerCase();
+  const same=pools.filter(x=>x.window===p.window&&String(x.model||'').trim().toLowerCase()===mk);
+  let suffix='';
+  if(same.length>1){
+   const sc=String(p.scope||'').trim();
+   const sameScope=same.filter(x=>String(x.scope||'').trim().toLowerCase()===sc.toLowerCase());
+   suffix=sc&&sameScope.length===1?sc:sc?`${sc} #${sameScope.indexOf(p)+1}`:`Pool ${same.indexOf(p)+1}`;
+  }
+  const label=suffix?[p.model,p.window,suffix].join(' · '):p.model+' · '+p.window;
+  return `<option value="${escape(p.id)}">${escape(label)}</option>`;
+ }).join('');
  if(pools.some(p=>p.id===previous))select.value=previous;
  if(catalog.target){
   select.value=catalog.target;
@@ -138,10 +159,14 @@ function updateForm(){
  $('ocr-save').disabled=!$('ocr-confirm').checked||!$('ocr-account').value;
 }
 function reviewedChange(){
+ saveToken++;
  $('ocr-confirm').checked=false;
  updateForm();
 }
-function save(){
+async function save(){
+ if(window.quotaOcrReview.isCurrent&&!window.quotaOcrReview.isCurrent()){
+  announceSave('The saved data changed or saving is unavailable. Close this review and reload the app.');return;
+ }
  const plan=$('ocr-account').value;
  if(!plan||!$('ocr-confirm').checked)return;
  const inputs=[...$('ocr-fields').querySelectorAll('input')];
@@ -157,11 +182,17 @@ function save(){
  if(!updates.some(row=>row.remaining||row.reset)&&!grants.length&&!cancellation){
   announceSave('Select a quota with a confirmed value or enter a verified date.');return;
  }
+ const token=++saveToken;
+ const stillOwned=()=>token===saveToken&&$('ocr-review').open;
  try{
-  const result=window.quotaOcrReview.apply({plan,updates,grants,cancellation});
+  const result=await window.quotaOcrReview.apply({plan,updates,grants,cancellation,stillOwned});
+  if(!stillOwned()||result?.cancelled)return;
   $('ocr-confirm').checked=false; updateForm();
   announceSave(result.unchanged?'These fields already match the saved record.':'Saved and verified in this browser.');
- }catch(error){announceSave(error.message);}
+ }catch(error){
+  if(!stillOwned())return;
+  announceSave(safeStatusText(error,'Could not save. The app kept the previous data.'));
+ }
 }
 
 function announceSave(message){
@@ -170,12 +201,13 @@ function announceSave(message){
  status.focus({preventScroll:true});
 }
 
+const safeOcrError=message=>{const err=Error(message);err.safeOcrMessage=message;return err;};
 function loadEngine(){
  if(window.Tesseract)return Promise.resolve();
  if(!barcode)barcode=new Promise((resolve,reject)=>{
   const asset=document.createElement('script');
   asset.src=new URL('tesseract.min.js',BASE).href;
-  asset.onload=resolve;asset.onerror=()=>reject(Error('OCR assets are unavailable.'));
+  asset.onload=resolve;asset.onerror=()=>reject(safeOcrError('OCR assets are unavailable.'));
   document.head.append(asset);
  }).catch(error=>{barcode=null;throw error;});
  return barcode;
@@ -184,13 +216,68 @@ function loadEngine(){
 function timeLimit(task,ms){
  let timer;
  return Promise.race([task,new Promise((_,reject)=>{
-  timer=setTimeout(()=>reject(Error('The OCR pass did not finish in time.')),ms);
+  timer=setTimeout(()=>reject(safeOcrError('The OCR pass did not finish in time.')),ms);
  })]).finally(()=>clearTimeout(timer));
 }
 
+async function readImageDimensions(file){
+ if(!file||typeof file.slice!=='function')return null;
+ const valid=d=>d&&Number.isInteger(d.width)&&Number.isInteger(d.height)&&d.width>0&&d.height>0?d:null;
+ try{
+  const buf=await file.slice(0,65536).arrayBuffer(),v=new DataView(buf),n=buf.byteLength;
+  if(n>=24&&v.getUint32(0)===0x89504e47&&v.getUint32(4)===0x0d0a1a0a)return valid({width:v.getUint32(16),height:v.getUint32(20)});
+  if(n>=30&&v.getUint32(0)===0x52494646&&v.getUint32(8)===0x57454250){
+   const tag=v.getUint32(12);
+   if(tag===0x56503858)return valid({width:(v.getUint8(24)|(v.getUint8(25)<<8)|(v.getUint8(26)<<16))+1,height:(v.getUint8(27)|(v.getUint8(28)<<8)|(v.getUint8(29)<<16))+1});
+   if(tag===0x5650384c&&v.getUint8(20)===0x2f){const b=v.getUint32(21,true);return valid({width:(b&0x3fff)+1,height:((b>>14)&0x3fff)+1});}
+   if(tag===0x56503820&&v.getUint8(23)===0x9d&&v.getUint8(24)===0x01&&v.getUint8(25)===0x2a)return valid({width:v.getUint16(26,true)&0x3fff,height:v.getUint16(28,true)&0x3fff});
+  }
+  if(n>=4&&v.getUint16(0)===0xffd8){
+   const total=Number.isFinite(file.size)&&file.size>0?file.size:n;
+   let pos=2;
+   for(let hops=0;hops<128&&pos+4<=total;hops++){
+    let b=buf,dv=v,off=pos,avail=n-pos;
+    if(pos+16>n){
+     b=await file.slice(pos,Math.min(total,pos+16)).arrayBuffer();
+     dv=new DataView(b);off=0;avail=b.byteLength;
+    }
+    if(avail<2)break;
+    let skip=0;
+    while(skip<avail&&dv.getUint8(off+skip)===0xff)skip++;
+    if(skip===avail){pos+=skip;continue;}
+    if(skip===0)break;
+    const m=dv.getUint8(off+skip);
+    pos+=skip+1;
+    if(m===0xd9||m===0xda)break;
+    if(m===0x01||(m>=0xd0&&m<=0xd8))continue;
+    let hdr=b,hdv=dv,hoff=off+skip+1,havail=avail-skip-1;
+    if(havail<7&&pos+2<=total){
+     hdr=await file.slice(pos,Math.min(total,pos+9)).arrayBuffer();
+     hdv=new DataView(hdr);hoff=0;havail=hdr.byteLength;
+    }
+    if(havail<2)break;
+    const len=hdv.getUint16(hoff);
+    if(len<2||pos+len>total)break;
+    if(m>=0xc0&&m<=0xcf&&m!==0xc4&&m!==0xc8&&m!==0xcc){
+     if(len<7||havail<7)break;
+     return valid({height:hdv.getUint16(hoff+3),width:hdv.getUint16(hoff+5)});
+    }
+    pos+=len;
+   }
+  }
+ }catch(_){}
+ return null;
+}
 async function scan(file){
  if(!catalog||!$('ocr-review').open)return;
+ if(window.quotaOcrReview.isCurrent&&!window.quotaOcrReview.isCurrent()){
+  $('ocr-status').textContent='The saved data changed or saving is unavailable. Close this review and reload the app.';
+  $('ocr-file').value='';return;
+ }
  const current=++generation;
+ saveToken++;
+ await stopActiveWorker();
+ if(current!==generation)return;
  stopPreview();
  $('ocr-fields').hidden=true;
  $('ocr-confirm').checked=false;
@@ -198,11 +285,15 @@ async function scan(file){
  let bitmap,worker,canvas;
  try{
   if(!file||!['image/png','image/jpeg','image/webp'].includes(file.type)||file.size>15*1024*1024)
-   throw Error('Choose PNG, JPEG or WebP up to 15 MB.');
+   throw safeOcrError('Choose PNG, JPEG or WebP up to 15 MB.');
   $('ocr-status').textContent='Opening screenshot…';
+  const dims=await readImageDimensions(file);
+  if(current!==generation)return;
+  if(!dims)throw safeOcrError('Could not verify screenshot dimensions safely. Choose a standard PNG, JPEG or WebP image.');
+  if(dims.width*dims.height>25_000_000)throw safeOcrError('Screenshot is too large to scan safely.');
   bitmap=await createImageBitmap(file);
   if(current!==generation)return;
-  if(bitmap.width*bitmap.height>25_000_000)throw Error('Screenshot is too large to scan safely.');
+  if(bitmap.width*bitmap.height>25_000_000)throw safeOcrError('Screenshot is too large to scan safely.');
   preview=URL.createObjectURL(file); $('ocr-image').src=preview; $('ocr-image').hidden=false;
   $('ocr-status').textContent='Loading local OCR…';
   await timeLimit(loadEngine(),12000);
@@ -212,7 +303,9 @@ async function scan(file){
    gzip:true,workerBlobURL:false,cacheMethod:'none'
   });
   try{worker=await timeLimit(startup,18000);}
-  catch(error){startup.then(late=>late.terminate(),()=>{});throw error;}
+  catch(error){startup.then(late=>Promise.resolve(late.terminate()).catch(()=>{}),()=>{});throw error;}
+  if(current!==generation){try{await worker.terminate();}catch(_){}worker=null;return;}
+  activeWorker=worker;
   const passes=[];
   canvas=document.createElement('canvas');
   for(const [index,mode] of modes.entries()){
@@ -233,36 +326,43 @@ async function scan(file){
   $('ocr-status').textContent='Read complete. Confirm the account and fields. Blank fields need verification.';
  }catch(error){
   if(current!==generation)return;
-  $('ocr-status').textContent='OCR could not complete. '+error.message;
+  $('ocr-status').textContent='OCR could not complete. '+safeStatusText(error,'Try another screenshot or enter values manually.');
   if(preview)renderSuggestions({rows:[],grants:[],cancellation:null},'');
  }finally{
   if(canvas)canvas.width=canvas.height=1;
   if(bitmap)bitmap.close();
-  if(worker)await worker.terminate();
+  if(activeWorker===worker)activeWorker=null;
+  if(worker){try{await worker.terminate();}catch(_){}}
   if(current===generation)$('ocr-file').value='';
  }
 }
 
 document.body.insertAdjacentHTML('beforeend',template);
-$('ocr-close').addEventListener('click',()=>window.quotaOcrReview.closeOverlay());
+$('ocr-close').addEventListener('click',()=>{saveToken++;generation++;void stopActiveWorker();window.quotaOcrReview.closeOverlay();});
 $('ocr-review').addEventListener('cancel',event=>{
  event.preventDefault();
+ saveToken++;generation++;void stopActiveWorker();
  window.quotaOcrReview.closeOverlay();
 });
 $('ocr-review').addEventListener('close',()=>{
  clear();
  mount();
- document.querySelector('.ocr-launch')?.focus();
+ const target=returnFocusEl&&returnFocusEl.isConnected?returnFocusEl:document.querySelector('.ocr-launch');
+ returnFocusEl=null;
+ if(target)target.focus();
+ else{const h=document.querySelector('#appview h1, #appview h2');if(h){if(!h.hasAttribute('tabindex'))h.setAttribute('tabindex','-1');h.focus({preventScroll:true});}}
 });
-$('ocr-file').addEventListener('change',e=>{if(e.target.files[0])void scan(e.target.files[0]);});
+$('ocr-file').addEventListener('change',e=>{if(e.target.files[0])void scan(e.target.files[0]).catch(()=>{});});
 $('ocr-account').addEventListener('change',()=>{
  $('ocr-quotas').querySelectorAll('select').forEach(poolOptions);reviewedChange();
 });
 $('ocr-add-quota').addEventListener('click',()=>{addQuota();reviewedChange();});
 $('ocr-add-grant').addEventListener('click',()=>{addGrant();reviewedChange();});
-$('ocr-confirm').addEventListener('change',updateForm);
+$('ocr-confirm').addEventListener('change',()=>{if(!$('ocr-confirm').checked)saveToken++;updateForm();});
 $('ocr-fields').addEventListener('input',event=>{if(event.target.id!=='ocr-confirm')reviewedChange();});
 $('ocr-save').addEventListener('click',save);
-new MutationObserver(mount).observe(document.body,{childList:true,subtree:true});
+const ocrObserver=new MutationObserver(mount);
+const ocrRoots=['appview','sheetFields'].map(id=>document.getElementById(id)).filter(Boolean);
+(ocrRoots.length?ocrRoots:[document.body]).forEach(root=>ocrObserver.observe(root,{childList:true,subtree:true}));
 mount();
 })();

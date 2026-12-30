@@ -53,7 +53,8 @@ def sample_data():
     data["subs"][3].update(endDate="2026-12-08 23:30", endDateVerified=True)
     data["quotas"] = [
         dict(data["quotas"][i], id=key, subId=f"s{sub}", model=model, used=used,
-             window=window, nextReset=reset)
+             window=window, nextReset=reset,
+             usageReading={"source": "manual", "recordedAt": "2026-12-08T08:40:00.000Z"})
         for i, (key, sub, model, used, window, reset) in enumerate([
             ("earliest", 0, "Business pool", 41, "weekly", "2026-12-09 20:40"),
             ("unused", 1, "General", 0, "weekly", "2026-12-09 22:15"),

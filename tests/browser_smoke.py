@@ -6,7 +6,9 @@ from pathlib import Path
 from playwright.sync_api import sync_playwright, Error
 
 ROOT=Path(__file__).resolve().parents[1]
-HTML=(ROOT/'index.html').read_text('utf8')
+DIST=ROOT/'dist'
+assert (DIST/'index.html').exists() and (DIST/'index.html').read_bytes()==(ROOT/'index.html').read_bytes(), 'run npm run build:hosting first'
+HTML=(DIST/'index.html').read_text('utf8')
 STORE='ai-quota-control-center-v1'
 BASE='https://quota-test.example/'
 GITHUB='https://refat247.github.io/-ai-quota-control-pwa/'
@@ -29,7 +31,7 @@ def main():
     with sync_playwright() as p:
         executable=os.environ.get('CHROME_PATH')
         browser=p.chromium.launch(headless=True, executable_path=executable if executable else None, args=['--no-sandbox'])
-        def get_page(width=390,host=BASE,add_init=None,stored=None,force_home_error=False,clock_time=None):
+        def get_page(width=390,host=BASE,add_init=None,stored=None,force_home_error=False,clock_time=None,with_locks=True):
             # This model environment blocks even localhost navigation. Chromium DOM
             # simulation uses an explicit in-memory localStorage and test-only
             # fileMode/origin substitutions. Do not classify as real HTTPS persistence.
@@ -41,13 +43,17 @@ def main():
             page.on('pageerror',lambda e:errors.append(str(e)))
             page.on('dialog',lambda d:d.accept())
             seed={STORE:stored} if stored is not None else {}
+            lock_js=("""Object.defineProperty(navigator,'locks',{configurable:true,value:{
+                  request(name,fn){return Promise.resolve(fn({name}))}
+                }});""" if with_locks else "Object.defineProperty(navigator,'locks',{configurable:true,value:undefined});")
             js="""window.__quotaStorage = %s;
                 Object.defineProperty(window,'localStorage',{configurable:true,value:{
                   getItem(k){return Object.prototype.hasOwnProperty.call(window.__quotaStorage,k)?window.__quotaStorage[k]:null},
                   setItem(k,v){window.__quotaStorage[k]=String(v)},
                   removeItem(k){delete window.__quotaStorage[k]}
                 }});
-                """%json.dumps(seed)
+                %s
+                """%(json.dumps(seed),lock_js)
             page.evaluate(js)
             if add_init: page.evaluate(add_init)
             fake=HTML.replace("const fileMode=!['http:','https:'].includes(location.protocol);","const fileMode=false;")
@@ -240,7 +246,10 @@ def main():
         color_fixture['quotas'][2]['used']='95'
         color_fixture['quotas'][3]['used']=''
         color_fixture['quotas'][4]['used']='0'
+        fresh_iso=datetime.now(timezone.utc).isoformat(timespec='milliseconds').replace('+00:00','Z')
         color_fixture['quotas'][13]['used']='100'
+        color_fixture['quotas'][13]['nextReset']='2030-01-01 12:00'
+        color_fixture['quotas'][13]['usageReading']={'source':'manual','recordedAt':fresh_iso}
         color_fixture['quotas'][14]['used']='95'
         color_raw=json.dumps(color_fixture)
         for width in (320,360,390,430):
@@ -314,13 +323,15 @@ def main():
         soon = (now + timedelta(hours=2)).strftime('%Y-%m-%d %H:%M')
         later = (now + timedelta(hours=6)).strftime('%Y-%m-%d %H:%M')
         past = (now - timedelta(hours=1)).strftime('%Y-%m-%d %H:%M')
+        fresh_at = (now - timedelta(minutes=30)).astimezone(timezone.utc).isoformat(timespec='milliseconds').replace('+00:00', 'Z')
         weekly['subs'][0].update(provider='Gemini', plan='Gemini Pro', emails='Test A')
         weekly['subs'][1].update(provider='Gemini', plan='Gemini Pro', emails='Test B')
         weekly['subs'][2].update(status='cancelled')
         weekly['subs'][3].update(endDate=(now-timedelta(days=2)).strftime('%Y-%m-%d'), endDateVerified=True)
         weekly['quotas'] = [
             dict(weekly['quotas'][i], id=key, model=key, window=window, nextReset=reset,
-                 used=used, project=project, cycleHours='168' if project else '')
+                 used=used, project=project, cycleHours='168' if project else '',
+                 usageReading={'source': 'manual', 'recordedAt': fresh_at} if used != '' else None)
             for i, key, window, reset, used, project in [
                 (0, 'Soon low remaining', 'weekly', soon, '80', False),
                 (1, 'Soon largest remaining', 'weekly', soon, 0, False),
@@ -335,6 +346,9 @@ def main():
                 (3, 'Expired plan', 'weekly', soon, '0', False),
             ]
         ]
+        for q in weekly['quotas']:
+            if q['usageReading'] is None:
+                del q['usageReading']
         weekly_raw = json.dumps(weekly)
         ctx, page, errs = get_page(320, stored=weekly_raw, clock_time=now)
         page.set_viewport_size({'width': 320, 'height': 568})
@@ -614,13 +628,21 @@ def main():
         assert page.locator('[data-usage-action="confirm"]').is_disabled() and 'same pool' in page.locator('#usagePanel').inner_text()
         assert page.evaluate('localStorage.getItem("'+STORE+'")')==raw0
         ctx.close(); print('PASS paste usage: duplicate target pool blocks confirm')
+        # D01 fail-closed check: without navigator.locks, app stays read-only and refuses writes.
+        ctx,page,_=get_page(390,stored=raw0,with_locks=False)
+        assert 'READ-ONLY' in page.locator('#saveStatus').inner_text() and 'write lock' in page.locator('#saveStatus').inner_text(), 'missing read-only Web Locks status'
+        page.locator('button[data-tab="backup"]').first.click()
+        page.locator('#pasteJSON').fill(json.dumps(fixture()))
+        page.locator('button[data-action="pasteImport"]').click()
+        assert page.evaluate('localStorage.getItem("'+STORE+'")')==raw0, 'write succeeded without Web Locks'
+        ctx.close(); print('PASS D01 fail-closed: without navigator.locks app stays read-only and blocks writes')
         if os.environ.get('QUOTA_REAL_ORIGIN_TEST') == '1':
             # GitHub-hosted runner can reach a real loopback HTTP origin.
             # This is stronger than the mock-store test, but not Android acceptance.
             import threading
             from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
             class QuietHandler(SimpleHTTPRequestHandler):
-                def __init__(self,*args,**kwargs):super().__init__(*args,directory=str(ROOT),**kwargs)
+                def __init__(self,*args,**kwargs):super().__init__(*args,directory=str(DIST),**kwargs)
                 def log_message(self,*args):pass
             srv=ThreadingHTTPServer(('127.0.0.1',0),QuietHandler)
             thread=threading.Thread(target=srv.serve_forever,daemon=True);thread.start()
@@ -632,12 +654,14 @@ def main():
                 page.locator('button[data-tab="backup"]').first.click()
                 page.locator('#pasteJSON').fill(json.dumps(fixture()))
                 page.locator('button[data-action="pasteImport"]').click()
+                page.evaluate("() => navigator.locks.request('ai-quota-control-center-v1-write', () => true)")
                 assert len(json.loads(page.evaluate('localStorage.getItem("'+STORE+'")'))['quotas'])==17
                 page.locator('button[data-tab="quotas"]').first.click()
                 page.locator('[data-quota-list="list"]').click()
                 page.locator('[data-quick="q0"]').first.click()
                 page.locator('input[name="used"]').fill('42')
                 page.locator('#sheetSave').click()
+                page.evaluate("() => navigator.locks.request('ai-quota-control-center-v1-write', () => true)")
                 page.close()
                 page=ctx.new_page();page.goto(url,wait_until='domcontentloaded')
                 assert str(json.loads(page.evaluate('localStorage.getItem("'+STORE+'")'))['quotas'][0]['used'])=='42'

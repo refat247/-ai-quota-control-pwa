@@ -39,11 +39,12 @@ const revision=execFileSync('git',['rev-parse','HEAD'],{cwd:root,encoding:'utf8'
 if(!/^[0-9a-f]{40}$/.test(revision))throw Error('Invalid Git build revision');
 once("const BUILD_REVISION='source';",`const BUILD_REVISION='${revision}';`);
 const csp="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' data: blob: https://si-resets.com/api/v1/trackers; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'";
+const baseCsp='<meta http-equiv="Content-Security-Policy" content="default-src \'self\'; script-src \'self\' \'unsafe-inline\'; style-src \'self\' \'unsafe-inline\'; img-src \'self\' data: blob:; connect-src \'self\'; object-src \'none\'; base-uri \'none\'; form-action \'none\'"/>';
 once('const requestPublicResets=null;',`const requestPublicResets=()=>fetch('https://si-resets.com/api/v1/trackers',{
  cache:'no-store',credentials:'omit',redirect:'error',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(10000)
 });`);
-once('<meta charset="utf-8"/>','<meta charset="utf-8"/><meta http-equiv="Content-Security-Policy" content="'+csp+'"/>');
-once('<title>AI Quota Control · Mobile PWA v3.6.2</title>','<title>AI Quota Control'+(production?'':' · OCR Candidate')+'</title><link rel="stylesheet" href="ocr/ocr-review.css"/>');
+once(baseCsp,'<meta http-equiv="Content-Security-Policy" content="'+csp+'"/>');
+once('<title>AI Quota Control · Mobile PWA v3.6.3</title>','<title>AI Quota Control · v3.6.3'+(production?'':' · OCR Candidate')+'</title><link rel="stylesheet" href="ocr/ocr-review.css"/>');
 once('<div id="usagePanel">${usagePanelHTML()}</div>','<div data-ocr-entry></div><div id="usagePanel">${usagePanelHTML()}</div>');
 once('render();setInterval(refreshLive,30000);',ocrText('ocr-bridge.js')+'\nrender();setInterval(refreshLive,30000);');
 once("if('serviceWorker' in navigator && location.protocol==='https:')","if('serviceWorker' in navigator && (location.protocol==='https:' || (location.protocol==='http:'&&location.hostname==='127.0.0.1')))");
