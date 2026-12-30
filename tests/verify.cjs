@@ -127,6 +127,17 @@ for(const phrase of ['function rankedQuotas(', 'function compactQuotaCard(', 'da
  r=parseUsageText('Usage & billing\nPlan limits\nShared across Codex, Work, Workspace Agents, and ChatGPT for Excel.\nChat conversations are not included.\n5-hour limit\nResets in 42m\n71% left\nWeekly limit\nResets in 2d 5h\n55% left\nAllow your assistant to use resets\nAllow your assistant to use a reset only when you explicitly request it during a conversation and your current limit has 10% or less remaining. Resets are never used automatically.\nUsage limit resets\nUse a reset to restore your 5-hour limit, weekly limit, or both\nAvailable 2\nFull reset (Weekly + 5 hr)\nExpires Dec 3, 2:15 AM GMT+6\n','2026-11-24 00:28');
  assert.ok(r.ok);assert.equal(r.detected,'codex');
  assert.deepEqual(r.rows.map(x=>[x.window,x.used,x.reset]),[['5h',29,'2026-11-24 01:10'],['weekly',45,'2026-11-26 05:28']]);
+ // 7. F01/F02 paste parser precision & strict bounds: reject 1000%, -5%, invalid hour/minute (10:75), trailing garbage; preserve 99.999%.
+ r=parseUsageText('Codex weekly limit 1000% used',NOW);
+ assert.equal(r.ok,false,'F01 1000% used must not parse as 0%');
+ r=parseUsageText('Codex weekly limit -5% used',NOW);
+ assert.equal(r.ok,false,'F01 -5% used must not parse as 5%');
+ r=parseUsageText('Codex weekly limit 99.999% used',NOW);
+ assert.ok(r.ok&&r.rows.length===1&&r.rows[0].used===99.999,'F01 99.999% used preserves precision (< 100)');
+ r=parseUsageText('Codex weekly limit 55% used resets 2027-01-05 10:75',NOW);
+ assert.ok(r.ok&&r.rows[0].reset===null&&/not understood/i.test(r.rows[0].resetNote),'F02 10:75 must not roll over to 11:15');
+ r=parseUsageText('Codex weekly limit 55% used resets in 2 hours garbage',NOW);
+ assert.ok(r.ok&&r.rows[0].reset===null&&/not understood/i.test(r.rows[0].resetNote),'F02 trailing garbage in relative duration must be rejected');
  // Invariants: no network primitives, storage key unchanged.
  assert.ok(!/fetch\(|XMLHttpRequest|sendBeacon|WebSocket/.test(html.replace(/self\.addEventListener[^\n]*/,'')),'index.html must stay network-free');
  assert.ok(html.includes("STORE='ai-quota-control-center-v1'"));
@@ -540,6 +551,7 @@ for(const phrase of ['function rankedQuotas(', 'function compactQuotaCard(', 'da
  as.ok(html.includes("if(was==='editor'){if(typeof overlayNext!=='function')returnToProvider=null;closeSheetCore();}")&&html.includes("short:`${s.plan} · expected renewal day`,acct:planAccountText(s)")&&html.includes('function datesLiveParts()'),'R8 D07 cancel focus return, D08 Dates account disambiguation, D09 Dates live tick refresh');
  as.ok(read('ocr-preview/ocr-ui.js').includes('if(!dims)throw safeOcrError(')&&read('ocr-preview/ocr-ui.js').includes('for(let hops=0;hops<128&&pos+4<=total;hops++)'),'R8 D10 bounded multi-marker JPEG dimensions check and fail-closed rejection');
  as.ok(read('scripts/verify-ocr-hosting.cjs').includes('requiredPrecache')&&read('scripts/verify-ocr-hosting.cjs').includes('--revision')&&read('.github/workflows/verify.yml').includes('--revision')&&read('.github/workflows/firebase-hosting-release.yml').includes('--revision'),'R8 D11 SW precache asset set check and D12 expected revision SHA check');
+ as.ok(html.includes('function planStatusKnown(v){return typeof v===\'string\'&&Object.hasOwn(statusNames,v);}')&&html.includes('function poolDisambigSuffix(q,siblings)')&&html.includes('function updatePublicResetStatus()')&&html.includes('releaseOverlay(()=>{render();restoreDialogOpener();})')&&html.includes("if(b.dataset.quick){if(!guardWriteEntry('edit'))return;")&&html.includes('editorOpenSeq===myEditSeq&&!overlayMode&&!editor'),'R9 F03-F08 nested overlay ownership, Pin focus return, pool scope/ordinal disambiguation, Dates cached tick, pre-overlay guard, and prototype-safe statusNames');
  // D10 behavioral check: readImageDimensions parses JPEG SOF0 past 64 KiB EXIF/APP1 via bounded marker hops and returns null on corrupt data.
  {
   const ocrSrc=read('ocr-preview/ocr-ui.js');

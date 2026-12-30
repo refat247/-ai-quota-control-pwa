@@ -2583,8 +2583,122 @@ def run_v363_hardening(browser, origin, width, height):
     assert not e11, e11
     ctx11.close()
 
-    assert not errors and not e2 and not e3 and not e4 and not e5 and not e6 and not e8 and not e9 and not e11, (errors, e2, e3, e4, e5, e6, e8, e9, e11)
-    print(f'PASS v363-hardening {width}x{height}: D01-D12 (R8) / R1-R8 guards, two-tab Web Locks, read-back honesty, tab/import/duplicate ownership, badInput preservation, stale-reset & weekly freshness, cancelled qualifier, focus return, Dates disambiguation & live tick')
+    # Round-9 regressions (F01-F08): Paste 1000%/-5%/99.999%/10:75/garbage, nested resetToggle overlay ownership,
+    # Provider Pin focus return, same plan+model+window scope disambiguation, Dates cached status live tick,
+    # no-lock Provider Update keeps sheet open, and prototype-safe status:"constructor".
+    ctx12 = browser.new_context(viewport={'width': width, 'height': height})
+    p12 = ctx12.new_page()
+    e12, d12 = [], []
+    p12.on('pageerror', lambda err: e12.append(str(err)))
+    p12.on('dialog', lambda dlg: (d12.append((dlg.type, dlg.message)), dlg.accept()))
+    p12.clock.install(time=datetime(2026, 12, 12, 6, 0, tzinfo=timezone.utc))  # 12:00 Dhaka
+    p12.goto(origin, wait_until='networkidle')
+    r9_seed = {
+        'meta': {'snapshot': 'synthetic', 'version': '3.6.3', 'updated': '2026-12-12 12:00', 'revision': 1},
+        'subs': [
+            {'id': 'r9s1', 'provider': 'Claude', 'plan': 'Claude Pro', 'emails': 'a@example.test', 'status': 'keep',
+             'renewDay': '15', 'cancelDate': '', 'endDate': '', 'credit': '', 'memo': '',
+             'fullResets': [{'id': 'fr1', 'kind': 'full', 'expires': '2026-12-20 12:00', 'status': 'unused'}]},
+            {'id': 'r9s2', 'provider': 'ChatGPT', 'plan': 'ChatGPT Plus', 'emails': 'b@example.test', 'status': 'constructor',
+             'renewDay': '20', 'cancelDate': '', 'endDate': '', 'credit': '', 'memo': ''},
+        ],
+        'quotas': [
+            {'id': 'r9q1', 'subId': 'r9s1', 'model': 'Pro Pool', 'scope': 'API', 'window': 'weekly',
+             'used': '20', 'nextReset': '2026-12-18 12:00', 'behavior': 'manual', 'cycleHours': '',
+             'project': False, 'verified': False, 'note': '', 'usageReading': {'source': 'manual', 'recordedAt': '2026-12-12T05:30:00.000Z'}},
+            {'id': 'r9q2', 'subId': 'r9s1', 'model': 'Pro Pool', 'scope': 'Web', 'window': 'weekly',
+             'used': '20', 'nextReset': '2026-12-18 12:00', 'behavior': 'manual', 'cycleHours': '',
+             'project': False, 'verified': False, 'note': '', 'usageReading': {'source': 'manual', 'recordedAt': '2026-12-12T05:30:00.000Z'}},
+            {'id': 'r9q3', 'subId': 'r9s2', 'model': 'Codex Weekly', 'scope': 'Main', 'window': 'weekly',
+             'used': '10', 'nextReset': '2026-12-18 12:00', 'behavior': 'manual', 'cycleHours': '',
+             'project': False, 'verified': False, 'note': '', 'usageReading': {'source': 'manual', 'recordedAt': '2026-12-12T05:30:00.000Z'}},
+        ],
+        'milestones': []
+    }
+    p12.evaluate('(raw) => { localStorage.setItem("ai-quota-control-center-v1", raw); localStorage.setItem("si-public-resets-v1", JSON.stringify({fetchedAt: Date.UTC(2026,11,12,6,0), rows: []})); }', json.dumps(r9_seed))
+    p12.reload(wait_until='networkidle')
+    # F08: legacy status:"constructor" renders "Unknown" (never native function Object) with hx-old tone.
+    p12.locator('[data-tab="subscriptions"]').first.click()
+    plan_tile = p12.locator('[data-open-plan="r9s2"]')
+    expect(plan_tile).to_contain_text('Unknown')
+    assert 'function Object' not in plan_tile.inner_text(), plan_tile.inner_text()
+    assert plan_tile.locator('.hx-chip.hx-old').count() == 1, 'F08 unknown legacy status must have hx-old tone'
+    # F06: Dates tab live tick transitions announcement status to "· cached" after 5 minutes.
+    p12.locator('[data-tab="deadlines"]').first.click()
+    p12.locator('[data-public-resets-box] summary').click()
+    assert '· cached' not in p12.locator('[data-public-reset-status]').inner_text()
+    p12.clock.fast_forward(6 * 60 * 1000)
+    expect(p12.locator('[data-public-reset-status]')).to_contain_text('· cached')
+    # F04: Home -> Provider sheet -> Pin restores focus into #appview (never BODY).
+    p12.locator('[data-tab="overview"]').first.click()
+    open_provider(p12, 'r9s1')
+    # F05: Provider sheet disambiguates same plan+model+window pools by scope (visible + aria-label).
+    expect(p12.locator('#cockpitDialog')).to_contain_text('Pro Pool · API')
+    expect(p12.locator('#cockpitDialog')).to_contain_text('Pro Pool · Web')
+    assert p12.locator('#cockpitDialog [data-quick="r9q1"]').get_attribute('aria-label') == 'Update Pro Pool · API'
+    assert p12.locator('#cockpitDialog [data-quick="r9q2"]').get_attribute('aria-label') == 'Update Pro Pool · Web'
+    p12.locator('#cockpitDialog [data-pin-provider="r9s1"]').click()
+    p12.locator('#cockpitDialog').wait_for(state='hidden')
+    assert p12.evaluate('document.activeElement && document.activeElement !== document.body && !!document.activeElement.closest("#appview")'), 'F04 Pin dropped focus to BODY'
+    # F03: Pending Mark used while lock held must NOT hijack a newly opened ChatGPT sheet.
+    p12.evaluate("""() => {
+        window.__lockReadyR9 = new Promise(r => {
+            window.__releaseLockR9 = null;
+            navigator.locks.request('ai-quota-control-center-v1-write', () => new Promise(done => { window.__releaseLockR9 = done; r(true); }));
+        });
+    }""")
+    p12.evaluate('() => window.__lockReadyR9')
+    open_provider(p12, 'r9s1')
+    p12.locator('#cockpitDialog [data-reset-toggle="r9s1"]').click()
+    p12.locator('#cockpitDialog').wait_for(state='hidden')
+    open_provider(p12, 'r9s2')
+    p12.evaluate('() => window.__releaseLockR9 && window.__releaseLockR9()')
+    p12.wait_for_timeout(120)
+    expect(p12.locator('#cockpitDialogTitle')).to_have_text('ChatGPT')
+    assert json.loads(storage(p12))['subs'][0]['fullResets'][0]['status'] == 'unused', 'F03 stale Mark used committed after new sheet opened'
+    close_dialog(p12)
+    # F01 + F02 + F05: Paste Usage rejects 1000%/-5%, preserves 99.999%, rejects 10:75 & trailing garbage, and shows scope in target picker.
+    p12.locator('[data-tab="quotas"]').first.click()
+    p12.locator('.usage-paste summary').click()
+    p12.locator('#usagePaste').fill('Codex weekly limit 1000% used')
+    p12.locator('[data-usage-action="preview"]').click()
+    expect(p12.locator('#usagePanel .notice.warn')).to_contain_text('No usage lines recognised')
+    p12.locator('#usagePaste').fill('Claude weekly limit 99.999% used resets 2027-01-05 10:75')
+    p12.locator('[data-usage-action="preview"]').click()
+    expect(p12.locator('#usagePanel')).to_contain_text('used 99.999%')
+    expect(p12.locator('#usagePanel')).to_contain_text('Reset time not understood')
+    opts_text = p12.locator('#usageRow0').inner_text()
+    assert 'API' in opts_text and 'Web' in opts_text, f'F05 Paste target picker missing scope: {opts_text}'
+    p12.locator('#usageRow0').select_option('r9q1')
+    p12.locator('[data-usage-action="confirm"]').click()
+    p12.evaluate("() => navigator.locks.request('ai-quota-control-center-v1-write', () => true)")
+    p12.wait_for_timeout(120)
+    saved_r9q1 = next(q for q in json.loads(storage(p12))['quotas'] if q['id'] == 'r9q1')
+    assert saved_r9q1['used'] == '99.999', saved_r9q1
+    assert saved_r9q1['nextReset'] == '2026-12-18 12:00', saved_r9q1
+    assert not e12, e12
+    ctx12.close()
+
+    # F07: Without Web Locks, clicking Update in Provider sheet shows alert and keeps the Provider sheet open.
+    ctx13 = browser.new_context(viewport={'width': width, 'height': height})
+    ctx13.add_init_script("Object.defineProperty(navigator, 'locks', {value: undefined, configurable: true});")
+    p13 = ctx13.new_page()
+    d13, e13 = [], []
+    p13.on('pageerror', lambda err: e13.append(str(err)))
+    p13.on('dialog', lambda dlg: (d13.append((dlg.type, dlg.message)), dlg.accept()))
+    p13.goto(origin, wait_until='networkidle')
+    p13.evaluate('(raw) => localStorage.setItem("ai-quota-control-center-v1", raw)', json.dumps(r9_seed))
+    p13.reload(wait_until='networkidle')
+    open_provider(p13, 'r9s1')
+    p13.locator('#cockpitDialog [data-quick="r9q1"]').click()
+    p13.wait_for_timeout(80)
+    assert any('Web Locks' in m for _, m in d13), d13
+    expect(p13.locator('#cockpitDialog')).to_be_visible()
+    assert not e13, e13
+    ctx13.close()
+
+    assert not errors and not e2 and not e3 and not e4 and not e5 and not e6 and not e8 and not e9 and not e11 and not e12 and not e13, (errors, e2, e3, e4, e5, e6, e8, e9, e11, e12, e13)
+    print(f'PASS v363-hardening {width}x{height}: F01-F08 (R9) + D01-D12 (R8) / R1-R8 guards, two-tab Web Locks, paste bounds & precision, nested overlay ownership, Pin focus, scope disambiguation, Dates cached tick, pre-overlay guard, prototype-safe status')
 
 
 def run_sw_upgrade_smoke(browser):

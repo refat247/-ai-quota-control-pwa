@@ -1164,6 +1164,18 @@ function validDataset(x){
  return x.quotas.every(q=>q&&typeof q.id==='string'&&q.id.length>0&&typeof q.subId==='string'&&subs.has(q.subId)&&typeof q.model==='string'&&q.model.trim()&&[q.scope,q.note,q.behavior,q.nextReset].every(optStr)&&optDate(q.nextReset)&&validCycleHoursLegacy(q.cycleHours)&&optBool(q.verified)&&optBool(q.project)&&validUsageReading(q.usageReading)&&['5h','weekly','custom'].includes(q.window)&& (q.used===''||q.used===null||typeof q.used==='string'&&q.used.trim()===''||(typeof q.used==='number'||typeof q.used==='string')&&Number.isFinite(Number(q.used))&&Number(q.used)>=0&&Number(q.used)<=100)&& !(isGrokProvider(subs.get(q.subId).provider)&&q.window==='5h'));
 }
 const statusNames={keep:'Keep','conditional-keep':'Keep while possible','cancel-planned':'Cancel planned',trial:'Trial',cancelled:'Cancelled',unknown:'Unknown'};
+function planStatusKnown(v){return typeof v==='string'&&Object.hasOwn(statusNames,v);}
+function planStatusLabel(v){return planStatusKnown(v)?statusNames[v]:'Unknown';}
+function poolDisambigSuffix(q,siblings){
+ const mk=String(q.model||'').trim().toLowerCase();
+ const same=siblings.filter(x=>x.window===q.window&&String(x.model||'').trim().toLowerCase()===mk);
+ if(same.length<=1)return '';
+ const sc=String(q.scope||'').trim();
+ const sameScope=same.filter(x=>String(x.scope||'').trim().toLowerCase()===sc.toLowerCase());
+ if(sc&&sameScope.length===1)return sc;
+ const idx=sameScope.indexOf(q)+1;
+ return sc?`${sc} #${idx}`:`Pool ${same.indexOf(q)+1}`;
+}
 const tabs=[['overview','Home','home'],['quotas','Quotas','sliders'],['subscriptions','Plans','wallet'],['deadlines','Dates','calendar'],['backup','Backup','download']];
 const icons={home:'<path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/>',sliders:'<path d="M4 7h16M4 17h16"/><circle cx="9" cy="7" r="2" fill="currentColor" stroke="none"/><circle cx="15" cy="17" r="2" fill="currentColor" stroke="none"/>',wallet:'<rect x="3" y="6" width="18" height="15" rx="2"/><path d="M3 9V5a2 2 0 0 1 2-2h13M16 14h5"/>',calendar:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4M17 3v4M3 10h18"/>',download:'<path d="M12 3v12m-5-5 5 5 5-5M4 17v4h16v-4"/>',plus:'<path d="M12 5v14M5 12h14"/>',edit:'<path d="m4 20 4-.8L19 8.2a2 2 0 0 0-3-3L5 16z"/>',arrow:'<path d="M5 12h14m-6-6 6 6-6 6"/>'};
 const svg=k=>`<svg viewBox="0 0 24 24" aria-hidden="true">${icons[k]||''}</svg>`;
@@ -1606,7 +1618,7 @@ function homeQuickChips(rows){
   }).join('')+'</div>';
 }
 function providerRow(sub,i){
-  const rows=data.quotas.filter(q=>q.subId===sub.id),style=providerStyle(sub.provider),status=statusNames[sub.status]||'Unknown';
+  const rows=data.quotas.filter(q=>q.subId===sub.id),style=providerStyle(sub.provider),status=planStatusLabel(sub.status);
   const items=rows.map(q=>{const u=!Number.isFinite(quotaUsed(q.used))?'Unknown':q.used+'% used',reset=nextReset(q),time=reset.date?difference(reset.date).text:'Reset unknown';
     return `<div class="provider-model"><div class="model-info"><strong>${escapeHTML(q.model)}</strong><small>${q.window==='5h'?'5-hour':q.window==='weekly'?'Weekly':'Custom'} · ${escapeHTML(u)} · ${escapeHTML(time)}</small></div><button class="tiny-btn" data-quick="${escapeHTML(q.id)}">Update</button></div>`;
   }).join('');
@@ -2146,10 +2158,10 @@ function cancelledAccessLabel(s){
  return `${label} ${fmtDate(s.endDate)}${end.dateOnly?' · time unknown':' Dhaka'}`;
 }
 function planTile(s){
- const [cl,av]=providerStyle(s.provider),status=statusNames[s.status]||'Unknown';
+ const [cl,av]=providerStyle(s.provider),knownStatus=planStatusKnown(s.status),status=knownStatus?statusNames[s.status]:'Unknown';
  const renewal=s.status==='cancelled'?'':monthly(s.renewDay);
  const timing=s.status==='cancelled'?cancelledAccessLabel(s):renewal?difference(renewal).text:'Unknown renewal';
- const tone=s.status==='cancelled'||s.status==='unknown'?'old':s.status==='cancel-planned'||s.status==='conditional-keep'?'use':'ok';
+ const tone=!knownStatus||s.status==='cancelled'||s.status==='unknown'?'old':s.status==='cancel-planned'||s.status==='conditional-keep'?'use':'ok';
  const detail=[s.provider,planAccountText(s)].filter(Boolean).join(' · ');
  return `<button class="cockpit-plan-tile hx-row" data-open-plan="${escapeHTML(s.id)}"><span class="cockpit-avatar ${cl}">${av}</span><strong class="hx-title">${escapeHTML(s.plan)}</strong><span class="inline-tag hx-chip hx-${tone}">${escapeHTML(status)}</span><span class="hx-main plan-timing">${escapeHTML(timing)}</span><small class="hx-detail">${escapeHTML(detail)}</small></button>`;
 }
@@ -2188,9 +2200,9 @@ function visualDialog(kind,id){
  ++editorOpenSeq;
  if(!d.open&&!dialogReturnFocus){const el=document.activeElement,sec=el&&el.closest?el.closest(LIVE_SECTIONS):null;dialogReturnFocus={el,subId:kind==='provider'?id:null,sel:focusSelector(el),section:sec?(sec.id?'#'+sec.id:'.cockpit-icon-grid'):null};}
  if(kind==='provider'){const s=data.subs.find(x=>x.id===id);if(!s)return;[cl,av]=providerStyle(s.provider);title=s.provider;const rows=data.quotas.filter(q=>q.subId===s.id);sub=accountLabel(s)+' · '+rows.length+' model quotas';
- body=rows.map(q=>{const wLabel=q.window==='5h'?'5-hour':q.window==='weekly'?'Weekly':'Custom';const dupWin=isDuplicateWindowLabel(q.model,q.window);const ls=quotaLastSaved(q);
+ body=rows.map(q=>{const wLabel=q.window==='5h'?'5-hour':q.window==='weekly'?'Weekly':'Custom';const dupWin=isDuplicateWindowLabel(q.model,q.window);const ls=quotaLastSaved(q);const suffix=poolDisambigSuffix(q,rows);const rowTitle=suffix?`${q.model} · ${suffix}`:q.model;const sameModelCount=rows.filter(x=>String(x.model||'').trim().toLowerCase()===String(q.model||'').trim().toLowerCase()).length;const btnName=suffix?rowTitle:(sameModelCount>1?`${q.model} (${wLabel})`:q.model);
   // A reset rolled forward from a passed one is an estimate; say so, as Home does (B5).
-  return `<div class="cockpit-detail-row">${visualMeter(q,ls)}<div class="cockpit-detail-text"><strong>${escapeHTML(q.model)}</strong><small data-q-bal="${escapeHTML(q.id)}" class="${ls?'quota-last-saved':''}">${escapeHTML((dupWin?'':wLabel+' · ')+sheetBalanceText(q))}</small><small data-q-reset="${escapeHTML(q.id)}">${escapeHTML(sheetResetText(q))}</small><small class="quota-reading">${escapeHTML(usageReadingLabel(q))}</small></div><div class="cockpit-row-actions"><button class="tiny-btn" data-quick="${escapeHTML(q.id)}" aria-label="Update ${escapeHTML(q.model)}">Update</button><button class="tiny-btn danger-soft" data-delete="quota" data-id="${escapeHTML(q.id)}" aria-label="Delete ${escapeHTML(q.model)}">Delete</button></div></div>`;}).join('');
+  return `<div class="cockpit-detail-row">${visualMeter(q,ls)}<div class="cockpit-detail-text"><strong>${escapeHTML(rowTitle)}</strong><small data-q-bal="${escapeHTML(q.id)}" class="${ls?'quota-last-saved':''}">${escapeHTML((dupWin?'':wLabel+' · ')+sheetBalanceText(q))}</small><small data-q-reset="${escapeHTML(q.id)}">${escapeHTML(sheetResetText(q))}</small><small class="quota-reading">${escapeHTML(usageReadingLabel(q))}</small></div><div class="cockpit-row-actions"><button class="tiny-btn" data-quick="${escapeHTML(q.id)}" aria-label="Update ${escapeHTML(btnName)}">Update</button><button class="tiny-btn danger-soft" data-delete="quota" data-id="${escapeHTML(q.id)}" aria-label="Delete ${escapeHTML(btnName)}">Delete</button></div></div>`;}).join('');
  if(isGrokProvider(s.provider))body+='<p class="cockpit-subtle">5-hour pool: N/A for Grok.</p>';
  if(supportsDuet(s))body+=duetCard(s);
  body+=resetInventoryCard(s)+creditPoolsCard(s);
@@ -2229,7 +2241,7 @@ function planCard(s){
  const cancelled=s.status==='cancelled',linked=data.quotas.filter(q=>q.subId===s.id);
  const cl=s.status==='keep'||s.status==='conditional-keep'?'good':s.status==='cancel-planned'?'warn':'';
  const facts=[['Planned cancel',s.cancelDate],['Access ends',s.endDate]].map(([label,date])=>`<div class="fact"><small>${label}</small><b>${escapeHTML(fmtDate(date))}</b>${parseBD(date)?.dateOnly?'<small>Time unknown</small>':''}${label==='Access ends'&&date&&s.endDateVerified!==true?'<small>Verify date</small>':''}</div>`).join('');
- return `<article class="card plan"><div class="plan-top"><h3>${escapeHTML(s.plan)}</h3><span class="inline-tag ${cl} status">${escapeHTML(statusNames[s.status]||s.status)}</span></div><div class="account">${escapeHTML(s.emails)}</div>
+ return `<article class="card plan"><div class="plan-top"><h3>${escapeHTML(s.plan)}</h3><span class="inline-tag ${cl} status">${escapeHTML(planStatusLabel(s.status))}</span></div><div class="account">${escapeHTML(s.emails)}</div>
  <div class="facts">${cancelled?`<div class="fact"><b>${escapeHTML(cancelledAccessLabel(s))}</b></div>`:`<div class="fact"><small>Monthly renewal</small><b>${s.renewDay?'Day '+escapeHTML(s.renewDay):'Not specified'}</b></div>${facts}`}</div>
  ${cancelled&&linked.length?`<section class="duet-card" aria-label="Linked quota history"><h3>Linked quota history · ${linked.length}</h3><ul>${linked.map(q=>`<li>${escapeHTML(q.model)} · ${{'5h':'5-hour',weekly:'Weekly',custom:'Custom'}[q.window]} · ${q.used===''||q.used===null?'Usage unknown':escapeHTML(q.used)+'% used'}</li>`).join('')}</ul></section>`:!cancelled&&linked.length?`<section class="duet-card" aria-label="Linked quotas"><h3>Linked quotas · ${linked.length}</h3><p>Reassign or delete ${linked.length===1?'this linked quota':'these linked quotas'} before deleting this plan.</p><button class="btn sm" type="button" data-open-provider="${escapeHTML(s.id)}">Manage linked quotas</button></section>`:''}
  ${s.credit?`<p class="detail"><strong>Credit note:</strong> ${escapeHTML(s.credit)}</p>`:''}<p class="detail">${escapeHTML(s.memo||'')}</p>
@@ -2305,16 +2317,26 @@ function publicResetRows(payload){
    announced:entry.announced_at,expiry:Number.isFinite(Date.parse(entry.usable_until))?entry.usable_until:'',source}];
  });
 }
+function publicResetStatusText(){
+ const cached=publicResetCache;
+ const status=cached?.fetchedAt?
+  'Last fetched '+publicResetTime(cached.fetchedAt)+' Dhaka'+(!navigator.onLine||Date.now()-cached.fetchedAt>=300000?' · cached':''):'';
+ return [publicResetMessage,status].filter(Boolean).join(' · ')||
+  (requestPublicResets?'Refresh to check SI Resets.':'Live announcements are available in the hosted app.');
+}
+function updatePublicResetStatus(){
+ const el=$('[data-public-reset-status]');
+ if(!el)return;
+ const next=publicResetStatusText();
+ if(el.textContent!==next)el.textContent=next;
+}
 function renderPublicResets(){
  const list=$('[data-public-reset-list]');
  if(!list)return;
  const button=$('[data-public-resets]');
  button.disabled=publicResetLoading||!requestPublicResets;
  const cached=publicResetCache;
- const status=cached?.fetchedAt?
-  'Last fetched '+publicResetTime(cached.fetchedAt)+' Dhaka'+(!navigator.onLine||Date.now()-cached.fetchedAt>=300000?' · cached':''):'';
- $('[data-public-reset-status]').textContent=[publicResetMessage,status].filter(Boolean).join(' · ')||
-  (requestPublicResets?'Refresh to check SI Resets.':'Live announcements are available in the hosted app.');
+ updatePublicResetStatus();
  list.replaceChildren();
  for(const row of Array.isArray(cached?.rows)?cached.rows.filter(Boolean):[]){
   const li=document.createElement('li');
@@ -2417,6 +2439,7 @@ function refreshLive(){$('#localClock').textContent=new Intl.DateTimeFormat('en-
   const ds=$('#datesSummary');if(ds&&ds.textContent!==d.summary)ds.textContent=d.summary;
   const dl=$('#datesEventList');if(dl&&d.list!==datesListLastMarkup){replaceKeepingFocus(dl,d.list);datesListLastMarkup=d.list;}
   const dm=$('#datesMoreBtns');if(dm&&d.more!==datesMoreLastMarkup){replaceKeepingFocus(dm,d.more);datesMoreLastMarkup=d.more;}
+  updatePublicResetStatus();
  }
  refreshOpenSheetStatus();
 }
@@ -2789,7 +2812,7 @@ function upPad(n){return String(n).padStart(2,'0')}
 function upParts(s){const m=String(s||'').match(/^(\d{4})-(\d{2})-(\d{2}) (\d{2}):(\d{2})$/);return m?{y:+m[1],mo:+m[2],d:+m[3],h:+m[4],mi:+m[5]}:null}
 function upMs(p){return Date.UTC(p.y,p.mo-1,p.d,p.h,p.mi)}
 function upFmt(ms,dateOnly){const d=new Date(ms),day=`${d.getUTCFullYear()}-${upPad(d.getUTCMonth()+1)}-${upPad(d.getUTCDate())}`;return dateOnly?day:`${day} ${upPad(d.getUTCHours())}:${upPad(d.getUTCMinutes())}`}
-function upMake(y,mo,d,h,mi){const ms=Date.UTC(y,mo-1,d,h,mi),x=new Date(ms);return x.getUTCFullYear()===y&&x.getUTCMonth()===mo-1&&x.getUTCDate()===d?ms:null}
+function upMake(y,mo,d,h,mi){if(h<0||h>23||mi<0||mi>59)return null;const ms=Date.UTC(y,mo-1,d,h,mi),x=new Date(ms);return x.getUTCFullYear()===y&&x.getUTCMonth()===mo-1&&x.getUTCDate()===d&&x.getUTCHours()===h&&x.getUTCMinutes()===mi?ms:null}
 function upClean(text){
  return String(text||'').replace(/\u001b\[[0-9;?]*[A-Za-z]/g,'').replace(/[   ]/g,' ')
   .replace(/[█▓▒░▉▊▋▌▍▎▏■□▪▫●○◐◑━─═╌╍▰▱]+/g,' ').replace(/\[\s*\]/g,' ')
@@ -2800,12 +2823,13 @@ function upWindow(head){
  return a&&!b?'5h':b&&!a?'weekly':null;
 }
 function upPercent(line){
- const m=line.match(/(\d{1,3}(?:\.\d+)?)\s*%/);if(!m)return null;
- const value=Number(m[1]),after=line.slice(m.index+m[0].length),before=line.slice(0,m.index);
+ const m=line.match(/(^|[^\d.])([+-]?\d+(?:\.\d+)?)\s*%/);if(!m)return null;
+ const prefix=m[1],raw=m[2],value=Number(raw);
+ const after=line.slice(m.index+m[0].length),before=line.slice(0,m.index+prefix.length);
  let u=after.match(/^\s*(?:of (?:your |the )?(?:limit|quota|allowance|plan)\s*)?(used|consumed|left|remaining|available)\b/i);
  if(!u)u=before.match(/\b(used|consumed|left|remaining|available)\s*[:=-]?\s*$/i);
  let unit=u?(/used|consumed/i.test(u[1])?'used':'left'):null;
- return {value,unit,text:m[0]};
+ return {value,unit,text:raw+'%'};
 }
 function upParseReset(txt,nowBD){
  let t=String(txt||'').trim();while(t.endsWith(')')&&(t.match(/\)/g)||[]).length>(t.match(/\(/g)||[]).length)t=t.slice(0,-1).trim();if(!t)return {iso:null,note:''};
@@ -2816,7 +2840,7 @@ function upParseReset(txt,nowBD){
  t=t.replace(/[.,;]+$/,'').trim();
  const bad={iso:null,note:'Reset time not understood.'};
  let m=t.match(/^in\s+(.+)$/i);
- if(m){let mins=0,found=false;m[1].replace(/(\d+)\s*(d(?:ays?)?|h(?:ours?|rs?)?|m(?:in(?:ute)?s?)?)\b/gi,(_,n,u)=>{found=true;const k=u[0].toLowerCase();mins+=Number(n)*(k==='d'?1440:k==='h'?60:1);return ''});return found&&mins>0&&mins<=60*24*10?{iso:upFmt(nowMs+mins*60000),note:''}:bad;}
+ if(m){let mins=0,found=false;const leftover=m[1].replace(/(\d+)\s*(d(?:ays?)?|h(?:ours?|rs?)?|m(?:in(?:ute)?s?)?)\b/gi,(_,n,u)=>{found=true;const k=u[0].toLowerCase();mins+=Number(n)*(k==='d'?1440:k==='h'?60:1);return ' ';});const cleanLeft=leftover.replace(/\band\b/gi,' ').replace(/[,\s]+/g,' ').trim();return found&&!cleanLeft&&mins>0&&mins<=60*24*10?{iso:upFmt(nowMs+mins*60000),note:''}:bad;}
  m=t.match(/^(\d{4})-(\d{2})-(\d{2})(?:[ T](\d{2}):(\d{2}))?$/);
  if(m){const ms=upMake(+m[1],+m[2],+m[3],+(m[4]||0),+(m[5]||0));return ms===null?bad:{iso:upFmt(ms,m[4]===undefined),note:''};}
  t=t.replace(/^(?:mon|tue|tues|wed|thu|thur|thurs|fri|sat|sun)[a-z]*\.?,?\s+(?=\d|(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec))/i,'');
@@ -2865,7 +2889,7 @@ function parseUsageText(text,nowBD,providerHint){
   const head=line.replace(/\(?\bresets?\b.*$/i,'').trim(),pm=upPercent(line),rm=line.match(/\bresets?\b\s*(.*)$/i);
   const win=upWindow(head)||(/^\W*current usage\b/i.test(head)?'unknown':null);
   if(!win&&prov0==='antigravity'&&!pm&&!rm&&line.length<=40&&/\b(models?|argon)\b/i.test(line))group=line.replace(/[^A-Za-z0-9 .]/g,' ').replace(/\s+/g,' ').trim();
-  if(win){let lab=head.replace(/\d{1,3}(?:\.\d+)?\s*%/g,'').replace(/\b(used|left|remaining|of total)\b/gi,'').replace(/[^A-Za-z0-9 .,()+·\-]/g,' ').replace(/\s+/g,' ').replace(/[:,\-–\s]+$/,'').trim();const wm=lab.search(/\b(?:(?:this|current)\s+)?(?:5\s*-?\s*h|five|session|weekly|week|7[- ]day|seven)/i);if(wm>0&&!group&&win!=='unknown')lab=lab.slice(wm);cur={window:win,label:((group&&win!=='unknown'?group+' · ':'')+lab).slice(0,70),at:i,pct:null,resetText:null};cand.push(cur);}
+  if(win){let lab=head.replace(/[+-]?\d+(?:\.\d+)?\s*%/g,'').replace(/\b(used|left|remaining|of total)\b/gi,'').replace(/[^A-Za-z0-9 .,()+·\-]/g,' ').replace(/\s+/g,' ').replace(/[:,\-–\s]+$/,'').trim();const wm=lab.search(/\b(?:(?:this|current)\s+)?(?:5\s*-?\s*h|five|session|weekly|week|7[- ]day|seven)/i);if(wm>0&&!group&&win!=='unknown')lab=lab.slice(wm);cur={window:win,label:((group&&win!=='unknown'?group+' · ':'')+lab).slice(0,70),at:i,pct:null,resetText:null};cand.push(cur);}
   if(cur&&pm&&cur.pct===null&&(win||i-cur.at<=2))cur.pct=pm;
   if(cur&&rm&&cur.resetText===null&&(win||i-cur.at<=3)){let rt=rm[1].trim();const nx=lines[i+1]&&lines[i+1].match(/^\d{1,2}:\d{2}\s*[ap]m\b/i);if(nx&&!/\d:\d{2}/.test(rt))rt=rt.replace(/[,\s]+$/,'')+', '+nx[0];cur.resetText=rt;}
  });
@@ -2875,7 +2899,7 @@ function parseUsageText(text,nowBD,providerHint){
   if(!c.pct){skipped.push({label:name,reason:'no percentage found'});return;}
   if(!c.pct.unit){skipped.push({label:name,reason:'unclear whether '+c.pct.text+' is used or remaining'});return;}
   if(!(c.pct.value>=0&&c.pct.value<=100)){skipped.push({label:name,reason:'percentage out of range'});return;}
-  const used=Math.round((c.pct.unit==='used'?c.pct.value:100-c.pct.value)*10)/10,hint=(c.label.match(/\b(sonnet|opus|haiku|fable|mythos|spark|mini)\b/i)||[])[1];
+  const used=c.pct.unit==='used'?Number(c.pct.value.toFixed(10)):Number((100-c.pct.value).toFixed(10)),hint=(c.label.match(/\b(sonnet|opus|haiku|fable|mythos|spark|mini)\b/i)||[])[1];
   let r=upParseReset(c.resetText,nowBD);
   if(r.timeOnly&&c.window==='weekly')r={iso:null,note:'Weekly reset shows a time but no date, so it was not applied.'};
   if(r.iso&&r.iso.length===10&&!r.note)r.note='Reset shows only a date; the time was not read.';
@@ -2941,7 +2965,7 @@ function usagePanelHTML(){
  const d=usageDraft;
  if(d&&d.parsed&&d.parsed.ok){
   const p=d.parsed,sel=d.sel,dups=usageConflicts(sel),hasR=p.resets.items.length>0,invOn=hasR&&d.rinv!==false,invSub=invOn?usageInvSub(d):'',unresolved=sel.some(v=>v==='')||(hasR&&d.rsel===''),applied=sel.filter(v=>v&&v!=='skip').length+(hasR&&d.rsel&&d.rsel!=='skip'?1:0)+(invSub?1:0);
-  const label=q=>{const s=subFor(q);return escapeHTML([s.provider,accountLabel(s),q.model,q.window==='5h'?'5-hour':q.window].join(' · '))};
+  const label=q=>{const s=subFor(q),sibs=data.quotas.filter(x=>x.subId===q.subId),suf=poolDisambigSuffix(q,sibs);return escapeHTML([s.provider,accountLabel(s),q.model,suf,q.window==='5h'?'5-hour':q.window].filter(Boolean).join(' · '))};
   const rowsHtml=p.rows.map((r,i)=>{
    const m=d.match[i],pool=data.quotas.find(q=>q.id===sel[i]);
    const opts=(m.candidates.length?data.quotas.filter(q=>m.candidates.includes(q.id)):data.quotas);
@@ -3056,7 +3080,7 @@ $('#appview').addEventListener('click',e=>{
     const kind=b.dataset.delete,id=b.dataset.id,key={quota:'quotas',sub:'subs',milestone:'milestones'}[kind];
     if(kind==='sub'){const n=data.quotas.filter(q=>q.subId===id).length;if(n){alert(`Reassign or delete the ${n} linked ${n===1?'quota':'quotas'} first.`);return;}}
     if(!storeIsCurrent()){alert(STALE_TAB_MESSAGE);return}
-    const myTabSeq=tabSeq,myTab=tab,owned=()=>tabSeq===myTabSeq&&tab===myTab,snap=JSON.stringify(data);
+    const myTabSeq=tabSeq,myTab=tab,myEditSeq=editorOpenSeq,owned=()=>tabSeq===myTabSeq&&tab===myTab&&editorOpenSeq===myEditSeq&&!overlayMode&&!editor,snap=JSON.stringify(data);
     const listNow=data[key]||[],idx=listNow.findIndex(x=>x.id===id);
     const nextFocusId=listNow[idx+1]?.id||listNow[idx-1]?.id||null;
     if(confirm('Delete this entry from your local dashboard?')){const next=copy(data);next[key]=next[key].filter(x=>x.id!==id);void commitLocked(next,owned,snap).then(ok=>{if(!ok||!owned())return;const target=nextFocusId&&(kind==='quota'?$(`#appview [data-quick="${CSS.escape(nextFocusId)}"]`):$(`#appview [data-edit="${CSS.escape(kind)}"][data-id="${CSS.escape(nextFocusId)}"]`));if(target)target.focus({preventScroll:true});else focusSectionHeading($('#appview'));});}
@@ -3072,19 +3096,19 @@ const cockpitDialog=$('#cockpitDialog');
    const b=e.target.closest('button');if(!b){if(e.target===cockpitDialog)releaseOverlay();return}
    if(b.dataset.closeCockpit){releaseOverlay();return}
    if(b.dataset.openProvider){const sid=b.dataset.openProvider;releaseOverlay(()=>visualDialog('provider',sid));return}
-   if(b.dataset.pinProvider){const id=b.dataset.pinProvider,pinned=!isPinnedProvider(id);homePrefs.pins=pinned?[...homePrefs.pins,id].slice(-60):homePrefs.pins.filter(x=>x!==id);persistHomePreferences({pinId:id,pinned});releaseOverlay(()=>render());return}
-   if(b.dataset.quick){const id=b.dataset.quick,q=data.quotas.find(q=>q.id===id);returnToProvider=q?.subId||null;releaseOverlay(()=>edit('quota',id,true));return}
+   if(b.dataset.pinProvider){const id=b.dataset.pinProvider,pinned=!isPinnedProvider(id);homePrefs.pins=pinned?[...homePrefs.pins,id].slice(-60):homePrefs.pins.filter(x=>x!==id);persistHomePreferences({pinId:id,pinned});releaseOverlay(()=>{render();restoreDialogOpener();});return}
+   if(b.dataset.quick){if(!guardWriteEntry('edit'))return;const id=b.dataset.quick,q=data.quotas.find(q=>q.id===id);returnToProvider=q?.subId||null;releaseOverlay(()=>edit('quota',id,true));return}
    if((b.dataset.resetToggle||b.dataset.deleteNested)&&!recoveryRequired){
     if(sharedGitHubOrigin){alert('Editing is disabled on this shared GitHub Pages host. Use the dedicated Firebase web.app site.');return}
     if(!hasWebLocks){alert(LOCK_UNAVAILABLE_MESSAGE);return}
     if(!stableStorage){alert('Browser storage is unavailable. Your edits cannot be saved on this device.');return}
     if(!storeIsCurrent()){alert(STALE_TAB_MESSAGE);return}
    }
-   if(b.dataset.resetToggle){const sid=b.dataset.resetToggle,iid=b.dataset.item,myTabSeq=tabSeq,myTab=tab,owned=()=>tabSeq===myTabSeq&&tab===myTab,snap=JSON.stringify(data),next=copy(data),f=next.subs.find(x=>x.id===sid)?.fullResets?.find(x=>x.id===iid);if(!f||recoveryRequired||!hasWebLocks||!stableStorage)return;f.status=f.status==='used'?'unused':'used';releaseOverlay(async()=>{if(await commitLocked(next,owned,snap)&&owned())visualDialog('provider',sid)});return}
-   if(b.dataset.deleteNested){const sid=b.dataset.id,iid=b.dataset.item,listKey=b.dataset.deleteNested==='reset'?'fullResets':'creditPools';if(recoveryRequired||!hasWebLocks||!stableStorage)return;if(!confirm(b.dataset.deleteNested==='reset'?'Delete this full reset entry?':'Delete this credit pool?'))return;const myTabSeq=tabSeq,myTab=tab,owned=()=>tabSeq===myTabSeq&&tab===myTab,snap=JSON.stringify(data),next=copy(data),s=next.subs.find(x=>x.id===sid);if(!s||!Array.isArray(s[listKey]))return;s[listKey]=s[listKey].filter(x=>x.id!==iid);releaseOverlay(async()=>{if(await commitLocked(next,owned,snap)&&owned())visualDialog('provider',sid)});return}
-   if(b.dataset.edit){const kind=b.dataset.edit,id=b.dataset.id,item=b.dataset.item||null;returnToProvider=kind==='quota'?data.quotas.find(q=>q.id===id)?.subId:kind==='reset'||kind==='credit'?id:null;releaseOverlay(()=>edit(kind,id,false,item));return}
-   if(b.dataset.new){const kind=b.dataset.new,subId=b.dataset.subId;returnToProvider=kind==='quota'?subId:null;releaseOverlay(()=>{edit(kind);if(kind==='quota'&&subId){const select=$('#sheetFields select[name="subId"]');if(select&&Array.from(select.options).some(o=>o.value===subId))select.value=subId}});return}
-   if(b.dataset.delete){if(recoveryRequired)return;if(sharedGitHubOrigin){alert('Editing is disabled on this shared GitHub Pages host. Use the dedicated Firebase web.app site.');return}if(!hasWebLocks){alert(LOCK_UNAVAILABLE_MESSAGE);return}if(!stableStorage){alert('Browser storage is unavailable. Your edits cannot be saved on this device.');return}const kind=b.dataset.delete,id=b.dataset.id,key=kind==='sub'?'subs':kind==='quota'?'quotas':'milestones';if(kind==='sub'){const n=data.quotas.filter(q=>q.subId===id).length;if(n){alert(`Reassign or delete the ${n} linked ${n===1?'quota':'quotas'} first.`);return}}if(!storeIsCurrent()){alert(STALE_TAB_MESSAGE);return}const parentSubId=kind==='quota'?data.quotas.find(q=>q.id===id)?.subId||null:null;const myTabSeq=tabSeq,myTab=tab,owned=()=>tabSeq===myTabSeq&&tab===myTab,snap=JSON.stringify(data);if(confirm('Delete this local record?')){const next=copy(data);next[key]=next[key].filter(x=>x.id!==id);releaseOverlay(async()=>{const ok=await commitLocked(next,owned,snap);if(!owned())return;if(ok&&kind==='quota'&&parentSubId&&data.subs.some(s=>s.id===parentSubId))visualDialog('provider',parentSubId);else restoreDialogOpener()})}}
+   if(b.dataset.resetToggle){const sid=b.dataset.resetToggle,iid=b.dataset.item,myTabSeq=tabSeq,myTab=tab,myEditSeq=editorOpenSeq,owned=()=>tabSeq===myTabSeq&&tab===myTab&&editorOpenSeq===myEditSeq&&!overlayMode&&!editor,snap=JSON.stringify(data),next=copy(data),f=next.subs.find(x=>x.id===sid)?.fullResets?.find(x=>x.id===iid);if(!f||recoveryRequired||!hasWebLocks||!stableStorage)return;f.status=f.status==='used'?'unused':'used';releaseOverlay(async()=>{if(await commitLocked(next,owned,snap)&&owned())visualDialog('provider',sid)});return}
+   if(b.dataset.deleteNested){const sid=b.dataset.id,iid=b.dataset.item,listKey=b.dataset.deleteNested==='reset'?'fullResets':'creditPools';if(recoveryRequired||!hasWebLocks||!stableStorage)return;if(!confirm(b.dataset.deleteNested==='reset'?'Delete this full reset entry?':'Delete this credit pool?'))return;const myTabSeq=tabSeq,myTab=tab,myEditSeq=editorOpenSeq,owned=()=>tabSeq===myTabSeq&&tab===myTab&&editorOpenSeq===myEditSeq&&!overlayMode&&!editor,snap=JSON.stringify(data),next=copy(data),s=next.subs.find(x=>x.id===sid);if(!s||!Array.isArray(s[listKey]))return;s[listKey]=s[listKey].filter(x=>x.id!==iid);releaseOverlay(async()=>{if(await commitLocked(next,owned,snap)&&owned())visualDialog('provider',sid)});return}
+   if(b.dataset.edit){if(!guardWriteEntry('edit'))return;const kind=b.dataset.edit,id=b.dataset.id,item=b.dataset.item||null;returnToProvider=kind==='quota'?data.quotas.find(q=>q.id===id)?.subId:kind==='reset'||kind==='credit'?id:null;releaseOverlay(()=>edit(kind,id,false,item));return}
+   if(b.dataset.new){if(!guardWriteEntry('edit'))return;const kind=b.dataset.new,subId=b.dataset.subId;returnToProvider=kind==='quota'?subId:null;releaseOverlay(()=>{edit(kind);if(kind==='quota'&&subId){const select=$('#sheetFields select[name="subId"]');if(select&&Array.from(select.options).some(o=>o.value===subId))select.value=subId}});return}
+   if(b.dataset.delete){if(recoveryRequired)return;if(sharedGitHubOrigin){alert('Editing is disabled on this shared GitHub Pages host. Use the dedicated Firebase web.app site.');return}if(!hasWebLocks){alert(LOCK_UNAVAILABLE_MESSAGE);return}if(!stableStorage){alert('Browser storage is unavailable. Your edits cannot be saved on this device.');return}const kind=b.dataset.delete,id=b.dataset.id,key=kind==='sub'?'subs':kind==='quota'?'quotas':'milestones';if(kind==='sub'){const n=data.quotas.filter(q=>q.subId===id).length;if(n){alert(`Reassign or delete the ${n} linked ${n===1?'quota':'quotas'} first.`);return}}if(!storeIsCurrent()){alert(STALE_TAB_MESSAGE);return}const parentSubId=kind==='quota'?data.quotas.find(q=>q.id===id)?.subId||null:null;const myTabSeq=tabSeq,myTab=tab,myEditSeq=editorOpenSeq,owned=()=>tabSeq===myTabSeq&&tab===myTab&&editorOpenSeq===myEditSeq&&!overlayMode&&!editor,snap=JSON.stringify(data);if(confirm('Delete this local record?')){const next=copy(data);next[key]=next[key].filter(x=>x.id!==id);releaseOverlay(async()=>{const ok=await commitLocked(next,owned,snap);if(!owned())return;if(ok&&kind==='quota'&&parentSubId&&data.subs.some(s=>s.id===parentSubId))visualDialog('provider',parentSubId);else restoreDialogOpener()})}}
  });
  $('#sheetClose').addEventListener('click',closeSheet);$('#sheetCancel').addEventListener('click',closeSheet);$('#sheetback').addEventListener('click',e=>{if(e.target.id==='sheetback')closeSheet()});$('#editForm').addEventListener('submit',submitEditor);$('#editForm').addEventListener('input',e=>{const box=$('#sheetError');if(box&&!box.hidden){box.hidden=true;box.textContent=''}e.target.removeAttribute?.('aria-invalid')});$('#editForm').addEventListener('click',e=>{const b=e.target.closest('button[data-date-shift]');if(!b)return;const target=$('#sheetFields [name="'+b.dataset.dateTarget+'"]');if(!target)return;const future=new Date(Date.now()+Number(b.dataset.dateShift)*3600000);target.value=new Intl.DateTimeFormat('sv-SE',{timeZone:BD,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(future).replace(',','');target.dispatchEvent(new Event('input',{bubbles:true}));target.focus()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&editor)closeSheet();if(e.key==='Tab'&&editor){const focusables=$$('#sheetback input:not([disabled]),#sheetback select:not([disabled]),#sheetback textarea:not([disabled]),#sheetback button:not([disabled])');if(!focusables.length)return;const first=focusables[0],last=focusables[focusables.length-1];if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus()}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus()}}});
