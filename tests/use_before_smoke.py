@@ -1710,7 +1710,7 @@ def run_rubric_edge(browser, origin, width, height):
     print(f'PASS rubric-edge {width}x{height}: {len(R)} checks (I1 I2 I3 I5 I6 I7 I8) on the section 4 edge fixture')
 
 
-HX_BG = {'use': 'rgb(253, 240, 217)', 'limit': 'rgb(253, 236, 236)', 'ok': 'rgb(217, 244, 247)', 'old': 'rgb(233, 238, 239)'}
+HX_BG = {'use': 'rgb(255, 224, 178)', 'limit': 'rgb(253, 236, 236)', 'ok': 'rgb(217, 244, 247)', 'old': 'rgb(233, 238, 239)'}
 HX_STATE = {'under': 'use', 'over': 'limit', 'ok': 'ok', 'stale': 'old'}
 
 
@@ -2880,8 +2880,8 @@ def run_sw_upgrade_smoke(browser):
                 await reg.update();
                 for (let i = 0; i < 60; i++) {
                     const keys = await caches.keys();
-                    if (keys.includes('ai-quota-shell-v3-7-0') && !keys.includes('ai-quota-shell-v3-6-2')) {
-                        const c = await caches.open('ai-quota-shell-v3-7-0');
+                    if (keys.includes('ai-quota-shell-v3-7-1') && !keys.includes('ai-quota-shell-v3-6-2') && reg.active && navigator.serviceWorker.controller === reg.active) {
+                        const c = await caches.open('ai-quota-shell-v3-7-1');
                         const cachedUrls = (await c.keys()).map(r => new URL(r.url).pathname);
                         return {keys, cachedUrls};
                     }
@@ -2889,23 +2889,23 @@ def run_sw_upgrade_smoke(browser):
                 }
                 return {keys: await caches.keys(), cachedUrls: [], state: reg.installing?.state || reg.waiting?.state || reg.active?.state};
             }""")
-            assert 'ai-quota-shell-v3-7-0' in upgraded['keys'] and 'ai-quota-shell-v3-6-2' not in upgraded['keys'], upgraded
+            assert 'ai-quota-shell-v3-7-1' in upgraded['keys'] and 'ai-quota-shell-v3-6-2' not in upgraded['keys'], upgraded
             assert '/index.html' not in upgraded['cachedUrls'] and '/' in upgraded['cachedUrls'], f'duplicate HTML precache alias: {upgraded}'
-            # Reload online to pick up candidate v3.7.0 HTML, verify version + byte-identical localStorage, then reload offline.
+            # Reload online to pick up candidate v3.7.1 HTML, verify version + byte-identical localStorage, then reload offline.
             page.reload(wait_until='networkidle')
-            assert page.locator('#versionChip').inner_text().strip() == 'v3.7.0', page.locator('#versionChip').inner_text()
+            assert page.locator('#versionChip').inner_text().strip() == 'v3.7.1', page.locator('#versionChip').inner_text()
             assert storage(page) == populated, 'SW upgrade mutated stored data'
             ctx.set_offline(True)
             page.reload(wait_until='domcontentloaded')
-            assert page.locator('#versionChip').inner_text().strip() == 'v3.7.0'
+            assert page.locator('#versionChip').inner_text().strip() == 'v3.7.1'
             assert 'Upgrade Test Plan' in page.locator('#appview').inner_text()
             assert storage(page) == populated
             page.goto(origin + 'index.html', wait_until='domcontentloaded')
-            assert page.locator('#versionChip').inner_text().strip() == 'v3.7.0'
+            assert page.locator('#versionChip').inner_text().strip() == 'v3.7.1'
             assert 'Upgrade Test Plan' in page.locator('#appview').inner_text()
             assert not errs, errs
             ctx.close()
-        print('PASS D20 exact baseline SW upgrade: b9210e6b (v3.6.2) -> candidate dist/ (v3.7.0) activated, old cache purged, single canonical ./ precache, data preserved offline')
+        print('PASS D20 exact baseline SW upgrade: b9210e6b (v3.6.2) -> candidate dist/ (v3.7.1) activated, old cache purged, single canonical ./ precache, data preserved offline')
     finally:
         shutil.rmtree(stage, ignore_errors=True)
 
@@ -3046,9 +3046,115 @@ def run_v370_ux(browser, origin, width, height):
     p.locator('[data-jump-paste="true"]').click()
     expect(p.locator('#usagePanel .usage-preview')).to_be_visible()
     assert p.evaluate('() => document.activeElement && document.activeElement !== document.body && !!document.activeElement.closest("#usagePanel")'), 'D07 Paste jump dropped focus to BODY'
+    # v3.7.1: expiring-soon stale prompt, Still same % confirm (no input focus), Check-before-starting Update, compact duplicate Next weekly, 2-col custom grid, ended card & Save toast
+    seed3 = {
+        'meta': {'snapshot': 'v371-ux', 'version': '3.7.1', 'updated': '2026-12-30T10:00:00.000Z'},
+        'subs': [
+            {'id': 's1', 'provider': 'Claude', 'plan': 'Claude Pro', 'emails': 'a@example.com', 'status': 'keep', 'renewDay': '15', 'cancelDate': '', 'endDate': '', 'credit': '', 'memo': ''},
+            {'id': 's2', 'provider': 'ChatGPT', 'plan': 'ChatGPT Trial', 'emails': 'b@example.com', 'status': 'keep', 'renewDay': '15', 'cancelDate': '', 'endDate': '2026-12-31 16:00', 'endDateVerified': True, 'credit': '', 'memo': ''},
+            {'id': 's3', 'provider': 'Antigravity', 'plan': 'AG Pro', 'emails': 'c@example.com', 'status': 'keep', 'renewDay': '15', 'cancelDate': '', 'endDate': '', 'credit': '', 'memo': ''},
+            {'id': 's4', 'provider': 'OldPlan', 'plan': 'Ended Plan', 'emails': 'd@example.com', 'status': 'cancelled', 'renewDay': '', 'cancelDate': '', 'endDate': '2026-12-01', 'endDateVerified': True, 'credit': '', 'memo': ''},
+        ],
+        'quotas': [
+            {'id': 'q1', 'subId': 's1', 'model': 'General', 'scope': '', 'window': 'weekly', 'cycleHours': '', 'used': '16', 'nextReset': '2027-01-05 09:00', 'behavior': 'manual', 'project': False, 'verified': True, 'note': '', 'usageReading': {'recordedAt': '2026-12-30T09:55:00.000Z', 'source': 'manual'}},
+            {'id': 'q1p', 'subId': 's1', 'model': 'General', 'scope': '', 'window': '5h', 'cycleHours': '', 'used': '24', 'nextReset': '2026-12-30 12:00', 'behavior': 'manual', 'project': False, 'verified': True, 'note': '', 'usageReading': {'recordedAt': '2026-12-28T09:00:00.000Z', 'source': 'manual'}},
+            {'id': 'q2', 'subId': 's2', 'model': 'Weekly', 'scope': '', 'window': 'weekly', 'cycleHours': '', 'used': '14', 'nextReset': '2027-01-06 09:00', 'behavior': 'manual', 'project': False, 'verified': True, 'note': '', 'usageReading': {'recordedAt': '2026-12-28T09:00:00.000Z', 'source': 'manual'}},
+            {'id': 'q3a', 'subId': 's3', 'model': 'Gemini', 'scope': '', 'window': 'custom', 'cycleHours': '', 'used': '0', 'nextReset': '', 'behavior': 'manual', 'project': False, 'verified': False, 'note': ''},
+            {'id': 'q3b', 'subId': 's3', 'model': 'Claude', 'scope': '', 'window': 'custom', 'cycleHours': '', 'used': '3', 'nextReset': '', 'behavior': 'manual', 'project': False, 'verified': False, 'note': ''},
+            {'id': 'q4', 'subId': 's4', 'model': 'Weekly', 'scope': '', 'window': 'weekly', 'cycleHours': '', 'used': '14', 'nextReset': '2026-11-30 09:00', 'behavior': 'manual', 'project': False, 'verified': True, 'note': ''},
+        ],
+        'milestones': [],
+    }
+    p.evaluate('(d) => localStorage.setItem("ai-quota-control-center-v1", JSON.stringify(d))', seed3)
+    p.reload(wait_until='networkidle')
+    expect(p.locator('#homeNextWeekly .weekly-next.is-compact')).to_be_visible()
+    expect(p.locator('#homeProviderList .home-custom-grid')).to_have_count(1)
+    expect(p.locator('#homeProviderList .home-account-card.is-ended')).to_have_count(1)
+    expect(p.locator('.quota-start-check .quota-start-quick')).to_have_count(1)
+    expect(p.locator('#homeUseFirst .use-first-stale-check')).to_contain_text('ChatGPT Trial')
+    p.locator('#homeUseFirst .use-first-stale-check [data-quick="q2"]').click()
+    expect(p.locator('#sheetback.open')).to_be_visible()
+    assert p.evaluate('() => document.activeElement?.tagName') != 'INPUT', 'v3.7.1 Quick Update focused INPUT on touch device'
+    # P1-04: scroll sheet down, cancel, reopen -> scrollTop must reset to 0
+    p.evaluate('() => { const s = document.querySelector("#sheetback .sheet"); if (s) s.scrollTop = 300; }')
+    p.locator('#sheetCancel').click()
+    expect(p.locator('#sheetback')).not_to_be_visible()
+    p.locator('#homeUseFirst .use-first-stale-check [data-quick="q2"]').click()
+    expect(p.locator('#sheetback.open')).to_be_visible()
+    assert p.evaluate('() => document.querySelector("#sheetback .sheet").scrollTop') == 0, 'P1-04 sheet scrollTop not reset on reopen'
+    # P1-03: untouched stale pool Save must show generic "Changes saved", NOT "Saved · 86% left"
+    p.locator('#sheetSave').click()
+    expect(p.locator('#sheetback')).not_to_be_visible()
+    expect(p.locator('#saveToast')).to_have_text('Changes saved')
+    expect(p.locator('#homeUseFirst .use-first-stale-check')).to_have_count(1)
+    # P1-02: Still 86% confirm -> tapping 50% chip resets aria-pressed="false", then tapping confirm again restores 86% & marks confirmed
+    p.locator('#homeUseFirst .use-first-stale-check [data-quick="q2"]').click()
+    p.locator('[data-quick-confirm-same="true"]').click()
+    expect(p.locator('[data-quick-confirm-same="true"]')).to_have_attribute('aria-pressed', 'true')
+    assert p.evaluate('() => document.activeElement?.tagName') != 'INPUT', 'v3.7.1 confirm-same focused INPUT'
+    p.locator('[data-quick-rem="50"]').click()
+    expect(p.locator('[data-quick-confirm-same="true"]')).to_have_attribute('aria-pressed', 'false')
+    p.locator('[data-quick-confirm-same="true"]').click()
+    expect(p.locator('[data-quick-confirm-same="true"]')).to_have_attribute('aria-pressed', 'true')
+    expect(p.locator('#sheetFields [name="remaining"]')).to_have_value('86')
+    p.locator('#sheetSave').click()
+    expect(p.locator('#sheetback')).not_to_be_visible()
+    expect(p.locator('#saveToast')).to_be_visible()
+    expect(p.locator('#saveToast')).to_contain_text('Saved · 86% left')
+    expect(p.locator('#homeUseFirst .use-first-row')).to_have_count(2)
+    expect(p.locator('#homeUseFirst .use-first-stale-check')).to_have_count(0)
+    # P1-01 + P2-07: Plans tab shows Access ends for s2, Access ended for s4 (in cancelledPlans), and live-transitions s2 from Access ends -> Access ended while keeping focus on s2
+    p.locator('[data-tab="subscriptions"]').first.click()
+    s2_tile = p.locator('.cockpit-plan-tile[data-open-plan="s2"]')
+    expect(s2_tile).to_contain_text('Access ends 31 Dec 2026')
+    expect(s2_tile).not_to_contain_text('Unknown renewal')
+    p.locator('#cancelledPlans summary').click()
+    expect(p.locator('.cockpit-plan-tile[data-open-plan="s4"]')).to_contain_text('Access ended')
+    # R2 P1-01: open Plan details dialog live-transitions Access ends -> Access ended on tick
+    s2_tile.click()
+    expect(p.locator('#cockpitDialog[open] [data-plan-end-label]')).to_have_text('Access ends')
+    p.clock.set_fixed_time('2026-12-31T10:05:00.000Z')  # 16:05 Dhaka, past s2 endDate 16:00
+    p.clock.run_for(61000)
+    expect(p.locator('#cockpitDialog[open] [data-plan-end-label]')).to_have_text('Access ended')
+    expect(p.locator('#cockpitDialog[open] [data-plan-status]')).to_have_text('Access ended')
+    p.locator('#cockpitDialog [data-close-cockpit]').click()
+    expect(s2_tile).to_contain_text('Access ended')
+    expect(s2_tile).to_be_focused()
+    # R2 P1-02 + P1-03 + P2-01 + P2-02 + P2-04: passed reset + upcoming access end <=48h in stale strip, long unbroken account zero overflow, exact decimal preserve, passed-reset confirm shows "Changes saved"
+    seed4 = {
+        'meta': {'snapshot': 'v371-r2', 'version': '3.7.1', 'updated': '2026-12-30T10:00:00.000Z'},
+        'subs': [
+            {'id': 'r1', 'provider': 'Alpha', 'plan': 'Alpha Plan', 'emails': 'x' * 190 + '@example.com', 'status': 'keep', 'renewDay': '', 'cancelDate': '', 'endDate': '2027-01-01 08:00', 'endDateVerified': True, 'credit': '', 'memo': ''},
+            {'id': 'r2', 'provider': 'Beta', 'plan': 'Beta Plan', 'emails': 'b@example.com', 'status': 'keep', 'renewDay': '', 'cancelDate': '', 'endDate': '2027-01-01 12:00', 'endDateVerified': True, 'credit': '', 'memo': ''},
+        ],
+        'quotas': [
+            {'id': 'rq1', 'subId': 'r1', 'model': 'Core', 'scope': '', 'window': 'weekly', 'cycleHours': '', 'used': '0.000001234567890123456789', 'nextReset': '2026-12-30 10:00', 'behavior': 'manual', 'project': False, 'verified': True, 'note': '', 'usageReading': {'recordedAt': '2026-12-28T09:00:00.000Z', 'source': 'manual'}},
+            {'id': 'rq2', 'subId': 'r2', 'model': 'Core', 'scope': '', 'window': 'weekly', 'cycleHours': '', 'used': '0x10', 'nextReset': '2027-01-01 12:00', 'behavior': 'manual', 'project': False, 'verified': True, 'note': '', 'usageReading': {'recordedAt': '2026-12-28T09:00:00.000Z', 'source': 'manual'}},
+        ],
+        'milestones': [],
+    }
+    p.clock.set_fixed_time('2026-12-31T02:00:00.000Z')  # 08:00 Dhaka (rq1 reset passed, endDate 24h away)
+    p.evaluate('(d) => localStorage.setItem("ai-quota-control-center-v1", JSON.stringify(d))', seed4)
+    p.reload(wait_until='networkidle')
+    expect(p.locator('#homeUseFirst .use-first-stale-item')).to_have_count(2)
+    assert p.evaluate('() => document.documentElement.scrollWidth <= window.innerWidth'), f'R2 P2-02 long account overflow at {width}x{height}'
+    p.locator('#homeUseFirst .use-first-stale-check [data-quick="rq1"]').click()
+    p.locator('[data-quick-confirm-same="true"]').click()
+    p.locator('#sheetSave').click()
+    expect(p.locator('#sheetback')).not_to_be_visible()
+    expect(p.locator('#saveToast')).to_have_text('Changes saved')
+    saved_rq1 = next(q for q in json.loads(storage(p))['quotas'] if q['id'] == 'rq1')
+    assert saved_rq1['used'] == '0.000001234567890123456789', f'R4 24-digit decimal precision drift: {saved_rq1["used"]}'
+    # R4 P0: legacy hex syntax "0x10" (16% used) must NOT be wiped on Still 84% confirm -> Save
+    p.locator('#homeUseFirst .use-first-stale-check [data-quick="rq2"]').click()
+    p.locator('[data-quick-confirm-same="true"]').click()
+    p.locator('#sheetSave').click()
+    expect(p.locator('#sheetback')).not_to_be_visible()
+    saved_rq2 = next(q for q in json.loads(storage(p))['quotas'] if q['id'] == 'rq2')
+    assert saved_rq2['used'] == '0x10', f'R4 P0 legacy hex used wiped/altered: {saved_rq2["used"]}'
     assert not errs, errs
     ctx.close()
-    print(f'PASS v370-ux {width}x{height}: D01-D10 + R2 D01-D06 shortcuts, lock-time expiry, picker clear/badInput, disambiguation, label AX & Paste preview focus')
+    print(f'PASS v370-ux {width}x{height}: v3.7.0 D01-D10 + R2 D01-D06 + v3.7.1 keyboard/scroll/stale-prompt/confirm-exact-and-hex/Plans-live/overflow verified')
 
 
 def main():

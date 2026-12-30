@@ -5,7 +5,7 @@
 <meta charset="utf-8"/><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'"/><meta content="width=device-width,initial-scale=1,viewport-fit=cover" name="viewport"/>
 <meta content="#E3FDFD" name="theme-color"/>
 <meta content="Privacy-safe AI quota PWA shell. Personal data saved locally in browser after one-time import." name="description"/>
-<title>AI Quota Control · Mobile PWA v3.7.0</title>
+<title>AI Quota Control · Mobile PWA v3.7.1</title>
 <style>:root{color-scheme:light;--canvas:#E3FDFD;--paper:#FFFFFF;--paper2:#F7FBFB;--ink:#0B3B45;--muted:#265C66;--soft:#486169;--line:#A6E3E9;--accent:#085463;--accent-soft:#CBF1F5;--mint:#0E6B78;--mint-soft:#F3FAFA;--amber:#78490A;--amber-soft:#FDF5E6;--red:#742A2A;--red-soft:#FDF2F2;--radius:14px;--shadow:0 1px 3px rgba(16,42,67,.06),0 8px 24px rgba(16,42,67,.04)}
 *{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;min-width:280px;background:var(--canvas);color:#144B56;font:14px/1.55 system-ui,-apple-system,'Segoe UI','Noto Sans Bengali',sans-serif;word-spacing:.10em;-webkit-font-smoothing:antialiased}button,input,select,textarea{font:inherit}button{cursor:pointer}button:disabled{opacity:.48;cursor:not-allowed}button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid #064552;outline-offset:2px}button,input,select,textarea{font-size:16px}input::placeholder,textarea::placeholder{color:#486169;opacity:1}a{color:var(--accent)}.hide{display:none!important}.sr-only{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap}
 .layout{max-width:1470px;margin:auto;min-height:100dvh}.main-content{min-width:0;padding:20px 15px calc(105px + env(safe-area-inset-bottom,0px));max-width:1170px;margin:0 auto}.side-nav{position:fixed;z-index:20;left:12px;right:12px;bottom:calc(8px + env(safe-area-inset-bottom,0px));display:grid;grid-template-columns:repeat(5,minmax(0,1fr));background:rgba(247,251,251,.96);backdrop-filter:blur(16px);box-shadow:0 4px 22px rgba(11,59,69,.14);border:1px solid #A6E3E9;border-radius:18px;padding:6px 4px;max-width:640px;margin:auto}.nav-brand{display:none}.navitem{color:var(--muted);min-height:52px;border:0;background:none;border-radius:12px;padding:6px 3px;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:3px;font-size:10px;line-height:1.1;letter-spacing:-.01em;font-weight:660}.navitem svg{width:20px;height:20px;stroke:currentColor;stroke-width:1.85;fill:none;stroke-linejoin:round;stroke-linecap:round}.navitem.active{color:#085463;background:#CBF1F5}.nav-footer{display:none}
@@ -17,8 +17,8 @@
 .toolbar{display:grid;gap:10px;margin:14px 0}.search{width:100%;border:1px solid #d7dfeb;padding:11px 12px;border-radius:12px;background:#fff;min-height:46px;color:var(--ink);font-size:15px}.filter-chips{display:flex;overflow-x:auto;gap:7px;padding:2px 0 6px;scrollbar-width:none}.filter-chips::-webkit-scrollbar{display:none}.chip{flex-shrink:0;white-space:nowrap;background:#fff;border:1px solid var(--line);border-radius:40px;padding:9px 13px;font-size:12px;font-weight:750;color:var(--muted);min-height:38px}.chip.selected{color:#fff;background:var(--accent);border-color:var(--accent)}.form-select{width:100%;border:1px solid #d7dfeb;background:#fff;color:var(--ink);padding:10px 12px;border-radius:12px;min-height:44px;font-size:13px}.filters-lower{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:10px}.empty{padding:25px 15px;text-align:center;color:var(--muted);font-size:13px}.count{font-size:11px;color:var(--muted);text-align:right}
 .plans{display:grid;gap:11px}.plan{padding:15px}.plan-top{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}.plan h3{font-size:15px;margin:0;letter-spacing:-.02em}.plan .account{font-size:11px;margin:7px 0 12px;white-space:pre-line;overflow-wrap:anywhere;color:var(--muted)}.plan .facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.plan .fact{padding:9px;border-radius:10px;background:#f5f7fa;overflow-wrap:anywhere}.plan .fact small{font-size:10px;color:var(--soft);display:block}.plan .fact b{font-size:12px}.plan .detail{font-size:11px;color:var(--muted);margin:10px 0;white-space:pre-line;overflow-wrap:anywhere}.plan-actions{display:flex;gap:7px;margin-top:11px}.plan .status{margin-left:auto}
 .backup-grid{display:grid;gap:11px}.help{padding:16px}.help h3{margin:0 0 7px;font-size:15px}.help p{color:var(--muted);font-size:12px;margin:7px 0}.help details{border-top:1px solid var(--line);padding:12px 0}.help details summary{font-weight:750;font-size:13px;cursor:pointer}.button-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:13px}.button-row .btn{flex:1}.deadline-rows{display:grid;gap:8px}.deadline-notes{margin-top:24px}.deadline-notes .card{padding:13px 15px;margin-bottom:10px}.deadline-notes strong{display:block;font-size:12px}.deadline-notes .muted{font-size:11px;color:var(--muted);margin:6px 0}
-.sheetback{position:fixed;inset:0;z-index:50;display:none;align-items:flex-end;justify-content:center;background:#0b17366e;padding:0}.sheetback.open{display:flex}.sheet{width:100%;max-width:720px;max-height:93dvh;overflow:auto;overscroll-behavior:contain;border-radius:21px 21px 0 0;background:#fff;box-shadow:0 20px 80px #15234259;padding:0 16px calc(17px + env(safe-area-inset-bottom,0px))}.grab{height:5px;background:#d9e1ed;border-radius:10px;width:39px;margin:9px auto 15px}.sheethead{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:3px 0 14px}.sheethead h2{margin:0;font-size:19px;letter-spacing:-.03em}.sheet-close{border:0;background:#f0f3f9;color:var(--muted);width:44px;height:44px;min-width:44px;min-height:44px;border-radius:10px;font-size:22px}.form-grid{display:grid;gap:12px}.formlabel{display:grid;gap:5px;font-size:12px;color:var(--muted);font-weight:650}.formlabel input,.formlabel select,.formlabel textarea{width:100%;background:#fff;color:var(--ink);padding:11px 12px;min-height:46px;border-radius:10px;border:1px solid #cfd9e8}.formlabel textarea{resize:vertical;min-height:78px}.formlabel.full{grid-column:1/-1}.inline-check{display:flex;gap:10px;align-items:center;min-height:44px;color:var(--ink);font-size:12px;font-weight:650}.inline-check input{width:18px;height:18px;accent-color:var(--accent)}.form-hint{font-size:12px;color:var(--muted);margin:0 0 13px}.form-actions{display:flex;gap:9px;position:sticky;bottom:0;background:linear-gradient(#fff9,#fff 15%);padding:15px 0 4px;margin-top:6px}.form-actions .btn{flex:1;min-height:48px}.editor-block-title{grid-column:1/-1;margin:7px 0 -6px;padding-top:8px;border-top:1px solid var(--line);color:var(--soft);font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.07em}.footnote{text-align:center;font-size:11px;line-height:1.55;color:var(--soft);padding:20px 0 10px}.footer-status{font-size:11px;color:var(--muted);margin-top:4px}.noscript{margin:20px;background:var(--red-soft);padding:16px}
-@media (min-width:610px){.main-content{padding:27px 24px 110px}.stats{grid-template-columns:repeat(4,minmax(0,1fr))}.quota-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.plans,.backup-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.form-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.sheet{border-radius:20px;margin-bottom:3vh;max-height:90vh;padding:0 24px 20px}.sheetback{align-items:center;padding:16px}.toolbar{grid-template-columns:minmax(0,1fr) auto}.filters-lower{grid-template-columns:210px auto}.focus-banner{padding:28px}.focus-banner h2{font-size:28px}}
+.sheetback{position:fixed;inset:0;z-index:50;display:none;align-items:flex-end;justify-content:center;background:#0b17366e;padding:0}.sheetback.open{display:flex}.sheet{width:100%;max-width:720px;max-height:93dvh;overflow:auto;overscroll-behavior:contain;border-radius:21px 21px 0 0;background:#fff;box-shadow:0 20px 80px #15234259;padding:0 16px 0}.grab{height:5px;background:#d9e1ed;border-radius:10px;width:39px;margin:9px auto 15px}.sheethead{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:3px 0 14px}.sheethead h2{margin:0;font-size:19px;letter-spacing:-.03em}.sheet-close{border:0;background:#f0f3f9;color:var(--muted);width:44px;height:44px;min-width:44px;min-height:44px;border-radius:10px;font-size:22px}.form-grid{display:grid;gap:12px}.formlabel{display:grid;gap:5px;font-size:12px;color:var(--muted);font-weight:650}.formlabel input,.formlabel select,.formlabel textarea{width:100%;background:#fff;color:var(--ink);padding:11px 12px;min-height:46px;border-radius:10px;border:1px solid #cfd9e8}.formlabel textarea{resize:vertical;min-height:78px}.formlabel.full{grid-column:1/-1}.inline-check{display:flex;gap:10px;align-items:center;min-height:44px;color:var(--ink);font-size:12px;font-weight:650}.inline-check input{width:18px;height:18px;accent-color:var(--accent)}.form-hint{font-size:12px;color:var(--muted);margin:0 0 13px}.form-actions{display:flex;gap:9px;position:sticky;bottom:0;z-index:2;background:#fff;border-top:1px solid #E5F1F3;padding:12px 0 calc(16px + env(safe-area-inset-bottom,0px));margin-top:8px}.form-actions .btn{flex:1;min-height:48px}.editor-block-title{grid-column:1/-1;margin:7px 0 -6px;padding-top:8px;border-top:1px solid var(--line);color:var(--soft);font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.07em}.footnote{text-align:center;font-size:11px;line-height:1.55;color:var(--soft);padding:20px 0 10px}.footer-status{font-size:11px;color:var(--muted);margin-top:4px}.noscript{margin:20px;background:var(--red-soft);padding:16px}
+@media (min-width:610px){.main-content{padding:27px 24px 110px}.stats{grid-template-columns:repeat(4,minmax(0,1fr))}.quota-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.plans,.backup-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.form-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.sheet{border-radius:20px;margin-bottom:3vh;max-height:90vh;padding:0 24px 0}.sheetback{align-items:center;padding:16px}.toolbar{grid-template-columns:minmax(0,1fr) auto}.filters-lower{grid-template-columns:210px auto}.focus-banner{padding:28px}.focus-banner h2{font-size:28px}}
 @media(min-width:990px){.layout{display:grid;grid-template-columns:235px minmax(0,1fr);gap:0}.side-nav{position:sticky;align-self:start;top:0;left:auto;right:auto;bottom:auto;height:100dvh;display:flex;flex-direction:column;border:0;border-right:1px solid var(--line);border-radius:0;box-shadow:none;backdrop-filter:none;background:#fff;padding:25px 14px;width:auto;margin:0;max-width:none}.nav-brand{display:flex;align-items:center;gap:9px;padding:0 9px 27px;font-weight:850;font-size:15px}.nav-brand .brand-icon{width:32px;height:32px}.navitem{flex-direction:row;justify-content:flex-start;text-align:left;gap:14px;font-size:13px;padding:13px 13px;min-height:47px;margin:2px 0}.navitem svg{width:18px;height:18px}.nav-footer{display:block;margin-top:auto;padding:15px 12px;font-size:11px;color:var(--muted);line-height:1.7}.main-content{width:100%;padding:34px 36px 35px}.topbar .brand-line{display:none}.topbar{justify-content:flex-end;margin-bottom:13px}.quota-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.focus-banner h2{font-size:30px}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{transition:none!important;animation:none!important}}
 
@@ -214,7 +214,7 @@ html[data-quota-vnext="yes"] .footnote{padding:8px 15px calc(92px + env(safe-are
 .cockpit-disclosure .home-filter-chips button{min-height:40px}
 .cockpit-disclosure .home-density-controls{margin:5px 0}
 .cockpit-tiles-empty{padding:20px 10px;border-radius:12px;background:#FFFFFF;border:1px solid #A6E3E9;font-size:12px;color:#265C66;grid-column:1/-1}
-.cockpit-icon-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+.cockpit-icon-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .cockpit-icon-tile{min-width:0;border:1px solid #A6E3E9;border-radius:14px;min-height:112px;padding:11px 3px;background:#FFFFFF;color:#0B3B45;text-align:center}
 .cockpit-icon-tile .cockpit-avatar{width:42px;height:42px;font-size:16px;margin:0 auto 7px}
 .cockpit-icon-tile strong{display:block;font-size:11px;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
@@ -286,7 +286,10 @@ html[data-quota-vnext="yes"] .compact-quota .mini-details{margin:0}
 html[data-quota-vnext="yes"] .compact-quota .mini-details>summary{min-height:44px;padding:5px 4px;color:#085463;font-size:12px;cursor:pointer}
 html[data-quota-vnext="yes"] .compact-quota .detail-content{padding-top:4px}
 html[data-quota-vnext="yes"] .compact-quota button:focus-visible,html[data-quota-vnext="yes"] .cockpit-tile:focus-visible{outline:3px solid #064552;outline-offset:2px}
-html[data-quota-vnext="yes"] .backup-grid details>summary,html[data-quota-vnext="yes"] .card.help details>summary{min-height:44px;display:flex;align-items:center;padding:8px 0}
+html[data-quota-vnext="yes"] .backup-grid details>summary,html[data-quota-vnext="yes"] .card.help details>summary{min-height:44px;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 0;list-style:none}
+html[data-quota-vnext="yes"] .backup-grid details>summary::-webkit-details-marker,html[data-quota-vnext="yes"] .card.help details>summary::-webkit-details-marker{display:none}
+html[data-quota-vnext="yes"] .backup-grid details>summary::after,html[data-quota-vnext="yes"] .card.help details>summary::after{content:'▾';font-size:13px;font-weight:800;color:#085463;flex-shrink:0}
+html[data-quota-vnext="yes"] .backup-grid details[open]>summary::after,html[data-quota-vnext="yes"] .card.help details[open]>summary::after{content:'▴'}
 html[data-quota-vnext="yes"] .backup-grid .button-row button,html[data-quota-vnext="yes"] .btn.sm{min-height:44px}
 html[data-quota-vnext="yes"] .sheet-error{padding:7px 9px;color:#9e2637;background:#ffeff1;border:1px solid #e9b9c0;border-radius:8px;font-size:12px;margin:0 0 6px}
 html[data-quota-vnext="yes"] .sheet-error[hidden]{display:none}
@@ -425,6 +428,13 @@ html[data-quota-vnext="yes"][data-quota-density="comfortable"] .cockpit[data-das
 .use-first-row small.use-first-note.soon,.use-first-row small.use-first-note.under{color:#694300;font-weight:700}
 .use-first-row small.use-first-note.over{color:#C53030;font-weight:700}
 .use-first-empty,.use-first-more{margin:2px 0 0;font-size:12px;color:#265C66}
+.use-first-stale-check{margin-top:8px;padding-top:8px;border-top:1px dashed #D96B00}
+.use-first-stale-head{font-size:11.5px;font-weight:800;color:#7C2D00;margin:0 0 4px}
+.use-first-stale-item{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:4px 0}
+.use-first-stale-info{min-width:0;flex:1 1 auto}
+.use-first-stale-info strong{display:block;font-size:13px;color:var(--ink);overflow-wrap:anywhere}
+.use-first-stale-info small{display:block;font-size:11.5px;color:#7C2D00;font-weight:650;overflow-wrap:anywhere}
+.use-first-stale-item .tiny-btn{flex:0 0 auto;min-width:44px;min-height:44px;padding:8px 10px}
 .home-setup-next{padding:9px 11px;border:1px dashed #085463;border-radius:12px;background:#F3FAFA}
 .home-setup-next p{margin:3px 0 6px;font-size:12px;color:#265C66;overflow-wrap:anywhere}
 .home-setup-next strong{overflow-wrap:anywhere}
@@ -438,6 +448,25 @@ html[data-quota-vnext="yes"][data-quota-density="comfortable"] .cockpit[data-das
 .home-pool-meta.stale{color:#78490A;font-weight:640}
 .home-extra-pools{display:block;margin-top:6px;padding-top:5px;border-top:1px solid #CBF1F5;font-size:11px;color:var(--quota-muted);line-height:1.3;overflow-wrap:anywhere}
 .home-custom-col{display:block;margin-top:7px;padding-top:6px;border-top:1px solid #CBF1F5}.home-custom-col .home-pool-entry{display:block}.home-custom-col .home-pool-entry+.home-pool-entry{margin-top:4px}
+.home-custom-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 10px;margin-top:2px}
+.home-custom-grid .home-pool-entry+.home-pool-entry{margin-top:0;padding-top:0;border-top:0}
+.home-account-card.is-ended{background:#F4F7F8;border-color:#D2DFE2;opacity:.84;padding:8px 11px}
+.home-account-card.is-ended .home-account-title{font-size:14px;color:#3F4F54}
+.home-account-card.is-ended .home-balance,.home-account-card.is-ended .home-balance.last-saved{font-size:15px}
+.home-account-card.is-ended .home-windows{gap:6px}
+.home-account-card.is-ended .home-account-sub.hx-detail{margin:-2px 0 4px}
+#homeNextWeekly .weekly-next.is-compact{padding:6px 10px}
+#homeNextWeekly .weekly-next.is-compact h3{font-size:11.5px;margin:0 0 2px;color:var(--hx-detail)}
+#homeNextWeekly .weekly-next.is-compact button{padding:2px 0;gap:1px 8px}
+#homeNextWeekly .weekly-next.is-compact strong{font-size:13.5px}
+#homeNextWeekly .weekly-next.is-compact .priority-left{font-size:15px}
+#homeNextWeekly .weekly-next.is-compact .priority-deadline{font-size:12px}
+#homeNextWeekly .weekly-next.is-compact .priority-account{font-size:11px}
+.quick-pct-chips .confirm-same-btn{background:#F0FAF8;border-color:#0E6B78;color:#085463;font-weight:750}
+.quick-pct-chips .confirm-same-btn[aria-pressed="true"]{background:#085463;border-color:#085463;color:#fff}
+.save-toast{position:fixed;left:50%;bottom:calc(74px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:25;background:#085463;color:#fff;padding:8px 16px;border-radius:999px;font-size:13px;font-weight:750;box-shadow:0 8px 22px rgba(8,52,63,.24);pointer-events:none;max-width:calc(100vw - 32px);text-align:center}
+@media(min-width:990px){.save-toast{bottom:24px}}
+.dialog-save-status{margin:0 0 8px;padding:7px 12px;border-radius:10px;background:#D9F4F7;color:#085463;font-size:12.5px;font-weight:750}
 @media(max-width:360px),(max-height:740px){#homeNextWeekly .weekly-next{margin:0 0 6px;padding:6px 9px}.home-accounts-head{margin:1px 2px 2px}.home-account-list{gap:6px}.home-account-card{padding:7px 10px}.home-account-head{margin-bottom:4px}.home-windows{gap:8px}.home-window-col+.home-window-col{padding-left:8px}.home-balance{font-size:15.5px}.home-pool-entry+.home-pool-entry{margin-top:3px;padding-top:3px}.home-extra-pools{margin-top:4px;padding-top:3px}}
 html[data-quota-vnext="yes"][data-quota-density="comfortable"] .home-account-card{padding:12px 13px}
 html[data-quota-vnext="yes"][data-quota-density="comfortable"] .home-balance{font-size:18px}
@@ -447,8 +476,10 @@ html[data-quota-vnext="yes"][data-quota-density="comfortable"] .home-balance{fon
 .home-accounts-head .cockpit-tiny-button{min-height:44px;padding:4px 4px}
 @media(pointer:coarse){.home-accounts-head .cockpit-tiny-button{min-height:44px}}
 .quota-start-check{margin:0 0 8px;padding-block:4px;border-bottom:1px solid var(--quota-line)}
-#weeklyPriority .quota-start-check h3{margin:0;color:var(--quota-ink);font-size:13px}
-#weeklyPriority .quota-start-check button{grid-template-columns:minmax(0,1fr) minmax(0,auto);gap:1px 6px;padding-block:2px}
+.quota-start-row{display:flex;align-items:center;gap:8px}
+#weeklyPriority .quota-start-check h3{margin:0 0 2px;color:var(--quota-ink);font-size:13px}
+#weeklyPriority .quota-start-check button.quota-start-main{flex:1 1 auto;min-width:0;width:auto;grid-template-columns:minmax(0,1fr) minmax(0,auto);gap:1px 6px;padding-block:2px}
+#weeklyPriority .quota-start-check button.quota-start-quick{flex:0 0 auto;min-width:44px;min-height:44px;padding:8px 10px;display:inline-flex;align-items:center;justify-content:center;width:auto}
 #weeklyPriority .quota-start-check .quota-start-reason{max-width:11rem;text-align:right;overflow-wrap:anywhere;font-size:12px}
 .quota-account-group{display:grid;gap:6px;min-width:0}
 .quota-account-group>h2{font-size:14px;margin:7px 0 0;overflow-wrap:anywhere}
@@ -523,9 +554,9 @@ html[data-quota-vnext="yes"] .cockpit-icon-tile .meter-text small{font-size:9px}
 /* 3.6.0 visual hierarchy (owner, 14 Dec 2026): headline (plan + big % left) -> one meaning-coded chip -> main line
    (time left) -> muted detail. Chip colours: amber = use now / under-use, red = at limit / over-use, teal = OK,
    grey = old reading / last saved / unknown. The same colours on Home, board, Quotas, Plans and Dates. */
-:root{--hx-use:#78490A;--hx-use-bg:#FDF0D9;--hx-limit:#8A1F1F;--hx-limit-bg:#FDECEC;--hx-ok:#085463;--hx-ok-bg:#D9F4F7;--hx-old:#3F4F54;--hx-old-bg:#E9EEEF;--hx-detail:#4A6168}
+:root{--hx-use:#7C2D00;--hx-use-bg:#FFE0B2;--hx-use-border:#D96B00;--hx-limit:#8A1F1F;--hx-limit-bg:#FDECEC;--hx-ok:#085463;--hx-ok-bg:#D9F4F7;--hx-old:#3F4F54;--hx-old-bg:#E9EEEF;--hx-detail:#4A6168}
 .hx-chip{display:inline-block;width:fit-content;max-width:100%;padding:2px 9px;border-radius:999px;font-size:12px;font-weight:750;line-height:1.35;letter-spacing:.01em;overflow-wrap:anywhere;box-sizing:border-box}
-.hx-chip.hx-use{background:var(--hx-use-bg);color:var(--hx-use)}
+.hx-chip.hx-use{background:var(--hx-use-bg);color:var(--hx-use);border:1.5px solid var(--hx-use-border);font-weight:800}
 .hx-chip.hx-limit{background:var(--hx-limit-bg);color:var(--hx-limit)}
 .hx-chip.hx-ok{background:var(--hx-ok-bg);color:var(--hx-ok)}
 .hx-chip.hx-old{background:var(--hx-old-bg);color:var(--hx-old)}
@@ -551,7 +582,7 @@ html[data-quota-vnext="yes"] .cockpit-icon-tile .meter-text small{font-size:9px}
 .ub-row.hx-row .ub-when{font-size:13.5px;font-weight:650;color:var(--ink)}
 .ub-row.hx-row .ub-est{font-size:12px;color:var(--hx-detail)}
 .ub-state{display:inline-block;padding:2px 9px;border-radius:999px;font-size:11.5px;font-weight:780;line-height:1.35;overflow-wrap:anywhere;max-width:100%;box-sizing:border-box}
-.ub-state.under{background:var(--hx-use-bg);color:var(--hx-use)}
+.ub-state.under{background:var(--hx-use-bg);color:var(--hx-use);border:1.5px solid var(--hx-use-border);font-weight:800}
 .ub-state.over{background:var(--hx-limit-bg);color:var(--hx-limit)}
 .ub-state.ok{background:var(--hx-ok-bg);color:var(--hx-ok)}
 .ub-state.stale{background:var(--hx-old-bg);color:var(--hx-old)}
@@ -599,15 +630,16 @@ html[data-quota-vnext="yes"] .cockpit-icon-tile .meter-text small{font-size:9px}
 <body>
 <div class="layout"><nav aria-label="Main sections" class="side-nav" id="navigation"></nav>
 <main class="main-content" id="main">
-<header class="topbar"><div class="brand-line"><span aria-hidden="true" class="brand-icon">Q</span><div><div class="brand-title">Quota Control</div><div class="eyebrow">AI usage workspace</div></div></div><div class="top-date"><strong aria-label="Dhaka local time" id="localClock">Asia/Dhaka</strong><span id="lastEdit">Offline snapshot</span><button class="version-chip" id="versionChip" type="button" aria-label="App version 3.7.0, open build and release history">v3.7.0</button></div></header>
+<header class="topbar"><div class="brand-line"><span aria-hidden="true" class="brand-icon">Q</span><div><div class="brand-title">Quota Control</div><div class="eyebrow">AI usage workspace</div></div></div><div class="top-date"><strong aria-label="Dhaka local time" id="localClock">Asia/Dhaka</strong><span id="lastEdit">Offline snapshot</span><button class="version-chip" id="versionChip" type="button" aria-label="App version 3.7.1, open build and release history">v3.7.1</button></div></header>
 <section aria-live="polite" class="save-strip" id="saveStatus" role="status"></section>
-<div class="pwa-update-banner version-notice" id="versionNotice" role="status" hidden><button class="pwa-update-btn" id="versionNoticeOpen" type="button">Updated to v3.7.0 · See what's new</button><button class="version-notice-close" id="versionNoticeClose" type="button" aria-label="Dismiss update notice">×</button></div>
+<div class="pwa-update-banner version-notice" id="versionNotice" role="status" hidden><button class="pwa-update-btn" id="versionNoticeOpen" type="button">Updated to v3.7.1 · See what's new</button><button class="version-notice-close" id="versionNoticeClose" type="button" aria-label="Dismiss update notice">×</button></div>
 <div class="pwa-update-banner" id="pwaUpdateBanner" role="status" aria-live="polite" hidden><button class="pwa-update-btn" id="pwaUpdateRefresh" type="button">New version ready · Tap to refresh</button></div>
 <section aria-live="off" id="appview"></section>
 </main></div>
-<footer class="footnote">Browser-saved personal dashboard · Manual data only · No provider API or automatic cancellations <div class="footer-status" id="footerVersion">v3.7.0 · Browser storage</div></footer>
+<footer class="footnote">Browser-saved personal dashboard · Manual data only · No provider API or automatic cancellations <div class="footer-status" id="footerVersion">v3.7.1 · Browser storage</div></footer>
 <dialog id="cockpitDialog" class="cockpit-dialog" aria-labelledby="cockpitDialogTitle"></dialog>
-<div aria-hidden="true" aria-labelledby="sheetTitle" aria-modal="true" class="sheetback" id="sheetback" role="dialog"><div class="sheet"><div aria-hidden="true" class="grab"></div><div class="sheethead"><h2 id="sheetTitle">Edit quota</h2><button aria-label="Close editor" class="sheet-close" id="sheetClose" type="button">×</button></div><p class="form-hint" id="sheetHint"></p><form id="editForm" novalidate><p class="sheet-error" id="sheetError" role="alert" hidden></p><div class="form-grid" id="sheetFields"></div><div class="form-actions"><button class="btn" id="sheetCancel" type="button">Cancel</button><button class="btn primary" id="sheetSave" type="submit">Save changes</button></div></form></div></div>
+<div id="saveToast" class="save-toast" role="status" aria-live="polite" hidden></div>
+<div aria-hidden="true" aria-labelledby="sheetTitle" aria-modal="true" class="sheetback" id="sheetback" role="dialog"><div class="sheet"><div aria-hidden="true" class="grab"></div><div class="sheethead"><h2 id="sheetTitle" tabindex="-1">Edit quota</h2><button aria-label="Close editor" class="sheet-close" id="sheetClose" type="button">×</button></div><p class="form-hint" id="sheetHint"></p><form id="editForm" novalidate><p class="sheet-error" id="sheetError" role="alert" hidden></p><div class="form-grid" id="sheetFields"></div><div class="form-actions"><button class="btn" id="sheetCancel" type="button">Cancel</button><button class="btn primary" id="sheetSave" type="submit">Save changes</button></div></form></div></div>
 <input accept="application/json,.json" hidden="" id="filePicker" type="file"/>
 <noscript><div class="noscript">JavaScript is required to edit and view this offline dashboard.</div></noscript>
 <script id="bootstrap-data" type="application/json">
@@ -615,7 +647,7 @@ html[data-quota-vnext="yes"] .cockpit-icon-tile .meter-text small{font-size:9px}
   "meta": {
     "snapshot": "Awaiting one-time private data import",
     "timezone": "Asia/Dhaka",
-    "version": "3.7.0",
+    "version": "3.7.1",
     "updated": "",
     "source": "Private local browser; not uploaded to hosting"
   },
@@ -626,9 +658,10 @@ html[data-quota-vnext="yes"] .cockpit-icon-tile .meter-text small{font-size:9px}
 </script>
 <script>
 (()=>{'use strict';
-const STORE='ai-quota-control-center-v1', VERSION='3.7.0';
+const STORE='ai-quota-control-center-v1', VERSION='3.7.1';
 const BUILD_REVISION='source';
 const releaseHistory=[
+ ["3.7.1 · Android keyboard focus, stale-expiring prompt & Home polish", "Stopped Quick Update chip taps and touch-screen sheet opens from popping up the Android keyboard over Reset and Save changes, surfaced expiring-soon stale pools inside Use first now with a 1-tap Update shortcut, strengthened Under-use amber badge contrast, added a 1-tap Still same % confirm button in Quick Update, added direct Update on Check before starting, compacted duplicate Next weekly reset, multi-pool Custom grids and Access ended cards on Home, and added a brief Saved toast confirmation."],
  ["3.7.0 · 1-tap date/time & mobile UX", "Added native calendar/clock picker, Resets-in hours/minutes helper, ±1h/±1d nudge chips, Plan date presets, side-by-side Remaining/Used inputs with 1-tap % chips and Just reset shortcut, deduplicated Quick Update header with Paste text jump, fixed Home Use-first alignment and model visibility, compacted the mobile top bar, and stopped bottom-nav scroll bleed."],
  ["3.6.3 · Validation, guard & a11y hardening", "Rejected non-string/non-number usage values on import/load, enforced shared-origin/recovery/stale-tab entry guards before confirm or parse, replaced raw JSON/OCR error echoes with safe messages, added base CSP, raised remaining controls to 44px, moved footer outside main, and improved focus-ring contrast."],
  ["3.6.2 · Clearer plan deletion", "Plan details now show the linked quota count with a Manage linked quotas shortcut; deleting a plan with linked quotas states how many linked quotas to reassign or delete first; deleting a quota from the provider sheet keeps the sheet open; dialog Delete enforces the shared GitHub Pages and recovery guards."],
@@ -1218,7 +1251,7 @@ function poolDisambigSuffix(q,siblings){
 const tabs=[['overview','Home','home'],['quotas','Quotas','sliders'],['subscriptions','Plans','wallet'],['deadlines','Dates','calendar'],['backup','Backup','download']];
 const icons={home:'<path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/>',sliders:'<path d="M4 7h16M4 17h16"/><circle cx="9" cy="7" r="2" fill="currentColor" stroke="none"/><circle cx="15" cy="17" r="2" fill="currentColor" stroke="none"/>',wallet:'<rect x="3" y="6" width="18" height="15" rx="2"/><path d="M3 9V5a2 2 0 0 1 2-2h13M16 14h5"/>',calendar:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4M17 3v4M3 10h18"/>',download:'<path d="M12 3v12m-5-5 5 5 5-5M4 17v4h16v-4"/>',plus:'<path d="M12 5v14M5 12h14"/>',edit:'<path d="m4 20 4-.8L19 8.2a2 2 0 0 0-3-3L5 16z"/>',arrow:'<path d="M5 12h14m-6-6 6 6-6 6"/>'};
 const svg=k=>`<svg viewBox="0 0 24 24" aria-hidden="true">${icons[k]||''}</svg>`;
-let tab='overview',query='',category='all',provider='all',sort='default',allDeadlines=false,showAllProviders=false,editor=null,restoreFocus=null,restoreFocusSelector=null,quotaOnboarding=false;
+let tab='overview',query='',category='all',provider='all',sort='default',allDeadlines=false,showAllProviders=false,editor=null,restoreFocus=null,restoreFocusSelector=null,restoreFocusSection=null,quotaOnboarding=false;
 let publicResetsOpen=false;
 let overlayMode=null,overlayNext=null,returnToProvider=null,dialogReturnFocus=null;
 let usageDraft=null,usageNotice='',usageSeq=0,tabSeq=0,editorOpenSeq=0,fileImportSeq=0,fileImportTab=null,fileImportTabSeq=0,fileImportLaunch=null;
@@ -1288,7 +1321,7 @@ function replaceKeepingFocus(section,markup){
  const again=sel&&section.querySelector(sel);
  if(again)again.focus({preventScroll:true});else focusSectionHeading(section);
 }
-const LIVE_SECTIONS='#homeUseFirst,#useBeforeBoard,#homeProviderList,#homeNextWeekly,#weeklyPriority,.cockpit-icon-grid,#datesEventList,#datesMoreBtns';
+const LIVE_SECTIONS='#homeUseFirst,#useBeforeBoard,#homeProviderList,#homeNextWeekly,#weeklyPriority,.cockpit-icon-grid,#plansActiveGrid,#plansCancelledGrid,#datesEventList,#datesMoreBtns';
 function restoreDialogOpener(){
  const target=dialogReturnFocus;dialogReturnFocus=null;
  if(!target)return;
@@ -1320,12 +1353,18 @@ function releaseOverlay(after=null){
 }
 function closeSheetCore(){
  $('#sheetback').classList.remove('open');document.querySelector('.layout').inert=false;$('#sheetback').setAttribute('aria-hidden','true');document.body.style.overflow='';editor=null;quotaOnboarding=false;
- const rf=restoreFocus,rSel=restoreFocusSelector;restoreFocus=null;restoreFocusSelector=null;
- const canFocus=Boolean(rf&&rf.isConnected&&rf!==document.body&&!rf.closest?.('dialog:not([open])')&&!rf.closest?.('[hidden],[aria-hidden="true"]'));
+ const rf=restoreFocus,rSel=restoreFocusSelector,rSec=restoreFocusSection;restoreFocus=null;restoreFocusSelector=null;restoreFocusSection=null;
+ const canFocus=Boolean(rf&&rf.isConnected&&rf!==document.body&&!rf.closest?.('dialog:not([open])')&&!rf.closest?.('[hidden],[aria-hidden="true"]')&&(!rSel||focusSelector(rf)===rSel));
  if(canFocus){rf.focus();}
  else if(!returnToProvider){
   if(dialogReturnFocus){restoreDialogOpener();}
   else{
+   const sec=rSec&&document.querySelector(rSec);
+   if(sec&&rSel){
+    const inSec=sec.querySelector(rSel);
+    if(inSec&&!inSec.closest?.('dialog:not([open])')){inSec.focus();return;}
+    if(focusSectionHeading(sec))return;
+   }
    const again=rSel&&document.querySelector(rSel);
    if(again&&!again.closest?.('dialog:not([open])'))again.focus();
    else focusSectionHeading($('#appview'));
@@ -1435,8 +1474,8 @@ function homeSetupNextMarkup(){
  const s=bare[0],name=planDisplayName(s),more=bare.length-1;
  return `<div class="home-setup-next" role="note"><strong>Next step: add a quota</strong><p>${escapeHTML(name)} has no quota yet. Add its 5-hour, weekly or custom limit to see its balance here.${more?` ${more} more plan${more>1?'s have':' has'} none.`:''}</p><button type="button" class="cockpit-panel-action" data-new="quota" data-sub-id="${escapeHTML(s.id)}">+ Add quota to ${escapeHTML(name)}</button></div>`;
 }
-function homeProviderMarkup(groups){const tiles=homeProviderTilesMarkup(groups);return data.subs.length?homeSetupNextMarkup()+tiles:tiles;}
-function homeProviderTilesMarkup(groups){if(!data.subs.length)return '<div class="cockpit-tiles-empty"><strong>No plans yet</strong><p>Create a Plan, or restore a private backup.</p><button class="cockpit-panel-action" data-new="sub">+ Add first Plan</button> <button class="cockpit-panel-action" data-action="import" '+(sharedGitHubOrigin?'disabled':'')+'>Import backup</button></div>';const nameCounts=new Map();for(const s of data.subs){const k=planDisplayName(s).toLowerCase();nameCounts.set(k,(nameCounts.get(k)||0)+1);}const seen=new Map();return groups.map(({s})=>{const k=planDisplayName(s).toLowerCase();const idx=(seen.get(k)||0)+1;seen.set(k,idx);return visualTile(s,nameCounts.get(k)>1?idx:0);}).join('')||'<div class="cockpit-tiles-empty">No matching plans. Clear search & filters.</div>'}
+function homeProviderMarkup(groups,now=Date.now()){const tiles=homeProviderTilesMarkup(groups,now);return data.subs.length?homeSetupNextMarkup()+tiles:tiles;}
+function homeProviderTilesMarkup(groups,now=Date.now()){if(!data.subs.length)return '<div class="cockpit-tiles-empty"><strong>No plans yet</strong><p>Create a Plan, or restore a private backup.</p><button class="cockpit-panel-action" data-new="sub">+ Add first Plan</button> <button class="cockpit-panel-action" data-action="import" '+(sharedGitHubOrigin?'disabled':'')+'>Import backup</button></div>';const nameCounts=new Map();for(const s of data.subs){const k=planDisplayName(s).toLowerCase();nameCounts.set(k,(nameCounts.get(k)||0)+1);}const seen=new Map();return groups.map(({s})=>{const k=planDisplayName(s).toLowerCase();const idx=(seen.get(k)||0)+1;seen.set(k,idx);return visualTile(s,nameCounts.get(k)>1?idx:0,now);}).join('')||'<div class="cockpit-tiles-empty">No matching plans. Clear search & filters.</div>'}
 function refreshHomeResults(){
   const results=homeMatchingProviders(),displayed=showAllProviders?results:results.slice(0,6);
   const list=$('#homeProviderList'),count=$('#homeResultCount'),button=$('#homeExpand');
@@ -1458,9 +1497,27 @@ function nextReset(q){const p=parseBD(q.nextReset);if(!p||p.dateOnly||q.project!
 // N6 (review 2): the account part of a plan's label. A saved account name if there is one; otherwise, when another
 // plan has the same name, "Account N" by saved order, so the same plan gets the same number on every screen.
 function planAccountText(s){
- const e=(s.emails||'').trim();if(e&&e!==String(s.plan||'').trim())return e;
  const k=planDisplayName(s).toLowerCase(),same=data.subs.filter(x=>planDisplayName(x).toLowerCase()===k);
- return same.length>1?`Account ${same.indexOf(s)+1}`:'';
+ const explicit=x=>{const t=(x.emails||'').trim();return t&&t!==String(x.plan||'').trim()?t:'';};
+ if(same.length<=1)return explicit(s);
+ const counts=new Map(),used=new Set();
+ for(const x of same){const e=explicit(x);if(e){const low=e.toLowerCase();counts.set(low,(counts.get(low)||0)+1);used.add(low);}}
+ const assigned=new Map();
+ for(const x of same){
+  const e=explicit(x);
+  if(e){
+   const low=e.toLowerCase();
+   if(counts.get(low)===1){assigned.set(x,e);continue;}
+   let n=1,cand=`${e} · Account ${n}`;
+   while(used.has(cand.toLowerCase())){n++;cand=`${e} · Account ${n}`;}
+   used.add(cand.toLowerCase());assigned.set(x,cand);
+  }else{
+   let n=1,cand=`Account ${n}`;
+   while(used.has(cand.toLowerCase())){n++;cand=`Account ${n}`;}
+   used.add(cand.toLowerCase());assigned.set(x,cand);
+  }
+ }
+ return assigned.get(s)||'';
 }
 function accountLabel(s){return [s.plan,planAccountText(s)].filter(Boolean).join(' · ')}
 function subFor(q){return data.subs.find(s=>s.id===q.subId)||{plan:'Unlinked plan',provider:'Other',emails:''}}
@@ -1707,7 +1764,7 @@ function legacyOverview(){
   <p class="home-footnote">Quota percentages are not combined across models or accounts. “Checked” indicates an owner-marked verification, not a live API update. Renewal day is an estimate; billing time and payment remain unconfirmed.</p>
   <details class="home-extras"><summary>Upcoming decisions · tap for details</summary><section class="section-block">${section('Upcoming decisions','First two tracked events')}<div class="quicklist">${upcoming.map(eventRow).join('')||'<div class="card empty">No upcoming dated events.</div>'}</div><div style="margin-top:8px"><button class="btn sm soft" data-tab="deadlines">All dates</button></div></section></details>`;
 }
-let cockpitQuotaMode='grid',cockpitDateMode='soon',weeklyPriorityLastMarkup='',nextWeeklyLastMarkup='',homeAccountsLastMarkup='',homeKpiLastMarkup='',useFirstLastMarkup='',quotaTilesLastMarkup='',datesListLastMarkup='',datesMoreLastMarkup='',ubShowAll=false,ubLastMarkup='';
+let cockpitQuotaMode='grid',cockpitDateMode='soon',weeklyPriorityLastMarkup='',nextWeeklyLastMarkup='',homeAccountsLastMarkup='',homeKpiLastMarkup='',useFirstLastMarkup='',quotaTilesLastMarkup='',plansActiveLastMarkup='',plansCancelledLastMarkup='',datesListLastMarkup='',datesMoreLastMarkup='',ubShowAll=false,ubLastMarkup='';
 function rankedQuotas(rows){return rows.map((q,i)=>({q,i})).sort((a,b)=>{const ak=Number.isFinite(quotaUsed(a.q.used)),bk=Number.isFinite(quotaUsed(b.q.used));return Number(bk)-Number(ak)||(bk?Number(b.q.used)-Number(a.q.used):0)||a.i-b.i}).map(x=>x.q)}
 // 3.5.0: the Quotas tile names the pool its ring shows (the most-used known pool). Naming only; the ranking is unchanged.
 // Review 1 (#5): the pool's own saved name is always shown, so "5h" and "5h limit" stay two different pools.
@@ -1827,13 +1884,14 @@ function visualTile(s,dupIndex=0,now=Date.now()){
  const subLabel=planAccountText(s);
  const customRows=rows.filter(q=>q.window!=='5h'&&q.window!=='weekly');
  // G3: custom pools are shown at full size, like 5-hour and weekly, not in a small footer.
- const extraSummary=customRows.length?`<span class="home-window-col home-custom-col" data-window="custom"><span class="home-window-label">Custom</span>${homeWindowPoolList(customRows,true,now,day)}${customRows.length>3?`<span class="home-pool-meta">+${customRows.length-3} more · tap for details</span>`:''}</span>`:'';
+ const customList=homeWindowPoolList(customRows,true,now,day);
+ const extraSummary=customRows.length?`<span class="home-window-col home-custom-col" data-window="custom"><span class="home-window-label">Custom</span>${customRows.length>=2?`<span class="home-custom-grid">${customList}</span>`:customList}${customRows.length>3?`<span class="home-pool-meta">+${customRows.length-3} more · tap for details</span>`:''}</span>`:'';
  const ended=planAccessEnded(s,now,day);
  const ariaAccount=[planName,subLabel,ended?'access ended':''].filter(Boolean).join(' · ');
  // G5: the tile's accessible name carries each pool's state, so a screen reader can compare providers.
  const ariaPools=rows.slice(0,4).map(q=>{const u=quotaUsed(q.used),w=q.window==='5h'?'5-hour':q.window==='weekly'?'weekly':'custom';
   return `${q.model} ${w}: ${Number.isFinite(u)?plainPercent(100-u)+' left'+(quotaLastSaved(q,now,day)?', last saved':''):'usage unknown'}`;}).join('; ')+(rows.length>4?`; ${rows.length-4} more`:'');
- return `<button class="cockpit-tile provider-row home-account-card" data-sub-id="${escapeHTML(s.id)}" data-open-provider="${escapeHTML(s.id)}" type="button" aria-label="Open ${escapeHTML(ariaAccount)}, ${rows.length} quota pools${ariaPools?'. '+escapeHTML(ariaPools):''}"><span class="home-account-head"><span class="home-account-title">${escapeHTML(planName)}${isPinnedProvider(s.id)?'<span class="home-account-pin">★ Pinned</span>':''}${ended?'<span class="home-account-ended">Access ended</span>':''}</span><span class="home-account-chevron" aria-hidden="true">›</span></span>${subLabel?`<span class="home-account-sub hx-detail">${escapeHTML(subLabel)}</span>`:''}<span class="home-windows">${homeWindowColumn(s,rows,'5h','5-hour',now,day)}${homeWindowColumn(s,rows,'weekly','Weekly',now,day)}</span>${extraSummary}</button>`;
+ return `<button class="cockpit-tile provider-row home-account-card${ended?' is-ended':''}" data-sub-id="${escapeHTML(s.id)}" data-open-provider="${escapeHTML(s.id)}" type="button" aria-label="Open ${escapeHTML(ariaAccount)}, ${rows.length} quota pools${ariaPools?'. '+escapeHTML(ariaPools):''}"><span class="home-account-head"><span class="home-account-title">${escapeHTML(planName)}${isPinnedProvider(s.id)?'<span class="home-account-pin">★ Pinned</span>':''}${ended?'<span class="home-account-ended">Access ended</span>':''}</span><span class="home-account-chevron" aria-hidden="true">›</span></span>${subLabel?`<span class="home-account-sub hx-detail">${escapeHTML(subLabel)}</span>`:''}<span class="home-windows">${homeWindowColumn(s,rows,'5h','5-hour',now,day)}${homeWindowColumn(s,rows,'weekly','Weekly',now,day)}</span>${extraSummary}</button>`;
 }
 function weeklyPriority(now){
  const plans=new Map(data.subs.map(s=>[s.id,s]));
@@ -1932,13 +1990,18 @@ function startCheckMarkup(now){
  }
  if(!first)return '<section class="quota-start-check" aria-labelledby="quotaStartTitle"><h3 id="quotaStartTitle">Check before starting</h3><p>No quota readings flagged.</p></section>';
  const {q,s,reason}=first;
+ const sibs=data.quotas.filter(x=>x.subId===s.id),suffix=poolDisambigSuffix(q,sibs),acct=planAccountText(s);
+ const wLabel=q.window==='5h'?'5-hour':q.window==='weekly'?'Weekly':'Custom';
+ const mLabel=isDuplicateWindowLabel(q.model,q.window)?'':q.model;
+ const quickAria=['Update',planDisplayName(s),mLabel,suffix,wLabel,acct].filter(Boolean).join(' · ');
  return `<section class="quota-start-check" aria-labelledby="quotaStartTitle"><h3 id="quotaStartTitle">Check before starting</h3>
- <button type="button" data-open-provider="${escapeHTML(s.id)}"><strong>${escapeHTML(planDisplayName(s))}</strong><span class="quota-start-reason">${escapeHTML(reason)}</span><small>${escapeHTML([planAccountText(s),q.model,q.window==='5h'?'5-hour':q.window==='weekly'?'Weekly':'Custom'].filter(Boolean).join(' · '))}</small></button></section>`;
+ <div class="quota-start-row"><button type="button" class="quota-start-main" data-open-provider="${escapeHTML(s.id)}" data-focus-pool="${escapeHTML(q.id)}"><strong>${escapeHTML(planDisplayName(s))}</strong><span class="quota-start-reason">${escapeHTML(reason)}</span><small>${escapeHTML([acct,mLabel,suffix,wLabel].filter(Boolean).join(' · '))}</small></button><button type="button" class="tiny-btn quota-start-quick" data-quick="${escapeHTML(q.id)}" aria-label="${escapeHTML(quickAria)}">Update</button></div></section>`;
 }
-function nextWeeklyMarkup(now=Date.now()){
+function nextWeeklyMarkup(now=Date.now(),boardRows=null){
  const {earliestWeekly}=weeklyPriority(now);
  if(!earliestWeekly)return '<div class="weekly-next"><h3>Next weekly reset</h3><p>No upcoming weekly reset time recorded for active access.</p></div>';
  const {q,s,reset,remaining,uncertain}=earliestWeekly;
+ const dupTop=useFirstRows(now,boardRows)[0]?.q?.id===q.id;
  const day=new Date(now+21600000).toISOString().slice(0,10);
  const stale=Number.isFinite(remaining)&&quotaLastSaved(q,now,day);
  const plan=planDisplayName(s);
@@ -1946,7 +2009,7 @@ function nextWeeklyMarkup(now=Date.now()){
  const when=`${fullFmt.format(new Date(reset.ms))} Dhaka${uncertain?' · access also ends on this date':''}`;
  const warning=stale?'<span class="hx-chip hx-old">Last saved</span>':Number.isFinite(remaining)?quotaWarning(100-remaining,reset,now):'';
  const leftText=Number.isFinite(remaining)?(stale?'Last saved: ':'')+quotaPercent(remaining)+' Left':'Left unknown';
- return `<div class="weekly-next"><h3>Next weekly reset</h3><button type="button" data-open-provider="${escapeHTML(s.id)}"><strong>${escapeHTML(plan)}</strong><span class="priority-left${stale?' quota-last-saved':''}">${leftText}</span>${warning}<small class="priority-deadline">${escapeHTML(when)}</small>${account?`<small class="priority-account">${escapeHTML(account)}</small>`:''}</button></div>`;
+ return `<div class="weekly-next${dupTop?' is-compact':''}"><h3>Next weekly reset</h3><button type="button" data-open-provider="${escapeHTML(s.id)}" data-focus-pool="${escapeHTML(q.id)}"><strong>${escapeHTML(plan)}</strong><span class="priority-left${stale?' quota-last-saved':''}">${leftText}</span>${warning}<small class="priority-deadline">${escapeHTML(when)}</small>${account?`<small class="priority-account">${escapeHTML(account)}</small>`:''}</button></div>`;
 }
 function weeklyPriorityMarkup(now=Date.now()){
  const {rows,unchecked,cancelSoon}=weeklyPriority(now);
@@ -1958,7 +2021,7 @@ function weeklyPriorityMarkup(now=Date.now()){
   const account=[planAccountText(s),q.model===s.plan?'':q.model,windowName].filter(Boolean).join(' · ');
   const warning=stale?'<span class="hx-chip hx-old">Last saved</span>':quotaWarning(100-remaining,q.window==='weekly'?reset:null,now);
   const leftText=Number.isFinite(remaining)?(stale?'Last saved: ':'')+quotaPercent(remaining)+' left':'Left unknown';
-  return `<button type="button" data-open-provider="${escapeHTML(s.id)}" data-row-key="w:${escapeHTML(q.id)}"><strong>${escapeHTML(plan)}</strong><span class="priority-left${stale?' quota-last-saved':''}">${leftText}</span>${warning}<small class="priority-deadline">${escapeHTML(when)}</small><small class="priority-account">${escapeHTML(account)}</small></button>`;
+  return `<button type="button" data-open-provider="${escapeHTML(s.id)}" data-focus-pool="${escapeHTML(q.id)}" data-row-key="w:${escapeHTML(q.id)}"><strong>${escapeHTML(plan)}</strong><span class="priority-left${stale?' quota-last-saved':''}">${leftText}</span>${warning}<small class="priority-deadline">${escapeHTML(when)}</small><small class="priority-account">${escapeHTML(account)}</small></button>`;
  };
  const items=rows.slice(0,3).map(row=>{
   const {expiryFirst,deadline}=row;
@@ -2052,11 +2115,12 @@ function hxPoolLabel(row){
  return {tone:'ok',text:'OK'};
 }
 let hxCache=null;
+function primeHxCache(rows,now){
+ const map=new Map();for(const r of rows)if(r.type==='quota'&&!map.has(r.q.id))map.set(r.q.id,r);
+ hxCache={now,data,map};queueMicrotask(()=>{hxCache=null;});
+}
 function hxPoolRow(q,now){
- if(!hxCache||hxCache.now!==now||hxCache.data!==data){
-  const map=new Map();for(const r of ubBoardRows(data,now))if(r.type==='quota'&&!map.has(r.q.id))map.set(r.q.id,r);
-  hxCache={now,data,map};queueMicrotask(()=>{hxCache=null;});
- }
+ if(!hxCache||hxCache.now!==now||hxCache.data!==data)primeHxCache(ubBoardRows(data,now),now);
  return hxCache.map.get(q.id)||null;
 }
 // Main line: how long is left, in words a glance can take ("Resets in 15h 52m").
@@ -2091,12 +2155,38 @@ function ubRowMarkup(row,now){
 }
 // 3.5.0 (F2): the first thing on Home: quota pools that still have balance and a live deadline, soonest first.
 // Same rows as the board, so the two never disagree; stale, at-limit and ended pools are left out.
-function useFirstRows(now=Date.now()){
- return ubBoardRows(data,now).filter(r=>r.type==='quota'&&r.state!=='stale'&&Number.isFinite(r.used)&&r.used<100&&r.deadline&&r.deadline.what!=='Reset passed'&&ubEnd(r.deadline)>now);
+function useFirstRows(now=Date.now(),boardRows=null){
+ return (boardRows||ubBoardRows(data,now)).filter(r=>r.type==='quota'&&r.state!=='stale'&&Number.isFinite(r.used)&&r.used<100&&r.deadline&&r.deadline.what!=='Reset passed'&&ubEnd(r.deadline)>now);
 }
-function useFirstMarkup(now=Date.now()){
- const rows=useFirstRows(now),top=rows.slice(0,3),head='<h2 id="useFirstTitle" tabindex="-1">Use first now</h2>';
- if(!top.length)return head+'<p class="use-first-empty">No quota with balance left and an upcoming reset or access end. See the Use-before board below.</p>';
+function useFirstStaleSoon(now=Date.now(),boardRows=null){
+ const out=[];
+ for(const r of (boardRows||ubBoardRows(data,now))){
+  if(r.type!=='quota'||r.state!=='stale')continue;
+  let dl=null;
+  if(r.deadline&&r.deadline.what!=='Reset passed'&&ubEnd(r.deadline)>now)dl=r.deadline;
+  else if(r.deadline&&r.deadline.what==='Reset passed'){
+   const end=ubAccessEnd(r.s);
+   if(end&&!planAccessEnded(r.s,now)&&ubEnd(end)>now)dl={...end,what:'Access ends'};
+  }
+  if(dl&&(ubEnd(dl)-now)<=48*3600000)out.push({...r,staleDeadline:dl});
+ }
+ return out.sort((a,b)=>ubEnd(a.staleDeadline)-ubEnd(b.staleDeadline));
+}
+function useFirstMarkup(now=Date.now(),boardRows=null){
+ const shared=boardRows||ubBoardRows(data,now);
+ const rows=useFirstRows(now,shared),top=rows.slice(0,3),allStale=useFirstStaleSoon(now,shared),staleSoon=allStale.slice(0,2),head='<h2 id="useFirstTitle" tabindex="-1">Use first now</h2>';
+ const staleBlock=staleSoon.length?`<div class="use-first-stale-check" aria-label="Expiring soon stale balances"><p class="use-first-stale-head">Expiring soon · check balance (${allStale.length})${allStale.length>2?' · showing 2':''}</p>${staleSoon.map(r=>{
+  const q=r.q,s=r.s,w={weekly:'Weekly','5h':'5-hour',custom:'Custom'}[q.window]||q.window;
+  const sibs=data.quotas.filter(x=>x.subId===s.id),suffix=poolDisambigSuffix(q,sibs);
+  const planName=planDisplayName(s),acct=planAccountText(s),m=String(q.model||'').trim();
+  const sub=[sibs.length>1&&m&&!isDuplicateWindowLabel(m,q.window)&&!planName.toLowerCase().includes(m.toLowerCase())?m:'',suffix].filter(Boolean).join(' · ');
+  const label=[planName,sub].filter(Boolean).join(' · ');
+  const bal=Number.isFinite(r.used)?`Last saved ${ubPct(100-r.used)} left`:'Balance unknown';
+  const meta=[w,acct,bal,hxLeftText(r.staleDeadline,now)].filter(Boolean).join(' · ');
+  const aria=['Update',planName,sub,w,acct].filter(Boolean).join(' · ');
+  return `<div class="use-first-stale-item" data-row-key="s:${escapeHTML(q.id)}"><div class="use-first-stale-info"><strong>${escapeHTML(label)}</strong><small>${escapeHTML(meta)}</small></div><button type="button" class="tiny-btn" data-quick="${escapeHTML(q.id)}" aria-label="${escapeHTML(aria)}">Update</button></div>`;
+ }).join('')}</div>`:'';
+ if(!top.length)return head+'<p class="use-first-empty">No quota with balance left and an upcoming reset or access end. See the Use-before board below.</p>'+staleBlock;
  return head+`<ol>${top.map(r=>{
   const q=r.q,w={weekly:'Weekly','5h':'5-hour',custom:'Custom'}[q.window]||q.window;
   const kind=[w,isDuplicateWindowLabel(q.model,q.window)?'':q.model].filter(Boolean).join(' · ');
@@ -2114,10 +2204,10 @@ function useFirstMarkup(now=Date.now()){
   const modelSub=[baseSub,suffix].filter(Boolean).join(' · ');
   const quickAria=['Quick update',planName,modelSub,w,account].filter(Boolean).join(' · ');
   return `<li class="use-first-row hx-row" data-row-key="q:${escapeHTML(q.id)}" data-ub-state="${r.state}"><button type="button" class="use-first-main-btn" data-open-provider="${escapeHTML(r.s.id)}" data-focus-pool="${escapeHTML(q.id)}"><span class="hx-head"><span class="hx-head-left"><strong class="hx-title">${escapeHTML(planName)}</strong>${modelSub?`<span class="hx-model-sub">${escapeHTML(modelSub)}</span>`:''}</span><span class="use-first-left hx-big hx-${tone}">${escapeHTML(ubPct(100-r.used))} left</span></span><small class="use-first-note hx-chip hx-${tone} ${soon?'soon':r.state}">${escapeHTML(note)}</small><span class="use-first-main hx-main">${escapeHTML(hxLeftText(d,now))}</span><small class="hx-detail">${escapeHTML(detail)}</small></button><button type="button" class="tiny-btn use-first-quick" data-quick="${escapeHTML(q.id)}" aria-label="${escapeHTML(quickAria)}">Update</button></li>`;
- }).join('')}</ol>${rows.length>3?`<p class="use-first-more">${rows.length-3} more on the Use-before board below.</p>`:''}`;
+ }).join('')}</ol>${rows.length>3?`<p class="use-first-more">${rows.length-3} more on the Use-before board below.</p>`:''}${staleBlock}`;
 }
-function useBeforeMarkup(now=Date.now()){
- const rows=ubBoardRows(data,now);
+function useBeforeMarkup(now=Date.now(),boardRows=null){
+ const rows=boardRows||ubBoardRows(data,now);
  if(!rows.length)return '<h2 id="ubTitle">Use-before board</h2><p>No quota, reset or credit pool tracked yet.</p>';
  const count=k=>rows.filter(r=>k==='unknown'?ubStateLabel(r)==='UNKNOWN':r.state===k&&ubStateLabel(r)!=='UNKNOWN').length;
  const shown=ubShowAll?rows:rows.slice(0,8);
@@ -2176,12 +2266,14 @@ function homeKpiMarkup(now=Date.now()){
 function visualHome(){
  const now=Date.now();
  const groups=homeMatchingProviders(),list=showAllProviders?groups:groups.slice(0,6);
- nextWeeklyLastMarkup=nextWeeklyMarkup(now);
- homeAccountsLastMarkup=homeProviderMarkup(list);
+ const homeBoard=ubBoardRows(data,now);
+ primeHxCache(homeBoard,now);
+ nextWeeklyLastMarkup=nextWeeklyMarkup(now,homeBoard);
+ homeAccountsLastMarkup=homeProviderMarkup(list,now);
  weeklyPriorityLastMarkup=weeklyPriorityMarkup(now);
- ubLastMarkup=useBeforeMarkup(now);
+ ubLastMarkup=useBeforeMarkup(now,homeBoard);
  homeKpiLastMarkup=homeKpiMarkup(now);
- useFirstLastMarkup=useFirstMarkup(now);
+ useFirstLastMarkup=useFirstMarkup(now,homeBoard);
  return `<div class="cockpit" data-dashboard="home">
  <section class="use-first" id="homeUseFirst" aria-labelledby="useFirstTitle">${useFirstLastMarkup}</section>
  <section id="homeNextWeekly" aria-label="Next weekly reset">${nextWeeklyLastMarkup}</section>
@@ -2205,23 +2297,33 @@ function visualQuotas(){
  if(cockpitQuotaMode==='list')return `<div class="cockpit"><button class="cockpit-panel-action" data-quota-list="grid">‹ Provider overview</button></div>${legacyQuotas()}`;
  return `<div class="cockpit" data-dashboard="quotas"><div class="page-head"><h1>Model quotas</h1><p>${data.quotas.length} separate pools · select a provider</p></div><div class="cockpit-title-line"><h2>Provider shortcuts</h2><button class="cockpit-tiny-button" data-new="quota">+ Add quota</button></div><div class="cockpit-icon-grid">${quotaTilesLastMarkup=quotaTilesMarkup()}</div>${!data.subs.length?'<div class="notice warn">Start with a Plan: tap Add quota to create a Plan first.</div>':''}<div id="usagePanel">${usagePanelHTML()}</div><div class="cockpit-title-line"><h2>All models</h2></div><button class="cockpit-panel-action" data-quota-list="list">Open detailed list · ${data.quotas.length} models ›</button><p class="cockpit-subtle">Grok has no 5-hour quota. Blank usage is Unknown, not 0%.</p></div>`;
 }
-function cancelledAccessLabel(s){
+function cancelledAccessLabel(s,now=Date.now()){
  const end=s.endDateVerified===true&&parseBD(s.endDate);
  if(!end)return 'Access end unverified';
- const label=difference(s.endDate).state==='expired'?'Access ended':'Access ends';
+ const label=planAccessEnded(s,now)?'Access ended':'Access ends';
  return `${label} ${fmtDate(s.endDate)}${end.dateOnly?' · time unknown':' Dhaka'}`;
 }
-function planTile(s){
+function planTile(s,now=Date.now()){
  const [cl,av]=providerStyle(s.provider),knownStatus=planStatusKnown(s.status),status=knownStatus?statusNames[s.status]:'Unknown';
- const renewal=s.status==='cancelled'?'':monthly(s.renewDay);
- const timing=s.status==='cancelled'?cancelledAccessLabel(s):renewal?difference(renewal).text:'Unknown renewal';
- const tone=!knownStatus||s.status==='cancelled'||s.status==='unknown'?'old':s.status==='cancel-planned'||s.status==='conditional-keep'?'use':'ok';
+ const ended=planAccessEnded(s,now);
+ const endParsed=s.endDateVerified===true?parseBD(s.endDate):null;
+ const cancelParsed=parseBD(s.cancelDate);
+ const renewal=s.status==='cancelled'||ended?'':monthly(s.renewDay);
+ const timing=s.status==='cancelled'||ended?cancelledAccessLabel(s,now)
+  :endParsed?`Access ends ${fmtDate(s.endDate)}${endParsed.dateOnly?' · time unknown':' Dhaka'}`
+  :cancelParsed&&s.status==='cancel-planned'?`Planned cancel ${fmtDate(s.cancelDate)}`
+  :renewal?difference(renewal).text
+  :'Unknown renewal';
+ const tone=!knownStatus||s.status==='cancelled'||s.status==='unknown'||ended?'old':s.status==='cancel-planned'||s.status==='conditional-keep'?'use':'ok';
+ const chipLabel=ended&&s.status!=='cancelled'?'Access ended':status;
  const detail=[s.provider,planAccountText(s)].filter(Boolean).join(' · ');
- return `<button class="cockpit-plan-tile hx-row" data-open-plan="${escapeHTML(s.id)}"><span class="cockpit-avatar ${cl}">${av}</span><strong class="hx-title">${escapeHTML(s.plan).replace(/_/g,'_<wbr>')}</strong><span class="inline-tag hx-chip hx-${tone}">${escapeHTML(status)}</span><span class="hx-main plan-timing">${escapeHTML(timing)}</span><small class="hx-detail">${escapeHTML(detail)}</small></button>`;
+ return `<button class="cockpit-plan-tile hx-row${ended?' is-ended':''}" data-open-plan="${escapeHTML(s.id)}"><span class="cockpit-avatar ${cl}">${av}</span><strong class="hx-title">${escapeHTML(s.plan).replace(/_/g,'_<wbr>')}</strong><span class="inline-tag hx-chip hx-${tone}">${escapeHTML(chipLabel)}</span><span class="hx-main plan-timing">${escapeHTML(timing)}</span><small class="hx-detail">${escapeHTML(detail)}</small></button>`;
 }
-function visualPlans(){
+function visualPlans(now=Date.now()){
  const active=data.subs.filter(s=>s.status!=='cancelled'),cancelled=data.subs.filter(s=>s.status==='cancelled');
- return `<div class="cockpit" data-dashboard="plans"><div class="page-head"><h1>Subscriptions</h1><p>${data.subs.length} plans · open a tile to edit details</p></div><div class="cockpit-title-line"><h2>My plans</h2><button class="cockpit-tiny-button" data-new="sub">+ Add plan</button></div><div class="cockpit-plan-grid">${active.map(planTile).join('')}</div>${cancelled.length?`<details class="cockpit-disclosure" id="cancelledPlans"><summary>Cancelled history · ${cancelled.length}</summary><div class="cockpit-plan-grid">${cancelled.map(planTile).join('')}</div></details>`:''}</div>`;
+ plansActiveLastMarkup=active.map(s=>planTile(s,now)).join('');
+ plansCancelledLastMarkup=cancelled.map(s=>planTile(s,now)).join('');
+ return `<div class="cockpit" data-dashboard="plans"><div class="page-head"><h1>Subscriptions</h1><p>${data.subs.length} plans · open a tile to edit details</p></div><div class="cockpit-title-line"><h2>My plans</h2><button class="cockpit-tiny-button" data-new="sub">+ Add plan</button></div><div class="cockpit-plan-grid" id="plansActiveGrid">${plansActiveLastMarkup}</div>${cancelled.length?`<details class="cockpit-disclosure" id="cancelledPlans"><summary>Cancelled history · ${cancelled.length}</summary><div class="cockpit-plan-grid" id="plansCancelledGrid">${plansCancelledLastMarkup}</div></details>`:''}</div>`;
 }
 function datesLiveParts(){
  const all=allEvents(),future=all.filter(e=>difference(e.date).state!=='expired'),past=all.filter(e=>difference(e.date).state==='expired'),v=cockpitDateMode;
@@ -2249,10 +2351,10 @@ function visualDates(){
  <div id="datesMoreBtns">${d.more}</div>
  <div style="margin-top:7px"><button class="cockpit-panel-action" data-open-milestones="true">Manage use-before targets · ${data.milestones.length} ›</button></div><p class="cockpit-subtle">Past timestamps require provider verification; no automatic refill.</p></div>`;
 }
-function visualDialog(kind,id){
+function visualDialog(kind,id,opener=null){
  const d=$('#cockpitDialog');if(!d)return;let title='',sub='',body='',cl='',av='Q';
  ++editorOpenSeq;
- if(!d.open&&!dialogReturnFocus){const el=document.activeElement,sec=el&&el.closest?el.closest(LIVE_SECTIONS):null;dialogReturnFocus={el,subId:kind==='provider'?id:null,sel:focusSelector(el),section:sec?(sec.id?'#'+sec.id:'.cockpit-icon-grid'):null};}
+ if(!d.open&&!dialogReturnFocus){const el=opener&&opener.isConnected?opener:document.activeElement,sec=el&&el.closest?el.closest(LIVE_SECTIONS):null;dialogReturnFocus={el,subId:kind==='provider'?id:null,sel:focusSelector(el),section:sec?(sec.id?'#'+sec.id:'.cockpit-icon-grid'):null};}
  if(kind==='provider'){const s=data.subs.find(x=>x.id===id);if(!s)return;[cl,av]=providerStyle(s.provider);title=s.provider;const rows=data.quotas.filter(q=>q.subId===s.id);sub=accountLabel(s)+' · '+rows.length+' model quotas';
  body=rows.map(q=>{const wLabel=q.window==='5h'?'5-hour':q.window==='weekly'?'Weekly':'Custom';const dupWin=isDuplicateWindowLabel(q.model,q.window);const ls=quotaLastSaved(q);const suffix=poolDisambigSuffix(q,rows);const rowTitle=suffix?`${q.model} · ${suffix}`:q.model;const sameModelCount=rows.filter(x=>String(x.model||'').trim().toLowerCase()===String(q.model||'').trim().toLowerCase()).length;const btnName=suffix?rowTitle:(sameModelCount>1?`${q.model} (${wLabel})`:q.model);
   // A reset rolled forward from a passed one is an estimate; say so, as Home does (B5).
@@ -2261,7 +2363,7 @@ function visualDialog(kind,id){
  if(supportsDuet(s))body+=duetCard(s);
  body+=resetInventoryCard(s)+creditPoolsCard(s);
  body+=`<div class="button-row sheet-secondary-actions"><button class="btn sm" data-pin-provider="${escapeHTML(s.id)}">${isPinnedProvider(s.id)?'★ Pinned':'☆ Pin'}</button><button class="btn sm" data-edit="sub" data-id="${escapeHTML(s.id)}">Edit plan</button><button class="btn sm" data-new="quota" data-sub-id="${escapeHTML(s.id)}">+ Add model</button></div>`;
- }else if(kind==='plan'){const s=data.subs.find(x=>x.id===id);if(!s)return;[cl,av]=providerStyle(s.provider);title=s.provider;sub=s.plan;body=planCard(s);}
+ }else if(kind==='plan'){const s=data.subs.find(x=>x.id===id);if(!s)return;[cl,av]=providerStyle(s.provider);title=s.provider;sub=[s.plan,planAccountText(s)].filter(Boolean).join(' · ');body=planCard(s);}
  else if(kind==='events'){title=id==='past'?'Past timestamps':'All tracked dates';const items=allEvents().filter(e=>id==='past'?difference(e.date).state==='expired':true);sub=items.length+' events';body=`<div class="cockpit-event-list">${items.map(eventRow).join('')||'<div class="cockpit-tiles-empty">Nothing tracked</div>'}</div>`;}
  else if(kind==='milestones'){title='Custom milestones';sub=data.milestones.length+' entries';body=`<button class="btn primary" data-new="milestone">+ Add milestone</button>`+data.milestones.map(m=>`<div class="cockpit-detail-row"><div class="cockpit-detail-text"><strong>${escapeHTML(m.title)}</strong><small>${escapeHTML(fmtDate(m.date))} · ${escapeHTML(m.note)}</small></div><button class="tiny-btn" data-edit="milestone" data-id="${escapeHTML(m.id)}">Edit</button></div>`).join('');}
  d.innerHTML=`<div class="cockpit-dialog-inner"><div class="cockpit-dialog-grab"></div><div class="cockpit-dialog-head"><span class="cockpit-avatar ${cl}">${av}</span><div style="min-width:0;flex:1"><h2 id="cockpitDialogTitle">${escapeHTML(title)}</h2><small>${escapeHTML(sub)}</small></div><button class="cockpit-dialog-close" data-close-cockpit="true" aria-label="Close details">×</button></div>${body}<p class="cockpit-nav-note">Manual, browser-local data. No provider API sync.</p></div>`;d.showModal();history.pushState({quotaOverlay:'dialog'},'',location.href);overlayMode='dialog';d.querySelector('[data-close-cockpit]').focus();
@@ -2291,12 +2393,13 @@ function duetCard(s,now=Date.now()){
  }).join('')}</dl><p>Promo expiry: ${escapeHTML(duetDate(promo.expires))}${promo.expires&&difference(promo.expires).state==='expired'?' · past date':''}</p><p>Saved readings · both limits apply.</p>`:''}
  <button class="btn sm" data-edit="duet" data-id="${escapeHTML(s.id)}">${promo?'Edit':'Add'} Duet credit</button></section>`;
 }
-function planCard(s){
- const cancelled=s.status==='cancelled',linked=data.quotas.filter(q=>q.subId===s.id);
- const cl=s.status==='keep'||s.status==='conditional-keep'?'good':s.status==='cancel-planned'?'warn':'';
- const facts=[['Planned cancel',s.cancelDate],['Access ends',s.endDate]].map(([label,date])=>`<div class="fact"><small>${label}</small><b>${escapeHTML(fmtDate(date))}</b>${parseBD(date)?.dateOnly?'<small>Time unknown</small>':''}${label==='Access ends'&&date&&s.endDateVerified!==true?'<small>Verify date</small>':''}</div>`).join('');
- return `<article class="card plan"><div class="plan-top"><h3>${escapeHTML(s.plan)}</h3><span class="inline-tag ${cl} status">${escapeHTML(planStatusLabel(s.status))}</span></div><div class="account">${escapeHTML(s.emails)}</div>
- <div class="facts">${cancelled?`<div class="fact"><b>${escapeHTML(cancelledAccessLabel(s))}</b></div>`:`<div class="fact"><small>Monthly renewal</small><b>${s.renewDay?'Day '+escapeHTML(s.renewDay):'Not specified'}</b></div>${facts}`}</div>
+function planCard(s,now=Date.now()){
+ const cancelled=s.status==='cancelled',ended=planAccessEnded(s,now),linked=data.quotas.filter(q=>q.subId===s.id);
+ const cl=ended?'':s.status==='keep'||s.status==='conditional-keep'?'good':s.status==='cancel-planned'?'warn':'';
+ const endLabel=ended?'Access ended':'Access ends';
+ const facts=[['Planned cancel',s.cancelDate],[endLabel,s.endDate]].map(([label,date])=>`<div class="fact"><small${label.startsWith('Access end')?' data-plan-end-label':''}>${label}</small><b>${escapeHTML(fmtDate(date))}</b>${parseBD(date)?.dateOnly?'<small>Time unknown</small>':''}${label.startsWith('Access end')&&date&&s.endDateVerified!==true?'<small>Verify date</small>':''}</div>`).join('');
+ return `<article class="card plan" data-plan-card="${escapeHTML(s.id)}"><div class="plan-top"><h3>${escapeHTML(s.plan)}</h3><span class="inline-tag ${cl} status" data-plan-status>${escapeHTML(ended&&!cancelled?'Access ended':planStatusLabel(s.status))}</span></div><div class="account">${escapeHTML(s.emails)}</div>
+ <div class="facts">${cancelled?`<div class="fact"><b data-plan-cancel-access>${escapeHTML(cancelledAccessLabel(s,now))}</b></div>`:`<div class="fact"><small>Monthly renewal</small><b>${s.renewDay?'Day '+escapeHTML(s.renewDay):'Not specified'}</b></div>${facts}`}</div>
  ${cancelled&&linked.length?`<section class="duet-card" aria-label="Linked quota history"><h3>Linked quota history · ${linked.length}</h3><ul>${linked.map(q=>{const u=quotaUsed(q.used);return `<li>${escapeHTML(q.model)} · ${{'5h':'5-hour',weekly:'Weekly',custom:'Custom'}[q.window]} · ${Number.isFinite(u)?escapeHTML(plainPercent(u))+' used':'Usage unknown'}</li>`;}).join('')}</ul></section>`:!cancelled&&linked.length?`<section class="duet-card" aria-label="Linked quotas"><h3>Linked quotas · ${linked.length}</h3><p>Reassign or delete ${linked.length===1?'this linked quota':'these linked quotas'} before deleting this plan.</p><button class="btn sm" type="button" data-open-provider="${escapeHTML(s.id)}">Manage linked quotas</button></section>`:''}
  ${s.credit?`<p class="detail"><strong>Credit note:</strong> ${escapeHTML(s.credit)}</p>`:''}<p class="detail">${escapeHTML(s.memo||'')}</p>
  ${supportsDuet(s)?duetCard(s):''}<div class="plan-actions"><button class="btn sm" data-edit="sub" data-id="${escapeHTML(s.id)}">Edit plan</button>${cancelled&&linked.length?'':`<button class="btn sm danger" data-delete="sub" data-id="${escapeHTML(s.id)}">Delete</button>`}</div></article>`;
@@ -2449,10 +2552,12 @@ function render(){
   const filtersOpen=tab==='overview'&&$('#cockpitFilters')?.open;
   const cancelledOpen=tab==='subscriptions'&&$('#cancelledPlans')?.open;
   nav();
-  let view;
+  const renderNow=Date.now();
+  let view,homeRendered=false;
   try {
-    view=recoveryRequired?recoveryPage():(tab==='overview'?overview():tab==='quotas'?quotas():tab==='subscriptions'?plans():tab==='deadlines'?deadlines():backup());
+    view=recoveryRequired?recoveryPage():(tab==='overview'?(homeRendered=true,overview()):tab==='quotas'?quotas():tab==='subscriptions'?plans():tab==='deadlines'?deadlines():backup());
   } catch(error) {
+    homeRendered=false;
     // Non-destructive exception boundary; never reset, save, or rewrite storage.
     view=homeRenderFailure(error);
   }
@@ -2465,64 +2570,77 @@ function render(){
   if(tab==='quotas')renderQuotaList();
   $('#footerVersion').textContent=`v${VERSION} · single URL · local browser data`+(storageFailed?' · STORAGE WARNING':'');
   updateSaveStatus();
-  refreshLive();
+  refreshLive({now:renderNow,justRendered:homeRendered});
 }
-function refreshLive(){
+function refreshLive(opts=null){
  const lc=$('#localClock'),lt=new Intl.DateTimeFormat('en-GB',{timeZone:BD,day:'2-digit',month:'short',hour:'2-digit',minute:'2-digit',hour12:true}).format(new Date());
  if(lc&&lc.textContent!==lt)lc.textContent=lt;
  const le=$('#lastEdit'),et='Last edit '+(typeof data.meta?.updated==='string'&&data.meta.updated?data.meta.updated:'not yet edited');
  if(le&&le.textContent!==et)le.textContent=et;
  $$('[data-countdown-date]').forEach(n=>{const rawMs=n.getAttribute('data-countdown-ms'),ms=rawMs!==null&&rawMs!==''?Number(rawMs):null,t=difference(n.getAttribute('data-countdown-date'),Number.isFinite(ms)?ms:null).text;if(n.textContent!==t)n.textContent=t;});
- const nextWeekly=$('#homeNextWeekly');
- if(nextWeekly){
-  const nw=nextWeeklyMarkup();
-  if(nw!==nextWeeklyLastMarkup){
-   replaceKeepingFocus(nextWeekly,nw);
-   nextWeeklyLastMarkup=nw;
+ const now=opts?.now??Date.now();
+ const nextWeekly=$('#homeNextWeekly'),useFirst=$('#homeUseFirst'),board=$('#useBeforeBoard');
+ const homeBoard=opts?.justRendered?null:((nextWeekly||useFirst||board)?ubBoardRows(data,now):null);
+ if(homeBoard)primeHxCache(homeBoard,now);
+ if(!opts?.justRendered){
+  if(nextWeekly){
+   const nw=nextWeeklyMarkup(now,homeBoard);
+   if(nw!==nextWeeklyLastMarkup){
+    replaceKeepingFocus(nextWeekly,nw);
+    nextWeeklyLastMarkup=nw;
+   }
+  }
+  const accountsList=$('#homeProviderList');
+  if(accountsList&&tab==='overview'){
+   const groups=homeMatchingProviders(),list=showAllProviders?groups:groups.slice(0,6);
+   const am=homeProviderMarkup(list,now);
+   if(am!==homeAccountsLastMarkup){
+    replaceKeepingFocus(accountsList,am);
+    homeAccountsLastMarkup=am;
+   }
+  }
+  const weekly=$('#weeklyPriority');
+  if(weekly){
+   const markup=weeklyPriorityMarkup(now);
+   if(markup!==weeklyPriorityLastMarkup){
+    replaceKeepingFocus(weekly,markup);
+    weeklyPriorityLastMarkup=markup;
+   }
+  }
+  if(useFirst){
+   const markup=useFirstMarkup(now,homeBoard);
+   if(markup!==useFirstLastMarkup){replaceKeepingFocus(useFirst,markup);useFirstLastMarkup=markup;}
+  }
+  const kpi=$('#homeKpi');
+  if(kpi){
+   const markup=homeKpiMarkup(now);
+   if(markup!==homeKpiLastMarkup){kpi.innerHTML=markup;homeKpiLastMarkup=markup;}
+  }
+  if(board){
+   const markup=useBeforeMarkup(now,homeBoard);
+   if(markup!==ubLastMarkup){replaceKeepingFocus(board,markup);ubLastMarkup=markup;}
+  }
+  // #8: the Quotas grid rings and detailed list follow the clock too (a passed reset turns balances to "Last saved").
+  const grid=$('.cockpit-icon-grid');
+  if(grid&&tab==='quotas'){const gm=quotaTilesMarkup(now);if(gm!==quotaTilesLastMarkup){replaceKeepingFocus(grid,gm);quotaTilesLastMarkup=gm;}}
+  if(tab==='quotas'&&cockpitQuotaMode==='list'&&$('#quotaList'))renderQuotaList(true);
+  if(tab==='subscriptions'){
+   const pa=$('#plansActiveGrid'),pc=$('#plansCancelledGrid');
+   if(pa){const pm=data.subs.filter(s=>s.status!=='cancelled').map(s=>planTile(s,now)).join('');if(pm!==plansActiveLastMarkup){replaceKeepingFocus(pa,pm);plansActiveLastMarkup=pm;}}
+   if(pc){const cm=data.subs.filter(s=>s.status==='cancelled').map(s=>planTile(s,now)).join('');if(cm!==plansCancelledLastMarkup){replaceKeepingFocus(pc,cm);plansCancelledLastMarkup=cm;}}
+  }
+  if(tab==='deadlines'){
+   const d=datesLiveParts();
+   const ds=$('#datesSummary');if(ds&&ds.textContent!==d.summary)ds.textContent=d.summary;
+   const dl=$('#datesEventList');if(dl&&d.list!==datesListLastMarkup){replaceKeepingFocus(dl,d.list);datesListLastMarkup=d.list;}
+   const dm=$('#datesMoreBtns');if(dm&&d.more!==datesMoreLastMarkup){replaceKeepingFocus(dm,d.more);datesMoreLastMarkup=d.more;}
+   updatePublicResetStatus();
   }
  }
- const accountsList=$('#homeProviderList');
- if(accountsList&&tab==='overview'){
-  const groups=homeMatchingProviders(),list=showAllProviders?groups:groups.slice(0,6);
-  const am=homeProviderMarkup(list);
-  if(am!==homeAccountsLastMarkup){
-   replaceKeepingFocus(accountsList,am);
-   homeAccountsLastMarkup=am;
-  }
- }
- const weekly=$('#weeklyPriority');
- if(weekly){
-  const markup=weeklyPriorityMarkup();
-  if(markup!==weeklyPriorityLastMarkup){
-   replaceKeepingFocus(weekly,markup);
-   weeklyPriorityLastMarkup=markup;
-  }
- }
- const useFirst=$('#homeUseFirst');
- if(useFirst){
-  const markup=useFirstMarkup();
-  if(markup!==useFirstLastMarkup){replaceKeepingFocus(useFirst,markup);useFirstLastMarkup=markup;}
- }
- const kpi=$('#homeKpi');
- if(kpi){
-  const markup=homeKpiMarkup();
-  if(markup!==homeKpiLastMarkup){kpi.innerHTML=markup;homeKpiLastMarkup=markup;}
- }
- const board=$('#useBeforeBoard');
- if(board){
-  const markup=useBeforeMarkup();
-  if(markup!==ubLastMarkup){replaceKeepingFocus(board,markup);ubLastMarkup=markup;}
- }
- // #8: the Quotas grid rings and detailed list follow the clock too (a passed reset turns balances to "Last saved").
- const grid=$('.cockpit-icon-grid');
- if(grid&&tab==='quotas'){const gm=quotaTilesMarkup();if(gm!==quotaTilesLastMarkup){replaceKeepingFocus(grid,gm);quotaTilesLastMarkup=gm;}}
- if(tab==='quotas'&&cockpitQuotaMode==='list'&&$('#quotaList'))renderQuotaList(true);
- if(tab==='deadlines'){
-  const d=datesLiveParts();
-  const ds=$('#datesSummary');if(ds&&ds.textContent!==d.summary)ds.textContent=d.summary;
-  const dl=$('#datesEventList');if(dl&&d.list!==datesListLastMarkup){replaceKeepingFocus(dl,d.list);datesListLastMarkup=d.list;}
-  const dm=$('#datesMoreBtns');if(dm&&d.more!==datesMoreLastMarkup){replaceKeepingFocus(dm,d.more);datesMoreLastMarkup=d.more;}
-  updatePublicResetStatus();
+ const toastEl=$('#saveToast');
+ if(toastEl&&!toastEl.hidden&&toastEl.dataset.savedQuotaId){
+  const tq=data.quotas.find(x=>x.id===toastEl.dataset.savedQuotaId);
+  if(!tq||quotaLastSaved(tq,now)){toastEl.textContent='Changes saved';delete toastEl.dataset.savedQuotaId;}
  }
  refreshOpenSheetStatus();
 }
@@ -2582,6 +2700,28 @@ function refreshOpenSheetStatus(now=Date.now()){
    if(when&&when.textContent!==r.when)when.textContent=r.when;
   }
  });
+ const dst=dlg.querySelector('.dialog-save-status[data-saved-quota-id]');
+ if(dst){
+  const q=data.quotas.find(x=>x.id===dst.dataset.savedQuotaId);
+  if(!q||quotaLastSaved(q,now)){dst.textContent='Changes saved';delete dst.dataset.savedQuotaId;}
+ }
+ dlg.querySelectorAll('[data-plan-card]').forEach(card=>{
+  const s=data.subs.find(x=>x.id===card.getAttribute('data-plan-card'));
+  if(!s)return;
+  const cancelled=s.status==='cancelled',ended=planAccessEnded(s,now);
+  const st=card.querySelector('[data-plan-status]');
+  if(st){
+   const cl=ended?'':s.status==='keep'||s.status==='conditional-keep'?'good':s.status==='cancel-planned'?'warn':'';
+   const txt=ended&&!cancelled?'Access ended':planStatusLabel(s.status);
+   if(st.textContent!==txt)st.textContent=txt;
+   const cls=`inline-tag ${cl} status`;
+   if(st.className!==cls)st.className=cls;
+  }
+  const el=card.querySelector('[data-plan-end-label]');
+  if(el){const t=ended?'Access ended':'Access ends';if(el.textContent!==t)el.textContent=t;}
+  const ca=card.querySelector('[data-plan-cancel-access]');
+  if(ca){const t=cancelledAccessLabel(s,now);if(ca.textContent!==t)ca.textContent=t;}
+ });
 }
 const defs={quota:[['subId','Subscription','select-sub'],['model','Model / quota name','text'],['scope','Account / tracked scope','text'],['window','Window type','select-window'],['used','Used % (blank if unknown)','number'],['nextReset','Next reset (Dhaka)','date-text'],['behavior','Reset behavior','select-behavior'],['cycleHours','Projection interval (hours)','number'],['project','Enable estimated projection','checkbox'],['verified','Personally verified in provider UI','checkbox'],['note','Notes','textarea']],sub:[['provider','Provider','text'],['plan','Plan name','text'],['emails','Accounts / members','textarea'],['status','Decision','select-status'],['renewDay','Renewal day (1–31)','number'],['cancelDate','Planned cancel (date)','date-text'],['endDate','Access ends','date-text'],['endDateVerified','Access end verified in provider UI','checkbox'],['credit','Credit notes','textarea'],['memo','Other notes','textarea']],milestone:[['title','Title','text'],['date','Due date','date-text'],['kind','Category','text'],['note','Notes','textarea']]};
 function fmtDhakaInput(ms){
@@ -2606,7 +2746,7 @@ function quickSheetTitle(item){
  const head=model&&plan&&model.toLowerCase().startsWith(plan.toLowerCase())?model:[plan,model].filter(Boolean).join(' · ');
  return ['Quick update',head,suffix,acct,win].filter(Boolean).join(' · ');
 }
-function field(name,label,type,value){const rawV=value??'',trimV=typeof rawV==='string'?rawV.trim():rawV,v=name==='renewDay'?(trimV===''?'':validRenewDay(trimV)?String(Number(trimV)):rawV):name==='used'?(trimV===''?'':Number.isFinite(quotaUsed(rawV))?String(quotaUsed(rawV)):rawV):name==='cycleHours'?(trimV===''?'':validCycleHoursLegacy(rawV)?String(Number(trimV)):rawV):rawV,safe=escapeHTML(v);let control='';if(type==='checkbox')return `<label class="inline-check full"><input name="${name}" type="checkbox" ${v===true?'checked':''}> ${escapeHTML(label)}</label>`;if(type==='date-text'){const dateOnly=name==='cancelDate',nativeVal=escapeHTML(toNativeDateValue(v,dateOnly)),isPlanDate=name==='endDate'||name==='cancelDate';const chips=isPlanDate?`<span class="date-chip-row"><button type="button" data-date-shift="168" data-date-target="${name}">+7d</button><button type="button" data-date-shift="336" data-date-target="${name}">+14d</button><button type="button" data-date-shift="720" data-date-target="${name}">+30d</button><button type="button" data-date-monthend="${name}">Month end</button><button type="button" data-date-nudge="-24" data-date-target="${name}">-1d</button><button type="button" data-date-nudge="24" data-date-target="${name}">+1d</button><button type="button" class="date-chip-clear" data-date-clear="${name}">Clear</button></span>`:`<span class="date-chip-row"><button type="button" data-date-shift="5" data-date-target="${name}">Now +5h</button><button type="button" data-date-shift="24" data-date-target="${name}">Now +1d</button><button type="button" data-date-shift="168" data-date-target="${name}">Now +7d</button><button type="button" data-date-nudge="-1" data-date-target="${name}">-1h</button><button type="button" data-date-nudge="1" data-date-target="${name}">+1h</button><button type="button" data-date-nudge="-24" data-date-target="${name}">-1d</button><button type="button" data-date-nudge="24" data-date-target="${name}">+1d</button><button type="button" class="date-chip-clear" data-date-clear="${name}">Clear</button></span>`;return `<div class="formlabel date-field-group"><label for="f-${name}">${escapeHTML(label)}</label><span class="date-input-wrap"><input id="f-${name}" type="text" name="${name}" value="${safe}" placeholder="${dateOnly?'2026-12-31':'2026-11-18 09:00'}" inputmode="text"><span class="date-picker-btn" title="Pick date${dateOnly?'':' and time'}"><span aria-hidden="true">📅</span><input type="${dateOnly?'date':'datetime-local'}" class="date-native-picker" data-date-picker-for="${name}" value="${nativeVal}" aria-label="Pick ${escapeHTML(label)}"></span></span>${chips}</div>`;}if(type==='textarea')control=`<textarea name="${name}" rows="3">${safe}</textarea>`;else if(type==='select-sub')control=`<select name="${name}">${data.subs.map(s=>`<option value="${escapeHTML(s.id)}" ${v===s.id?'selected':''}>${escapeHTML(accountLabel(s))}</option>`).join('')}</select>`;else if(type==='select-window')control=`<select name="${name}">${[['weekly','Weekly'],['5h','5-hour'],['custom','Custom / Bot']].map(([k,l])=>`<option value="${k}" ${k===v?'selected':''}>${l}</option>`).join('')}</select>`;else if(type==='select-behavior')control=`<select name="${name}">${[['usage-triggered','Usage-triggered / manual'],['time-driven','Time-driven / optional projection'],['weekly-scheduled','Weekly schedule'],['manual','Manual only']].map(([k,l])=>`<option value="${k}" ${v===k?'selected':''}>${l}</option>`).join('')}</select>`;else if(type==='select-status'){const knownStatus=Object.prototype.hasOwnProperty.call(statusNames,v);control=`<select name="${name}">${knownStatus?'':`<option value="${escapeHTML(v)}" selected>${v?escapeHTML('Unknown ('+v+')'):'Unknown (not set)'}</option>`}${Object.entries(statusNames).map(([k,l])=>`<option value="${k}" ${v===k?'selected':''}>${escapeHTML(l)}</option>`).join('')}</select>`;}else control=`<input type="${type==='number'?'number':'text'}" name="${name}" value="${safe}" ${type==='number'?(['used','remaining'].includes(name)?'step="any" min="0" max="100" inputmode="decimal"':'step="any" inputmode="decimal"'):''}>`;return `<label class="formlabel ${['model','scope','note','emails','memo','credit','plan','title'].includes(name)?'full':''}">${escapeHTML(label)}${control}</label>`}
+function field(name,label,type,value){const rawV=value??'',trimV=typeof rawV==='string'?rawV.trim():rawV,v=name==='renewDay'?(trimV===''?'':validRenewDay(trimV)?String(Number(trimV)):rawV):name==='used'?(trimV===''?'':Number.isFinite(quotaUsed(rawV))?String(quotaUsed(rawV)):rawV):name==='cycleHours'?(trimV===''?'':validCycleHoursLegacy(rawV)?String(Number(trimV)):rawV):rawV,safe=escapeHTML(v);let control='';if(type==='checkbox')return `<label class="inline-check full"><input name="${name}" type="checkbox" ${v===true?'checked':''}> ${escapeHTML(label)}</label>`;if(type==='date-text'){const dateOnly=name==='cancelDate',nativeVal=escapeHTML(toNativeDateValue(v,dateOnly)),isPlanDate=name==='endDate'||name==='cancelDate';const chips=isPlanDate?`<span class="date-chip-row"><button type="button" data-date-shift="168" data-date-target="${name}">+7d</button><button type="button" data-date-shift="336" data-date-target="${name}">+14d</button><button type="button" data-date-shift="720" data-date-target="${name}">+30d</button><button type="button" data-date-monthend="${name}">Month end</button><button type="button" data-date-nudge="-24" data-date-target="${name}">-1d</button><button type="button" data-date-nudge="24" data-date-target="${name}">+1d</button><button type="button" class="date-chip-clear" data-date-clear="${name}">Clear</button></span>`:`<span class="date-chip-row"><button type="button" data-date-shift="5" data-date-target="${name}">Now +5h</button><button type="button" data-date-shift="24" data-date-target="${name}">Now +1d</button><button type="button" data-date-shift="168" data-date-target="${name}">Now +7d</button><button type="button" data-date-nudge="-1" data-date-target="${name}">-1h</button><button type="button" data-date-nudge="1" data-date-target="${name}">+1h</button><button type="button" data-date-nudge="-24" data-date-target="${name}">-1d</button><button type="button" data-date-nudge="24" data-date-target="${name}">+1d</button><button type="button" class="date-chip-clear" data-date-clear="${name}">Clear</button></span>`;return `<div class="formlabel date-field-group"><label for="f-${name}">${escapeHTML(label)}</label><span class="date-input-wrap"><input id="f-${name}" type="text" name="${name}" value="${safe}" placeholder="${dateOnly?'2026-12-31':'2026-11-18 09:00'}" inputmode="text"><span class="date-picker-btn" title="Pick date${dateOnly?'':' and time'}"><span aria-hidden="true">📅</span><input type="${dateOnly?'date':'datetime-local'}" class="date-native-picker" data-date-picker-for="${name}" value="${nativeVal}" aria-label="Pick ${escapeHTML(label)}"></span></span>${chips}</div>`;}if(type==='textarea')control=`<textarea name="${name}" rows="3">${safe}</textarea>`;else if(type==='select-sub')control=`<select name="${name}">${data.subs.map(s=>`<option value="${escapeHTML(s.id)}" ${v===s.id?'selected':''}>${escapeHTML([planDisplayName(s),planAccountText(s)].filter(Boolean).join(' · '))}</option>`).join('')}</select>`;else if(type==='select-window')control=`<select name="${name}">${[['weekly','Weekly'],['5h','5-hour'],['custom','Custom / Bot']].map(([k,l])=>`<option value="${k}" ${k===v?'selected':''}>${l}</option>`).join('')}</select>`;else if(type==='select-behavior')control=`<select name="${name}">${[['usage-triggered','Usage-triggered / manual'],['time-driven','Time-driven / optional projection'],['weekly-scheduled','Weekly schedule'],['manual','Manual only']].map(([k,l])=>`<option value="${k}" ${v===k?'selected':''}>${l}</option>`).join('')}</select>`;else if(type==='select-status'){const knownStatus=Object.prototype.hasOwnProperty.call(statusNames,v);control=`<select name="${name}">${knownStatus?'':`<option value="${escapeHTML(v)}" selected>${v?escapeHTML('Unknown ('+v+')'):'Unknown (not set)'}</option>`}${Object.entries(statusNames).map(([k,l])=>`<option value="${k}" ${v===k?'selected':''}>${escapeHTML(l)}</option>`).join('')}</select>`;}else control=`<input type="${type==='number'?'number':'text'}" name="${name}" value="${safe}" ${type==='number'?(['used','remaining'].includes(name)?'step="any" min="0" max="100" inputmode="decimal"':'step="any" inputmode="decimal"'):''}>`;return `<label class="formlabel ${['model','scope','note','emails','memo','credit','plan','title'].includes(name)?'full':''}">${escapeHTML(label)}${control}</label>`}
 function newItem(kind){if(kind==='quota')return {id:'quota-'+Date.now(),subId:data.subs[0]?.id||'',scope:'',model:'',window:'weekly',used:'',nextReset:'',behavior:'manual',cycleHours:'',project:false,verified:false,note:''};if(kind==='sub')return {id:'sub-'+Date.now(),provider:'',plan:'',emails:'',status:'unknown',renewDay:'',cancelDate:'',endDate:'',credit:'',memo:''};return {id:'milestone-'+Date.now(),title:'',date:'',kind:'quota-target',note:''}}
 function duetFields(promo){
  const dateField=(name,label,value)=>`<label class="formlabel">${label}<input name="${name}" value="${escapeHTML(value??'')}" placeholder="YYYY-MM-DD or YYYY-MM-DD HH:MM"></label>`;
@@ -2618,7 +2758,7 @@ function duetFields(promo){
  dateField('duetExpires','Promo expiry · Dhaka (optional)',promo?.expires)+
  field('readingChecked','I checked these amounts on the provider screen just now (changed amounts count as checked)','checkbox',false);
 }
-function edit(kind,id,quick=false,itemId=null){
+function edit(kind,id,quick=false,itemId=null,opener=null){
  if(!guardWriteEntry('edit'))return;
  if(kind==='quota'&&!data.subs.length){quotaOnboarding=true;changeTab('subscriptions');edit('sub');$('#sheetHint').textContent='Step 1 of 2: Create a Plan first. After saving, your quota form opens automatically.';return;}
  const key={quota:'quotas',sub:'subs',duet:'subs',reset:'subs',credit:'subs',milestone:'milestones'}[kind];
@@ -2629,15 +2769,21 @@ function edit(kind,id,quick=false,itemId=null){
  if(nested&&itemId&&!entry)return;
  const item=orig?copy(orig):newItem(kind),label={quota:'quota',sub:'plan',milestone:'deadline'}[kind];
  ++editorOpenSeq;
- editor={kind,key,id,item,quick,itemId:nested?itemId:null,cancelled:false,editToken:0};restoreFocus=document.activeElement;restoreFocusSelector=focusSelector(restoreFocus);
+ const trigger=opener&&opener.isConnected?opener:document.activeElement;
+ editor={kind,key,id,item,quick,itemId:nested?itemId:null,cancelled:false,editToken:0};restoreFocus=trigger;restoreFocusSelector=focusSelector(trigger);
+ const srcSec=trigger&&trigger.closest?trigger.closest(LIVE_SECTIONS):null;
+ restoreFocusSection=srcSec?(srcSec.id?'#'+srcSec.id:'.cockpit-icon-grid'):null;
  $('#sheetTitle').textContent=kind==='reset'?(entry?'Edit full reset':'Add full reset'):kind==='credit'?(entry?'Edit credit pool':'Add credit pool'):kind==='duet'?'Claude Duet promo credit':quick?quickSheetTitle(item):`${id?'Edit':'Add'} ${label}`;
  $('#sheetHint').textContent=quick?'':nested?`${accountLabel(item)}. Manual entry from the provider screen; dates in Dhaka time.`:kind==='duet'?`${accountLabel(item)}. Enter the provider readings in USD. Leave dates blank until confirmed and use Dhaka time when known.`:'Save updates this dashboard in your current browser. No download needed.';
  $('#sheetFields').innerHTML=kind==='reset'?resetFields(entry):kind==='credit'?creditFields(entry):kind==='duet'?duetFields(item.duet):quick?quickEditorFields(item):defs[kind].map(([n,l,t])=>field(n,l,t,item[n])).join('');
  $('#sheetSave').textContent='Save changes';document.querySelector('.layout').inert=true;
  $('#sheetback').classList.add('open');$('#sheetback').setAttribute('aria-hidden','false');
+ const sheetEl=$('#sheetback .sheet');if(sheetEl)sheetEl.scrollTop=0;
  document.body.style.overflow='hidden';$('#sheetError').hidden=true;
  history.pushState({quotaOverlay:'editor'},'',location.href);overlayMode='editor';
- $('#editForm').querySelector('input,select,textarea')?.focus();
+ const isCoarse=typeof matchMedia==='function'&&matchMedia('(pointer: coarse)').matches;
+ if(quick&&isCoarse)$('#sheetTitle')?.focus({preventScroll:true});
+ else $('#editForm').querySelector('input,select,textarea')?.focus();
 }
 function closeSheet(after=null){if(editor)editor.cancelled=true;const fn=typeof after==='function'?after:null;if(!fn)returnToProvider=null;if(overlayMode==='editor'){releaseOverlay(fn?()=>{returnToProvider=null;fn();}:null);return;}closeSheetCore();returnToProvider=null;if(fn)fn()}
 function validateItem(kind,item,quick=false){if(kind==='quota'){if(!item.model.trim())return 'Model name is required.';if(item.used!==''&&(!Number.isFinite(+item.used)||+item.used<0||+item.used>100))return 'Usage must be 0–100 or blank.';if(item.nextReset&&!parseBD(item.nextReset))return 'Invalid reset date. Use YYYY-MM-DD or YYYY-MM-DD HH:mm.';if(item.behavior==='usage-triggered')item.project=false;const hours=item.cycleHours,checkCycle=quick?validCycleHoursLegacy:validCycleHours;if(hours!==''&&!checkCycle(hours))return 'Projection interval must be between 1 minute and 8760 hours.';if(!data.subs.some(s=>s.id===item.subId))return 'Select a valid subscription first.';if(isGrokProvider(subFor(item).provider)&&item.window==='5h')return 'No Grok 5-hour quota is tracked; choose Weekly or Custom.'}if(kind==='sub'){if(!item.endDate)item.endDateVerified=false;if(!item.plan.trim())return 'Plan name is required.';if([item.cancelDate,item.endDate].some(x=>x&&!parseBD(x)))return 'Invalid subscription date.';if(!validRenewDayStrict(item.renewDay))return 'Renewal day must be 1–31.'}if(kind==='milestone'&&item.date&&!parseBD(item.date))return 'Invalid deadline date.';if(kind==='milestone'&&!item.title.trim())return 'Deadline title required.';return ''}
@@ -2722,13 +2868,15 @@ function readCredit(form){
 }
 function ubNewId(kind){return `${kind}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2,7)}`;}
 function quickEditorFields(item){
- const usedText=canonicalUsedText(item.used);
+ const numUsed=canonicalUsedText(item.used),remText=otherPercent(numUsed);
+ const rawUsed=Number.isFinite(quotaUsed(item.used))?(typeof item.used==='string'?item.used.trim():String(item.used)):'';
  const resets=field('nextReset','Next reset · Dhaka date or date and time','date-text',item.nextReset);
  const relRow=`<div class="date-rel-row"><span>Resets in</span><input type="number" min="0" max="8760" step="1" inputmode="numeric" data-rel-h="nextReset" placeholder="h" aria-label="Hours until reset"><input type="number" min="0" max="59" step="1" inputmode="numeric" data-rel-m="nextReset" placeholder="m" aria-label="Minutes until reset"><button type="button" data-apply-rel="nextReset">Set time</button></div>`;
  const verified=field('verified','Verified in provider UI?','checkbox',item.verified);
+ const confirmBtn=numUsed!==''?`<button type="button" class="confirm-same-btn" data-quick-confirm-same="true" data-confirm-rem="${escapeHTML(remText)}" data-confirm-num="${escapeHTML(numUsed)}" data-confirm-raw="${escapeHTML(rawUsed)}" aria-pressed="false">Still ${escapeHTML(remText)}% · confirm now</button>`:'';
  return `<div class="quick-top-actions full"><div data-ocr-entry="${escapeHTML(item.id)}"></div><button type="button" class="btn soft" data-jump-paste="true">Paste text</button></div>
-  <div class="quick-pct-pair full">${field('remaining','Remaining % (left)','number',otherPercent(usedText))}${field('used','Used %','number',usedText)}</div>
-  <div class="quick-pct-chips full" role="group" aria-label="Quick remaining percent shortcuts"><button type="button" data-quick-rem-nudge="-10" aria-label="Decrease remaining by 10 percent">-10%</button><button type="button" data-quick-rem-nudge="10" aria-label="Increase remaining by 10 percent">+10%</button>${[100,75,50,25,0].map(p=>`<button type="button" data-quick-rem="${p}">${p}% left</button>`).join('')}<button type="button" class="just-reset-btn" data-quick-just-reset="true">Just reset (0% + next)</button></div>
+  <div class="quick-pct-pair full">${field('remaining','Remaining % (left)','number',remText)}${field('used','Used %','number',numUsed)}</div>
+  <div class="quick-pct-chips full" role="group" aria-label="Quick remaining percent shortcuts">${confirmBtn}<button type="button" data-quick-rem-nudge="-10" aria-label="Decrease remaining by 10 percent">-10%</button><button type="button" data-quick-rem-nudge="10" aria-label="Increase remaining by 10 percent">+10%</button>${[100,75,50,25,0].map(p=>`<button type="button" data-quick-rem="${p}">${p}% left</button>`).join('')}<button type="button" class="just-reset-btn" data-quick-just-reset="true">Just reset (0% + next)</button></div>
   <details class="quick-update-details" open><summary>Reset and verification</summary>${resets}${relRow}${verified}</details>`;
 }
 $('#editForm').addEventListener('change',event=>{
@@ -2750,7 +2898,15 @@ $('#editForm').addEventListener('input',event=>{
   if(paired)paired.value=toNativeDateValue(input.value,paired.type==='date');
  }
  if(editor?.kind==='sub'&&input.name==='endDate')event.currentTarget.elements.endDateVerified.checked=false;
- if(editor?.kind==='quota'&&['remaining','used'].includes(input.name))editor.usageTouched=true;
+ if(editor?.kind==='quota'&&['remaining','used'].includes(input.name)){
+  editor.usageTouched=true;
+  editor.confirmSameUsed=undefined;
+  const cb=$('#sheetFields [data-quick-confirm-same]');
+  if(cb&&cb.getAttribute('aria-pressed')==='true'){
+   cb.setAttribute('aria-pressed','false');
+   cb.textContent=`Still ${cb.dataset.confirmRem}% · confirm now`;
+  }
+ }
  if(!editor?.quick||!['remaining','used'].includes(input.name))return;
  editor.percentMode=input.name;
  const other=event.currentTarget.elements[input.name==='remaining'?'used':'remaining'];
@@ -2829,6 +2985,7 @@ async function submitEditor(event){
   for(const [n,_,type] of fields||[]){
    const value=type==='checkbox'?Boolean(event.currentTarget.elements[n].checked):String(frm.get(n)??'').trim();
    if(editor.quick&&n==='used'){
+    if(editor.confirmSameUsed!==undefined){obj.used=editor.confirmSameUsed;continue;}
     const prevNorm=canonicalUsedText(obj.used);
     if(editor.usageTouched||value!==prevNorm)obj.used=value;
     continue;
@@ -2837,13 +2994,14 @@ async function submitEditor(event){
   }
   const error=validateItem(editor.kind,obj,editor.quick);if(error){const box=$('#sheetError');box.textContent=error;box.hidden=false;const key=/usage/i.test(error)?'used':/reset/i.test(error)?'nextReset':/interval/i.test(error)?'cycleHours':/renewal/i.test(error)?'renewDay':/model/i.test(error)?'model':/plan/i.test(error)?'plan':/date/i.test(error)?'date':null;const field=key?event.currentTarget.elements[key]:null;if(field){field.setAttribute('aria-invalid','true');field.focus()}return;}$('#sheetError').hidden=true;event.currentTarget.querySelectorAll('[aria-invalid]').forEach(n=>n.removeAttribute('aria-invalid'));
   const snap=JSON.stringify(data),next=copy(data),list=next[editor.key],i=list.findIndex(x=>x.id===editor.id);
-  let quotaCommitCheck=null;
+  let quotaCommitCheck=null,usedWasUpdated=false;
   if(editor.kind==='quota'){
    const previous=list[i];
    const identityChanged=previous&&['subId','model','scope','window'].some(key=>String(previous[key]??'')!==String(obj[key]??''));
    const prevR=previous?parseBD(previous.nextReset):null,nowMs=Date.now(),dayStr=today();
    const prevPassed=Boolean(prevR&&(prevR.dateOnly?prevR.ymd<dayStr:prevR.ms<=nowMs));
    const usedUpdated=!previous||canonicalUsedText(previous.used)!==canonicalUsedText(obj.used)||editor.usageTouched;
+   usedWasUpdated=usedUpdated;
    if(identityChanged||(prevPassed&&String(previous.nextReset??'')!==String(obj.nextReset??'')&&!usedUpdated))delete obj.usageReading;
    if(usedUpdated)recordUsage(obj,'manual');
    else if(previous&&prevR&&String(previous.nextReset??'')!==String(obj.nextReset??'')){
@@ -2862,8 +3020,22 @@ async function submitEditor(event){
   const savedOk=await commitLocked(next,stillOwned,snap,quotaCommitCheck);
   curEditor.saving=false;
   if(!savedOk||!stillOwned())return;
-  const reopen=continueQuota?()=>{changeTab('quotas');edit('quota');$('#sheetHint').textContent='Step 2 of 2: Choose the new Plan, enter a model and save the quota.';}:(resumeProvider&&data.subs.some(s=>s.id===resumeProvider)?()=>{visualDialog('provider',resumeProvider);}:null);
+  const postNow=Date.now(),postDay=today();
+  const savedQ=curEditor.kind==='quota'?data.quotas.find(x=>x.id===obj.id):null;
+  const isFreshNow=Boolean(savedQ&&usedWasUpdated&&Number.isFinite(quotaUsed(savedQ.used))&&!quotaLastSaved(savedQ,postNow,postDay));
+  const toastMsg=isFreshNow?`Saved · ${plainPercent(100-quotaUsed(savedQ.used))} left`:'Changes saved';
+  const willReopenProvider=Boolean(!continueQuota&&resumeProvider&&data.subs.some(s=>s.id===resumeProvider));
+  const reopen=continueQuota?()=>{changeTab('quotas');edit('quota');$('#sheetHint').textContent='Step 2 of 2: Choose the new Plan, enter a model and save the quota.';}:(willReopenProvider?()=>{visualDialog('provider',resumeProvider);const d=$('#cockpitDialog');if(d&&d.open){let st=d.querySelector('.dialog-save-status');if(!st){st=document.createElement('p');st.className='dialog-save-status';st.setAttribute('role','status');st.setAttribute('aria-live','polite');d.querySelector('.cockpit-dialog-head')?.insertAdjacentElement('afterend',st);}st.textContent=toastMsg;if(isFreshNow&&savedQ)st.dataset.savedQuotaId=savedQ.id;else delete st.dataset.savedQuotaId;}}:null);
+  if(!willReopenProvider)showSaveToast(toastMsg,isFreshNow&&savedQ?savedQ.id:null);
   closeSheet(reopen);
+}
+let saveToastTimer=null;
+function showSaveToast(msg,savedQuotaId=null){
+ const el=$('#saveToast');if(!el)return;
+ el.textContent=msg;el.hidden=false;
+ if(savedQuotaId)el.dataset.savedQuotaId=savedQuotaId;else delete el.dataset.savedQuotaId;
+ clearTimeout(saveToastTimer);
+ saveToastTimer=setTimeout(()=>{el.hidden=true;delete el.dataset.savedQuotaId;},2600);
 }
 function exportFile(name,contents,type){
  const url=URL.createObjectURL(new Blob([contents],{type}));
@@ -3172,8 +3344,8 @@ $('#appview').addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;
   if(b.dataset.usageAction){doUsageAction(b.dataset.usageAction);return;}
   if(b.dataset.ubToggle){ubShowAll=!ubShowAll;const el=$('#useBeforeBoard');if(el){ubLastMarkup=useBeforeMarkup();replaceKeepingFocus(el,ubLastMarkup);}return;}
-  if(b.dataset.openProvider){visualDialog('provider',b.dataset.openProvider);focusSheetPool(b);}
-   else if(b.dataset.openPlan)visualDialog('plan',b.dataset.openPlan);
+  if(b.dataset.openProvider){visualDialog('provider',b.dataset.openProvider,b);focusSheetPool(b);}
+   else if(b.dataset.openPlan)visualDialog('plan',b.dataset.openPlan,b);
    else if(b.dataset.quotaList){if(cockpitQuotaMode!==b.dataset.quotaList)++usageSeq;cockpitQuotaMode=b.dataset.quotaList;render();const t=$('#appview [data-quota-list]');if(t)t.focus();else focusSectionHeading($('#appview'));}
    else if(b.dataset.dateMode){cockpitDateMode=b.dataset.dateMode;render();const t=$(`#appview [data-date-mode="${CSS.escape(cockpitDateMode)}"]`);if(t)t.focus();else focusSectionHeading($('#appview'));}
    else if(b.dataset.openEvents)visualDialog('events',b.dataset.openEvents);
@@ -3208,9 +3380,9 @@ $('#appview').addEventListener('click',e=>{
     if(details){details.open=true;details.querySelector('summary')?.focus();}
   }
   else if(b.dataset.category){category=b.dataset.category;render();const t=$(`#appview [data-category="${CSS.escape(category)}"]`);if(t)t.focus();else focusSectionHeading($('#appview'));}
-  else if(b.dataset.quick)edit('quota',b.dataset.quick,true);
-  else if(b.dataset.edit)edit(b.dataset.edit,b.dataset.id);
-  else if(b.dataset.new){edit(b.dataset.new,null);const subId=b.dataset.subId;if(b.dataset.new==='quota'&&subId){const select=$('#sheetFields select[name="subId"]');if(select&&Array.from(select.options).some(o=>o.value===subId))select.value=subId;}}
+  else if(b.dataset.quick)edit('quota',b.dataset.quick,true,null,b);
+  else if(b.dataset.edit)edit(b.dataset.edit,b.dataset.id,false,null,b);
+  else if(b.dataset.new){edit(b.dataset.new,null,false,null,b);const subId=b.dataset.subId;if(b.dataset.new==='quota'&&subId){const select=$('#sheetFields select[name="subId"]');if(select&&Array.from(select.options).some(o=>o.value===subId))select.value=subId;}}
   else if(b.dataset.copy){
     if(!guardWriteEntry('edit'))return;
     const q=data.quotas.find(x=>x.id===b.dataset.copy);
@@ -3260,7 +3432,6 @@ const cockpitDialog=$('#cockpitDialog');
   const paired=$('#sheetFields [data-date-picker-for="'+name+'"]');
   if(paired)paired.value=val?toNativeDateValue(val,paired.type==='date'):'';
   target.dispatchEvent(new Event('input',{bubbles:true}));
-  target.focus();
  };
  const bShift=e.target.closest('button[data-date-shift]');
  if(bShift){
@@ -3321,6 +3492,19 @@ const cockpitDialog=$('#cockpitDialog');
   applyDate(name,formatted);
   return;
  }
+ const bConfirmSame=e.target.closest('button[data-quick-confirm-same]');
+ if(bConfirmSame&&editor?.quick){
+  const targetRem=bConfirmSame.dataset.confirmRem,targetNum=bConfirmSame.dataset.confirmNum,targetRaw=bConfirmSame.dataset.confirmRaw;
+  const rem=$('#sheetFields [name="remaining"]'),used=$('#sheetFields [name="used"]');
+  if(rem&&targetRem!==undefined)rem.value=targetRem;
+  if(used&&targetNum!==undefined)used.value=targetNum;
+  editor.usageTouched=true;
+  editor.confirmSameUsed=targetRaw!==undefined?targetRaw:targetNum;
+  editor.editToken++;
+  bConfirmSame.setAttribute('aria-pressed','true');
+  bConfirmSame.textContent=`✓ Confirmed (${targetRem}%)`;
+  return;
+ }
  const bRemNudge=e.target.closest('button[data-quick-rem-nudge]');
  if(bRemNudge){
   const rem=$('#sheetFields [name="remaining"]');if(!rem)return;
@@ -3332,7 +3516,6 @@ const cockpitDialog=$('#cockpitDialog');
   const delta=Number(bRemNudge.dataset.quickRemNudge);
   rem.value=String(Math.max(0,Math.min(100,Number((cur+delta).toFixed(4)))));
   rem.dispatchEvent(new Event('input',{bubbles:true}));
-  rem.focus();
   return;
  }
  const bRem=e.target.closest('button[data-quick-rem]');
@@ -3340,7 +3523,6 @@ const cockpitDialog=$('#cockpitDialog');
   const rem=$('#sheetFields [name="remaining"]');if(!rem)return;
   rem.value=bRem.dataset.quickRem;
   rem.dispatchEvent(new Event('input',{bubbles:true}));
-  rem.focus();
   return;
  }
  const bReset=e.target.closest('button[data-quick-just-reset]');
@@ -3350,7 +3532,10 @@ const cockpitDialog=$('#cockpitDialog');
   const hrs=Number.isFinite(parsedCycle)&&parsedCycle>0?parsedCycle:(editor.item.window==='5h'?5:editor.item.window==='weekly'?168:NaN);
   if(!Number.isFinite(hrs)){
    const box=$('#sheetError');if(box){box.textContent='Custom pool has no projection interval; set Remaining to 100% and enter Next reset manually.';box.hidden=false;}
-   $('#f-nextReset')?.focus();return;
+   const isCoarse=typeof matchMedia==='function'&&matchMedia('(pointer: coarse)').matches;
+   if(isCoarse&&box){box.setAttribute('tabindex','-1');box.scrollIntoView({block:'nearest'});box.focus({preventScroll:true});}
+   else $('#f-nextReset')?.focus();
+   return;
   }
   const formatted=fmtDhakaInput(Date.now()+hrs*3600000);
   if(!formatted||!parseBD(formatted)){
