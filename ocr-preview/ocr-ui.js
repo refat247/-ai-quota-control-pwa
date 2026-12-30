@@ -137,12 +137,16 @@ function addGrant(value={}){
 function poolOptions(select){
  const plan=$('ocr-account').value,previous=select.value;
  const pools=plan?catalog.pools.filter(p=>p.subId===plan):[];
- const counts=new Map();
- for(const p of pools){const k=p.model+' · '+p.window;counts.set(k,(counts.get(k)||0)+1);}
- const seen=new Map();
  select.innerHTML='<option value="">Skip / choose target…</option>'+pools.map(p=>{
-  const k=p.model+' · '+p.window,idx=(seen.get(k)||0)+1;seen.set(k,idx);
-  const label=counts.get(k)>1?[p.model,p.window,p.scope&&p.scope.trim()?p.scope.trim():`Pool ${idx}`].join(' · '):k;
+  const mk=String(p.model||'').trim().toLowerCase();
+  const same=pools.filter(x=>x.window===p.window&&String(x.model||'').trim().toLowerCase()===mk);
+  let suffix='';
+  if(same.length>1){
+   const sc=String(p.scope||'').trim();
+   const sameScope=same.filter(x=>String(x.scope||'').trim().toLowerCase()===sc.toLowerCase());
+   suffix=sc&&sameScope.length===1?sc:sc?`${sc} #${sameScope.indexOf(p)+1}`:`Pool ${same.indexOf(p)+1}`;
+  }
+  const label=suffix?[p.model,p.window,suffix].join(' · '):p.model+' · '+p.window;
   return `<option value="${escape(p.id)}">${escape(label)}</option>`;
  }).join('');
  if(pools.some(p=>p.id===previous))select.value=previous;

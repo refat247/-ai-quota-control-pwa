@@ -5,7 +5,7 @@
 - **Hosting & Build Packages:** Firebase Hosting (`ai-quota-e7258`):
   - **Manual static package (`npm run build:hosting` → `dist/`, `firebase.json`):** 5 public-safe static assets only (`index.html`, `sw.js`, `manifest.webmanifest`, `icon-192.png`, `icon-512.png`), zero external network requests (`requestPublicResets=null`).
   - **Production release package (`npm run build:ocr-preview -- --production` → `dist-ocr/`, `firebase.ocr-live.json`, deployed by `.github/workflows/firebase-hosting-release.yml`):** Adds pinned on-device Tesseract.js OCR assets and the owner-approved opt-in `Refresh announcements` button on the Dates tab (`GET https://si-resets.com/api/v1/trackers`, user-clicked only, `credentials:'omit'`, `referrerPolicy:'no-referrer'`, no user quota data sent).
-- **Data Store:** Browser-local `localStorage` key `ai-quota-control-center-v1` (no backend, no cloud sync)
+- **Data Store:** Browser-local `localStorage` key `ai-quota-control-center-v1` (no backend, no cloud sync). Cross-tab writes in `v3.6.3` are serialized via browser Web Locks (`navigator.locks.request`, fail-closed read-only when unavailable). **Owner-accepted rollout boundary:** during the one-time upgrade from `v3.6.2` (which predates Web Locks) to `v3.6.3`, already-open `v3.6.2` tabs do not acquire Web Locks; the Service Worker deliberately does not force-navigate open tabs on activation so unsaved editor drafts are never discarded—users should reload any pre-upgrade open tabs once after updating. All `v3.6.3 ↔ v3.6.3` tabs are strictly serialized.
 
 ## 0. Stage log
 
@@ -13,7 +13,7 @@
 |---|---|---|
 | 14 Dec 2026 | Feature Freeze after 3.5.0 (owner) | Bug, safety, security and docs fixes only |
 | 14 Dec 2026, 17:22 Dhaka | Owner approved leaving Feature Freeze ("Yes to both") | 3.6.0 only: headline-first visual hierarchy on all tabs (mockup https://claude.ai/artifact/YBFcm2ZJAQ2fSTdUXL7Pk3) and review 3 F-1 focus fix. No data format change. |
-| 29–30 Dec 2026 | Feature Freeze hardening (v3.6.3 branch, owner-directed bugfix) | M1–M8 + K9.2 R1–R8 audit fixes (strict usage/import/meta/boolean validation, fail-closed Web Locks read-only policy, action-start snapshot & async ownership across editor/paste/OCR/dialogs, legacy `renewDay`/`cycleHours` backup compatibility, base CSP, 44px touch targets, explicit placeholder contrast, footer landmark outside `<main>`, focus contrast & preservation, single canonical SW HTML precache, populated baseline→candidate SW upgrade test). Owner-approved baseline exception retained: opt-in manual `si-resets.com` announcements fetch in `dist-ocr/`. No data format change. |
+| 29–30 Dec 2026 | Feature Freeze hardening (v3.6.3 branch, owner-directed bugfix) | M1–M8 + K9.2 R1–R8 audit fixes (strict usage/import/meta/boolean validation, fail-closed Web Locks read-only policy, action-start snapshot & async ownership across editor/paste/OCR/dialogs, legacy `renewDay`/`cycleHours` backup compatibility, base CSP, 44px touch targets, explicit placeholder contrast, footer landmark outside `<main>`, focus contrast & preservation, single canonical SW HTML precache, populated baseline→candidate SW upgrade test). Owner-approved baseline exceptions/boundaries documented: (1) opt-in manual `si-resets.com` announcements fetch in `dist-ocr/`; (2) one-time `v3.6.2 → v3.6.3` mixed-version open-tab rollout limitation (no forced tab reload on SW activation). No data format change. |
 
 ## 1. Stage Policy — Feature Freeze (default between approved releases)
 

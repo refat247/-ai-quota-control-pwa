@@ -2697,8 +2697,108 @@ def run_v363_hardening(browser, origin, width, height):
     assert not e13, e13
     ctx13.close()
 
-    assert not errors and not e2 and not e3 and not e4 and not e5 and not e6 and not e8 and not e9 and not e11 and not e12 and not e13, (errors, e2, e3, e4, e5, e6, e8, e9, e11, e12, e13)
-    print(f'PASS v363-hardening {width}x{height}: F01-F08 (R9) + D01-D12 (R8) / R1-R8 guards, two-tab Web Locks, paste bounds & precision, nested overlay ownership, Pin focus, scope disambiguation, Dates cached tick, pre-overlay guard, prototype-safe status')
+    # Round-10 regressions (D02-D05, D08-D10): padded/whitespace used in Quick Update, abandoned filePicker launch,
+    # Paste confirm cancelled on detailed-list switch, mixed fresh/stale Full reset Blocked: Unknown, Home same-scope
+    # duplicate ordinals, Dates offline focus preservation on Original source link, and >=44px .form-select controls.
+    ctx14 = browser.new_context(viewport={'width': width, 'height': height})
+    p14 = ctx14.new_page()
+    d14, e14 = [], []
+    p14.on('pageerror', lambda err: e14.append(str(err)))
+    p14.on('dialog', lambda dlg: (d14.append((dlg.type, dlg.message)), dlg.accept()))
+    p14.clock.install(time=datetime(2026, 12, 12, 6, 0, tzinfo=timezone.utc))  # 12:00 Dhaka
+    p14.goto(origin, wait_until='networkidle')
+    r10_seed = {
+        'meta': {'snapshot': 'synthetic', 'version': '3.6.3', 'updated': '2026-12-12 12:00', 'revision': 1},
+        'subs': [
+            {'id': 'r10s1', 'provider': 'Claude', 'plan': 'Claude Pro', 'emails': 'u@example.test', 'status': 'keep',
+             'renewDay': '15', 'cancelDate': '', 'endDate': '', 'credit': '', 'memo': '',
+             'fullResets': [{'id': 'r10fr1', 'kind': 'full', 'expires': '2026-12-20 12:00', 'status': 'unused'}]},
+        ],
+        'quotas': [
+            {'id': 'r10q1', 'subId': 'r10s1', 'model': 'Identical', 'scope': 'Workspace', 'window': 'weekly',
+             'used': ' 40 ', 'nextReset': '2026-12-18 12:00', 'behavior': 'manual', 'cycleHours': '',
+             'project': False, 'verified': False, 'note': '', 'usageReading': {'source': 'manual', 'recordedAt': '2026-12-12T05:30:00.000Z'}},
+            {'id': 'r10q2', 'subId': 'r10s1', 'model': 'Identical', 'scope': 'Workspace', 'window': 'weekly',
+             'used': '   ', 'nextReset': '2026-12-18 12:00', 'behavior': 'manual', 'cycleHours': '',
+             'project': False, 'verified': False, 'note': '', 'usageReading': {'source': 'manual', 'recordedAt': '2026-12-12T05:30:00.000Z'}},
+            {'id': 'r10q3', 'subId': 'r10s1', 'model': 'Session 5h', 'scope': 'Main', 'window': '5h',
+             'used': '98', 'nextReset': '2026-12-12 15:00', 'behavior': 'manual', 'cycleHours': '',
+             'project': False, 'verified': False, 'note': '', 'usageReading': {'source': 'manual', 'recordedAt': '2026-12-11T23:00:00.000Z'}},
+        ],
+        'milestones': []
+    }
+    p14.evaluate('(raw) => { localStorage.setItem("ai-quota-control-center-v1", raw); localStorage.setItem("si-public-resets-v1", JSON.stringify({fetchedAt: Date.UTC(2026,11,12,6,0), rows: [{provider:"Codex",type:"Full",scope:"All",verification:"Official",announced:"2026-12-12T05:00:00.000Z",expiry:"",source:"https://example.com/reset"}]})); }', json.dumps(r10_seed))
+    p14.reload(wait_until='networkidle')
+    # D08: Home disambiguates same model+window+scope with Workspace #1 / Workspace #2.
+    home_txt = p14.locator('#homeProviderList').inner_text()
+    assert 'Workspace #1' in home_txt and 'Workspace #2' in home_txt, f'D08 Home missing same-scope ordinals: {home_txt}'
+    # D05: Fresh weekly 40% + stale 5h 98% must show Blocked: Unknown (not No).
+    open_provider(p14, 'r10s1')
+    expect(p14.locator('#cockpitDialog [data-reset-value]')).to_contain_text('Blocked (≥90% used): Unknown')
+    # D02a: Whitespace-only used ("   ") opens with blank Remaining & blank Used (never 100).
+    p14.locator('#cockpitDialog [data-quick="r10q2"]').click()
+    p14.locator('#sheetback.open').wait_for(state='visible')
+    assert p14.locator('#sheetFields [name="remaining"]').input_value() == '', 'D02 whitespace used showed non-blank Remaining'
+    assert p14.locator('#sheetFields [name="used"]').input_value() == '', 'D02 whitespace used showed non-blank Used'
+    p14.locator('#sheetCancel').click()
+    p14.locator('#sheetback').wait_for(state='hidden')
+    # D02b: Padded legacy used (" 40 ") date-only Quick Update preserves 40% (never wipes to "").
+    open_provider(p14, 'r10s1')
+    p14.locator('#cockpitDialog [data-quick="r10q1"]').click()
+    p14.locator('#sheetback.open').wait_for(state='visible')
+    assert p14.locator('#sheetFields [name="used"]').input_value() == '40', 'D02 padded used did not canonicalize to 40'
+    p14.locator('#sheetFields details.quick-update-details summary').click()
+    p14.locator('#sheetFields [name="nextReset"]').fill('2026-12-19 12:00')
+    p14.locator('#sheetSave').click()
+    p14.evaluate("() => navigator.locks.request('ai-quota-control-center-v1-write', () => true)")
+    p14.wait_for_timeout(120)
+    q1_after = next(q for q in json.loads(storage(p14))['quotas'] if q['id'] == 'r10q1')
+    assert str(q1_after['used']).strip() == '40', f'D02 date-only Quick Update wiped used: {q1_after}'
+    close_dialog(p14)
+    # D04 + D10: Paste confirm cancelled when switching to Open detailed list; detailed .form-select >= 44px.
+    p14.locator('[data-tab="quotas"]').first.click()
+    p14.locator('.usage-paste summary').click()
+    p14.locator('#usagePaste').fill('Claude current session 37% used')
+    p14.locator('[data-usage-action="preview"]').click()
+    p14.evaluate("""() => {
+        window.__lockReadyR10 = new Promise(r => {
+            window.__releaseLockR10 = null;
+            navigator.locks.request('ai-quota-control-center-v1-write', () => new Promise(done => { window.__releaseLockR10 = done; r(true); }));
+        });
+    }""")
+    p14.evaluate('() => window.__lockReadyR10')
+    p14.locator('[data-usage-action="confirm"]').click()
+    p14.locator('[data-quota-list="list"]').click()
+    p14.evaluate('() => window.__releaseLockR10 && window.__releaseLockR10()')
+    p14.wait_for_timeout(120)
+    q3_after = next(q for q in json.loads(storage(p14))['quotas'] if q['id'] == 'r10q3')
+    assert str(q3_after['used']) == '98', f'D04 Paste confirm wrote after switching to detailed list: {q3_after}'
+    for sel_id in ('#providerFilter', '#sortFilter'):
+        box = p14.locator(sel_id).bounding_box()
+        assert box and box['height'] >= 43.5, f'D10 {sel_id} height < 44px: {box}'
+    # D09: Dates offline/online event keeps keyboard focus on cached Original source link.
+    p14.locator('[data-tab="deadlines"]').first.click()
+    p14.locator('[data-public-resets-box] summary').click()
+    src_link = p14.locator('[data-public-reset-list] a').first
+    src_link.focus()
+    p14.evaluate("() => window.dispatchEvent(new Event('offline'))")
+    assert p14.evaluate('document.activeElement && document.activeElement.tagName === "A" && document.activeElement.getAttribute("href") === "https://example.com/reset"'), 'D09 offline event lost focus on Original source link'
+    # D03: Abandoned Backup picker (Backup -> Home -> Backup) ignores stale file change without reading or confirming.
+    p14.locator('[data-tab="backup"]').first.click()
+    before_d03 = storage(p14)
+    d14.clear()
+    p14.evaluate('() => { const fp = document.querySelector("#filePicker"); fp.__origClick = fp.click; fp.click = () => {}; }')
+    p14.locator('#appview [data-action="import"]').click()
+    p14.locator('[data-tab="overview"]').first.click()
+    p14.locator('[data-tab="backup"]').first.click()
+    p14.locator('#filePicker').set_input_files({'name': 'stale.json', 'mimeType': 'application/json', 'buffer': json.dumps({'meta': {}, 'subs': [], 'quotas': [], 'milestones': []}).encode('utf-8')})
+    p14.wait_for_timeout(120)
+    assert storage(p14) == before_d03 and not d14, f'D03 stale picker result was not ignored: {d14}'
+    assert not e14, e14
+    ctx14.close()
+
+    assert not errors and not e2 and not e3 and not e4 and not e5 and not e6 and not e8 and not e9 and not e11 and not e12 and not e13 and not e14, (errors, e2, e3, e4, e5, e6, e8, e9, e11, e12, e13, e14)
+    print(f'PASS v363-hardening {width}x{height}: D02-D12 (R10) + F01-F08 (R9) + D01-D12 (R8) / R1-R8 guards, two-tab Web Locks, Quick Update canonicalization, stale picker/paste ownership, reset unknown state, render error isolation, SW cache scope, unified ordinals, connectivity focus, 44px selects')
 
 
 def run_sw_upgrade_smoke(browser):

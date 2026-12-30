@@ -97,6 +97,9 @@ for (const entry of manifest.files) {
   assert.equal(crypto.createHash('sha256').update(content).digest('hex'), entry.sha256, entry.file);
 }
 const html = fs.readFileSync(path.join(site, 'index.html'), 'utf8');
+const pkgVersion = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8')).version;
+const expectedTitle = `<title>AI Quota Control · v${pkgVersion}${process.argv.includes('--production') ? '' : ' · OCR Candidate'}</title>`;
+assert(html.includes(expectedTitle), `Expected generated title ${expectedTitle} in dist-ocr/index.html`);
 assert.match(html, /data-ocr-entry/);
 const revMatches = html.match(/const BUILD_REVISION='([0-9a-f]{40})';/g) || [];
 assert.equal(revMatches.length, 1, 'Expected exactly one embedded BUILD_REVISION in index.html');

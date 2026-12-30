@@ -6,7 +6,9 @@ from pathlib import Path
 from playwright.sync_api import sync_playwright, Error
 
 ROOT=Path(__file__).resolve().parents[1]
-HTML=(ROOT/'index.html').read_text('utf8')
+DIST=ROOT/'dist'
+assert (DIST/'index.html').exists() and (DIST/'index.html').read_bytes()==(ROOT/'index.html').read_bytes(), 'run npm run build:hosting first'
+HTML=(DIST/'index.html').read_text('utf8')
 STORE='ai-quota-control-center-v1'
 BASE='https://quota-test.example/'
 GITHUB='https://refat247.github.io/-ai-quota-control-pwa/'
@@ -640,7 +642,7 @@ def main():
             import threading
             from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
             class QuietHandler(SimpleHTTPRequestHandler):
-                def __init__(self,*args,**kwargs):super().__init__(*args,directory=str(ROOT),**kwargs)
+                def __init__(self,*args,**kwargs):super().__init__(*args,directory=str(DIST),**kwargs)
                 def log_message(self,*args):pass
             srv=ThreadingHTTPServer(('127.0.0.1',0),QuietHandler)
             thread=threading.Thread(target=srv.serve_forever,daemon=True);thread.start()
