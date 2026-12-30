@@ -3075,22 +3075,49 @@ def run_v370_ux(browser, origin, width, height):
     p.locator('#homeUseFirst .use-first-stale-check [data-quick="q2"]').click()
     expect(p.locator('#sheetback.open')).to_be_visible()
     assert p.evaluate('() => document.activeElement?.tagName') != 'INPUT', 'v3.7.1 Quick Update focused INPUT on touch device'
+    # P1-04: scroll sheet down, cancel, reopen -> scrollTop must reset to 0
+    p.evaluate('() => { const s = document.querySelector("#sheetback .sheet"); if (s) s.scrollTop = 300; }')
+    p.locator('#sheetCancel').click()
+    expect(p.locator('#sheetback')).not_to_be_visible()
+    p.locator('#homeUseFirst .use-first-stale-check [data-quick="q2"]').click()
+    expect(p.locator('#sheetback.open')).to_be_visible()
+    assert p.evaluate('() => document.querySelector("#sheetback .sheet").scrollTop') == 0, 'P1-04 sheet scrollTop not reset on reopen'
+    # P1-03: untouched stale pool Save must show generic "Changes saved", NOT "Saved · 86% left"
+    p.locator('#sheetSave').click()
+    expect(p.locator('#sheetback')).not_to_be_visible()
+    expect(p.locator('#saveToast')).to_have_text('Changes saved')
+    expect(p.locator('#homeUseFirst .use-first-stale-check')).to_have_count(1)
+    # P1-02: Still 86% confirm -> tapping 50% chip resets aria-pressed="false", then tapping confirm again restores 86% & marks confirmed
+    p.locator('#homeUseFirst .use-first-stale-check [data-quick="q2"]').click()
     p.locator('[data-quick-confirm-same="true"]').click()
     expect(p.locator('[data-quick-confirm-same="true"]')).to_have_attribute('aria-pressed', 'true')
     assert p.evaluate('() => document.activeElement?.tagName') != 'INPUT', 'v3.7.1 confirm-same focused INPUT'
+    p.locator('[data-quick-rem="50"]').click()
+    expect(p.locator('[data-quick-confirm-same="true"]')).to_have_attribute('aria-pressed', 'false')
+    p.locator('[data-quick-confirm-same="true"]').click()
+    expect(p.locator('[data-quick-confirm-same="true"]')).to_have_attribute('aria-pressed', 'true')
+    expect(p.locator('#sheetFields [name="remaining"]')).to_have_value('86')
     p.locator('#sheetSave').click()
     expect(p.locator('#sheetback')).not_to_be_visible()
     expect(p.locator('#saveToast')).to_be_visible()
     expect(p.locator('#saveToast')).to_contain_text('Saved · 86% left')
     expect(p.locator('#homeUseFirst .use-first-row')).to_have_count(2)
     expect(p.locator('#homeUseFirst .use-first-stale-check')).to_have_count(0)
-    # v3.7.1 Plans truth parity: cancel-planned/trial with verified endDate shows Access ends (not Unknown renewal); non-cancelled plan with past verified endDate shows Access ended
+    # P1-01 + P2-07: Plans tab shows Access ends for s2, Access ended for s4 (in cancelledPlans), and live-transitions s2 from Access ends -> Access ended while keeping focus on s2
     p.locator('[data-tab="subscriptions"]').first.click()
-    expect(p.locator('.cockpit-plan-tile[data-open-plan="s2"]')).to_contain_text('Access ends 31 Dec 2026')
-    expect(p.locator('.cockpit-plan-tile[data-open-plan="s2"]')).not_to_contain_text('Unknown renewal')
+    s2_tile = p.locator('.cockpit-plan-tile[data-open-plan="s2"]')
+    expect(s2_tile).to_contain_text('Access ends 31 Dec 2026')
+    expect(s2_tile).not_to_contain_text('Unknown renewal')
+    p.locator('#cancelledPlans summary').click()
+    expect(p.locator('.cockpit-plan-tile[data-open-plan="s4"]')).to_contain_text('Access ended')
+    s2_tile.focus()
+    p.clock.set_fixed_time('2026-12-31T10:05:00.000Z')  # 16:05 Dhaka, past s2 endDate 16:00
+    p.clock.run_for(61000)
+    expect(s2_tile).to_contain_text('Access ended')
+    expect(s2_tile).to_be_focused()
     assert not errs, errs
     ctx.close()
-    print(f'PASS v370-ux {width}x{height}: D01-D10 + R2 D01-D06 + v3.7.1 shortcuts, focus, stale-prompt, confirm-same, compact home, Plans parity & toast')
+    print(f'PASS v370-ux {width}x{height}: D01-D10 + R2 D01-D06 + v3.7.1 P1-01..P1-04 & P2-01..P2-07 verified')
 
 
 def main():
