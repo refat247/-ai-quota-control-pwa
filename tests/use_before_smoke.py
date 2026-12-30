@@ -2794,11 +2794,42 @@ def run_v363_hardening(browser, origin, width, height):
     p14.locator('#filePicker').set_input_files({'name': 'stale.json', 'mimeType': 'application/json', 'buffer': json.dumps({'meta': {}, 'subs': [], 'quotas': [], 'milestones': []}).encode('utf-8')})
     p14.wait_for_timeout(120)
     assert storage(p14) == before_d03 and not d14, f'D03 stale picker result was not ignored: {d14}'
+    # F04: Malformed provider:{"toString":1} with duet:{} shows safe alert without uncaught TypeError.
+    d14.clear()
+    p14.locator('#pasteJSON').fill('{"meta":{},"subs":[{"id":"bad1","provider":{"toString":1},"plan":"P","duet":{}}],"quotas":[],"milestones":[]}')
+    p14.locator('[data-action="pasteImport"]').click()
+    p14.wait_for_timeout(80)
+    assert any('Import stopped' in m or 'Invalid JSON dataset' in m for _, m in d14), f'F04 missing safe alert: {d14}'
+    assert storage(p14) == before_d03
+    # F07: Detailed Quotas list disambiguates duplicate model+window pools (visible + aria-label).
+    p14.locator('[data-tab="quotas"]').first.click()
+    p14.locator('[data-quota-list="list"]').click()
+    expect(p14.locator('#quotaList')).to_contain_text('Identical · Workspace #1')
+    expect(p14.locator('#quotaList')).to_contain_text('Identical · Workspace #2')
+    assert p14.locator('article[data-quota-id="r10q1"] [data-quick="r10q1"]').get_attribute('aria-label') == 'Quick update Identical · Workspace #1'
+    assert p14.locator('article[data-quota-id="r10q2"] [data-quick="r10q2"]').get_attribute('aria-label') == 'Quick update Identical · Workspace #2'
+    # F06 + F08: Cancelled plan linked history shows Usage unknown for "   " and Edit plan save keeps #cancelledPlans open & focus visible.
+    r10_cancel = deepcopy(json.loads(storage(p14)))
+    r10_cancel['subs'][0]['status'] = 'cancelled'
+    p14.evaluate('(raw) => localStorage.setItem("ai-quota-control-center-v1", raw)', json.dumps(r10_cancel))
+    p14.reload(wait_until='networkidle')
+    p14.locator('[data-tab="subscriptions"]').first.click()
+    p14.locator('#cancelledPlans summary').click()
+    p14.locator('#cancelledPlans [data-open-plan="r10s1"]').click()
+    expect(p14.locator('#cockpitDialog')).to_contain_text('Usage unknown')
+    assert '  % used' not in p14.locator('#cockpitDialog').inner_text()
+    p14.locator('#cockpitDialog [data-edit="sub"]').click()
+    p14.locator('#sheetFields [name="memo"]').fill('Updated note')
+    p14.locator('#sheetSave').click()
+    p14.evaluate("() => navigator.locks.request('ai-quota-control-center-v1-write', () => true)")
+    p14.wait_for_timeout(120)
+    assert p14.locator('#cancelledPlans').evaluate('el => el.open') is True, 'F08 #cancelledPlans collapsed after edit save'
+    assert p14.evaluate('document.activeElement && document.activeElement !== document.body && !document.activeElement.closest("details:not([open])")'), 'F08 focus hidden inside closed details or body'
     assert not e14, e14
     ctx14.close()
 
     assert not errors and not e2 and not e3 and not e4 and not e5 and not e6 and not e8 and not e9 and not e11 and not e12 and not e13 and not e14, (errors, e2, e3, e4, e5, e6, e8, e9, e11, e12, e13, e14)
-    print(f'PASS v363-hardening {width}x{height}: D02-D12 (R10) + F01-F08 (R9) + D01-D12 (R8) / R1-R8 guards, two-tab Web Locks, Quick Update canonicalization, stale picker/paste ownership, reset unknown state, render error isolation, SW cache scope, unified ordinals, connectivity focus, 44px selects')
+    print(f'PASS v363-hardening {width}x{height}: F01-F09 (final) + D02-D12 (R10) + F01-F08 (R9) + D01-D12 (R8) / R1-R8 guards')
 
 
 def run_sw_upgrade_smoke(browser):

@@ -544,8 +544,7 @@ for(const phrase of ['function rankedQuotas(', 'function compactQuotaCard(', 'da
  as.ok(html.includes("return row.duet?'d:'+row.subId+':'+row.key:'c:'+row.subId+':'+(row.c?row.c.id:'');"),'I5 nested board row keys include plan ID');
  as.ok(html.includes('input::placeholder,textarea::placeholder{color:#486169;opacity:1}')&&html.includes('.sheet-close{border:0;background:#f0f3f9;color:var(--muted);width:44px;height:44px;min-width:44px;min-height:44px;'),'M6/M7 explicit >=4.5:1 placeholder color/opacity and 44x44 .sheet-close');
  as.ok(!html.includes('[data-quota-view="overview"] .home-filter-chips .chip{white-space:normal;min-height:40px'),'M6 Home filter chips >=44px');
- as.ok(html.includes("if(hasWebLocks&&!sharedGitHubOrigin&&!fileMode&&!recoveryRequired){try{localStorage.setItem('si-public-resets-v1'"),'M2/R7 no-lock/read-only skips si-public-resets-v1 write');
- as.ok(html.includes('if(hasWebLocks&&!sharedGitHubOrigin&&!fileMode&&!recoveryRequired){try{localStorage.setItem(LAST_SEEN_VERSION_KEY,VERSION);}catch(_){}}'),'D09 recovery skips version key write');
+ as.ok(html.includes("navigator.locks.request('si-public-resets-v1-write'")&&html.includes("navigator.locks.request(LAST_SEEN_VERSION_KEY+'-write'"),'M2/R3/R7 auxiliary si-public-resets-v1 and LAST_SEEN_VERSION_KEY writes gated and serialized under Web Locks');
  as.ok(html.includes("const allowedEntry=entryTab==='backup'||(entryTab==='overview'&&!data.subs.length)")&&html.includes('if(el&&el.validity&&el.validity.badInput)')&&html.includes('editorOpenSeq===myEditSeq&&!editor'),'R8 D01 badInput guard, D02 empty-Home/Backup file import ownership, D03 duplicate editorOpenSeq ownership');
  as.ok(html.includes("if(identityChanged||(prevPassed&&String(previous.nextReset??'')!==String(obj.nextReset??'')&&!usedUpdated))delete obj.usageReading;")&&html.includes('const fresh=age>=0&&age<(q.window===\'5h\'?5:24)*3600000;')&&html.includes("s.status==='cancelled'"),'R8 D04 cleared passed reset drops stale provenance, D05 weeklyPriority freshness, D06 cancelled plan Last saved');
  as.ok(html.includes("if(was==='editor'){if(typeof overlayNext!=='function')returnToProvider=null;closeSheetCore();}")&&html.includes("short:`${s.plan} · expected renewal day`,acct:planAccountText(s)")&&html.includes('function datesLiveParts()'),'R8 D07 cancel focus return, D08 Dates account disambiguation, D09 Dates live tick refresh');
@@ -586,6 +585,15 @@ for(const phrase of ['function rankedQuotas(', 'function compactQuotaCard(', 'da
  as.ok(sw.includes('caches.open(CACHE).then(cache=>cache.match(appUrl))')&&sw.includes('event.waitUntil(caches.open(CACHE).then(cache=>cache.put(appUrl,c))')&&!sw.includes('caches.match('),'R10 D07 sw.js scopes fallback to current CACHE and tracks navigation cache.put via event.waitUntil');
  as.ok(read('scripts/build-ocr-preview.cjs').includes("'<title>AI Quota Control · v3.6.3'")&&read('scripts/verify-ocr-hosting.cjs').includes('expectedTitle')&&read('ocr-preview/ocr-ui.js').includes('${sc} #${sameScope.indexOf(p)+1}'),'R10 D08 OCR same-scope ordinal disambiguation and D11 Production title version assertion');
  as.ok(read('.github/workflows/verify.yml').indexOf('npm run build:hosting')<read('.github/workflows/verify.yml').indexOf('browser_smoke.py')&&read('tests/browser_smoke.py').includes("DIST=ROOT/'dist'"),'R10 D12 CI builds dist/ before browser_smoke.py and browser_smoke.py serves/reads dist/');
+ // F01(R10) unit check: date-only access end whose earliest (11h) < 24h <= latest (35h) returns spendTime=null (Unknown).
+ {
+  const dec30_13=Date.UTC(2026,11,30,7,0); // 2026-12-30 13:00 Dhaka
+  const dec31={ms:Date.UTC(2026,11,30,18,0),dateOnly:true,ymd:'2026-12-31'};
+  const f01=U.ubResetValue([{window:'weekly',used:'97',nextReset:'2027-01-02 12:00',usageReading:{recordedAt:new Date(dec30_13-30*60000).toISOString(),source:'manual'}}],dec30_13,dec31,['weekly']);
+  as.equal(f01.blocked,true,'F01 weekly 97% is blocked');
+  as.equal(f01.spendTime,null,'F01 date-only access end straddling 24h threshold must be Unknown (null)');
+ }
+ as.ok(html.includes('function resetExceedsEnd(r,end)')&&html.includes('const launchSeq=++fileImportSeq;')&&html.includes("typeof s.provider==='string'")&&html.includes('const cancelledOpen=tab===\'subscriptions\'&&$(\'#cancelledPlans\')?.open;')&&html.includes('if(lc&&lc.textContent!==lt)lc.textContent=lt;')&&read('ocr-preview/ocr-ui.js').includes("['appview','sheetFields']"),'R10 final polish F01-F09 checks');
  {
   const subs250=[],qs250=[];
   for(let i=0;i<250;i++){subs250.push({id:'p'+i,provider:'Claude',plan:'Plan '+i,emails:'',status:'keep'});qs250.push({id:'q'+i,subId:'p'+i,model:'W',window:'weekly',used:String(i%95),nextReset:'2026-12-15',usageReading:{recordedAt:iso,source:'manual'}});}
