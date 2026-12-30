@@ -2937,21 +2937,24 @@ def run_v370_ux(browser, origin, width, height):
     expect(uf_btns).to_have_count(2)
     a0 = uf_btns.nth(0).get_attribute('aria-label')
     a1 = uf_btns.nth(1).get_attribute('aria-label')
-    assert a0 != a1 and 'API' in a0 and 'Web' in a1, (a0, a1)
+    assert a0 != a1 and 'API' in a0 and 'Web' in a1 and '5-hour' in a0, (a0, a1)
     # D01 + D03 + D04 + D05 + D09 + D10 on direct Home 1-tap Update
     uf_btns.nth(0).click()
     expect(p.locator('#sheetback.open')).to_be_visible()
     assert 'API' in p.locator('#sheetTitle').inner_text(), p.locator('#sheetTitle').inner_text()
-    # D09: #f-nextReset label does not contain chip text
-    lbl = p.evaluate('() => document.querySelector("label[for=f-nextReset]")?.textContent?.trim()')
-    assert lbl == 'Next reset · Dhaka date or date and time', lbl
+    # D09 (AX exact label match — proves chip text is not concatenated into textbox accessible name)
+    expect(p.get_by_label('Next reset · Dhaka date or date and time', exact=True)).to_have_id('f-nextReset')
     # D10: Historical Dhaka DST wall-clock 1:1 sync
     p.locator('#f-nextReset').fill('2009-07-01 12:00')
     expect(p.locator('[data-date-picker-for="nextReset"]')).to_have_value('2009-07-01T12:00')
-    # D04: Text clear clears picker; picker clear clears text
+    # D04: Text clear clears picker; picker clear clears text; badInput on picker preserves text
     p.locator('#f-nextReset').fill('')
     expect(p.locator('[data-date-picker-for="nextReset"]')).to_have_value('')
     p.locator('[data-date-picker-for="nextReset"]').fill('2026-12-30T19:00')
+    expect(p.locator('#f-nextReset')).to_have_value('2026-12-30 19:00')
+    p.locator('[data-date-picker-for="nextReset"]').focus()
+    p.keyboard.press('Backspace')
+    p.locator('[data-date-picker-for="nextReset"]').dispatch_event('change')
     expect(p.locator('#f-nextReset')).to_have_value('2026-12-30 19:00')
     p.locator('[data-date-picker-for="nextReset"]').fill('')
     expect(p.locator('#f-nextReset')).to_have_value('')
@@ -2989,10 +2992,12 @@ def run_v370_ux(browser, origin, width, height):
     expect(p.locator('#sheetback')).not_to_be_visible()
     saved_q1 = next(q for q in json.loads(storage(p))['quotas'] if q['id'] == 'uq1')
     assert 'usageReading' not in saved_q1, f'D02 stale usageReading survived lock-time expiry: {saved_q1}'
-    # D05 + D06: Blank Remaining -10% rejected; date-only +1h rejected; invalid text nudge rejected
+    # R2 D01 + D05 + D06: Date-only keeps picker blank (no T09:00); blank Remaining -10% rejected; date-only +1h rejected
     p.locator('[data-tab="quotas"]').first.click()
     p.locator('[data-quota-list="list"]').click()
     p.locator('[data-quick="uq3"]').click()
+    expect(p.locator('#f-nextReset')).to_have_value('2026-12-31')
+    expect(p.locator('[data-date-picker-for="nextReset"]')).to_have_value('')
     p.locator('[data-quick-rem-nudge="-10"]').click()
     expect(p.locator('#sheetError')).to_be_visible()
     expect(p.locator('#sheetFields [name="remaining"]')).to_have_value('')
@@ -3007,8 +3012,31 @@ def run_v370_ux(browser, origin, width, height):
     expect(p.locator('#sheetError')).to_be_visible()
     expect(p.locator('#f-nextReset')).to_have_value('not-a-date')
     p.locator('#sheetCancel').click()
+    # R2 D02 + D03 + D04: Custom blank-cycle Just reset rejected; blank vs literal "Pool 1" collision avoided (no Pool 0); mixed window aria-labels distinct
+    seed2 = {
+        'meta': {'snapshot': 'v370-r2', 'version': '3.7.0', 'updated': '2026-12-30T10:00:00.000Z'},
+        'subs': [{'id': 'c1', 'provider': 'Claude', 'plan': 'Claude Pro', 'emails': 'acct1@example.com', 'status': 'keep', 'renewDay': '15', 'cancelDate': '', 'endDate': '', 'credit': '', 'memo': ''}],
+        'quotas': [
+            {'id': 'cq1', 'subId': 'c1', 'model': 'Alpha', 'scope': '', 'window': 'custom', 'cycleHours': '', 'used': '10', 'nextReset': '2026-12-30 18:00', 'behavior': 'manual', 'project': False, 'verified': True, 'note': '', 'usageReading': {'recordedAt': '2026-12-30T09:50:00.000Z', 'source': 'manual'}},
+            {'id': 'cq2', 'subId': 'c1', 'model': 'Alpha', 'scope': 'Pool 1', 'window': 'custom', 'cycleHours': '', 'used': '20', 'nextReset': '2026-12-30 19:00', 'behavior': 'manual', 'project': False, 'verified': True, 'note': '', 'usageReading': {'recordedAt': '2026-12-30T09:50:00.000Z', 'source': 'manual'}},
+            {'id': 'cq3', 'subId': 'c1', 'model': 'Alpha', 'scope': '', 'window': 'weekly', 'cycleHours': '', 'used': '30', 'nextReset': '2026-12-31 19:00', 'behavior': 'manual', 'project': False, 'verified': True, 'note': '', 'usageReading': {'recordedAt': '2026-12-30T09:50:00.000Z', 'source': 'manual'}},
+        ],
+        'milestones': [],
+    }
+    p.evaluate('(d) => localStorage.setItem("ai-quota-control-center-v1", JSON.stringify(d))', seed2)
+    p.reload(wait_until='networkidle')
+    r2_btns = p.locator('#homeUseFirst .use-first-quick')
+    expect(r2_btns).to_have_count(3)
+    names = [r2_btns.nth(i).get_attribute('aria-label') for i in range(3)]
+    assert len(set(names)) == 3 and 'Custom' in names[0] and 'Weekly' in names[2], names
+    r2_btns.nth(0).click()
+    assert 'Pool 0' not in p.locator('#sheetTitle').inner_text(), p.locator('#sheetTitle').inner_text()
+    p.locator('[data-quick-just-reset="true"]').click()
+    expect(p.locator('#sheetError')).to_be_visible()
+    expect(p.locator('#f-nextReset')).to_have_value('2026-12-30 18:00')
+    p.locator('#sheetCancel').click()
     # D07: Paste text jump while an existing Paste preview is open keeps focus inside #usagePanel (not BODY)
-    p.locator('[data-quota-list="grid"]').click()
+    p.locator('[data-tab="quotas"]').first.click()
     p.locator('.usage-paste summary').click()
     p.locator('#usagePaste').fill('Claude current session 37% used')
     p.locator('[data-usage-action="preview"]').click()
@@ -3020,7 +3048,7 @@ def run_v370_ux(browser, origin, width, height):
     assert p.evaluate('() => document.activeElement && document.activeElement !== document.body && !!document.activeElement.closest("#usagePanel")'), 'D07 Paste jump dropped focus to BODY'
     assert not errs, errs
     ctx.close()
-    print(f'PASS v370-ux {width}x{height}: D01-D10 shortcuts, lock-time expiry, picker clear sync, disambiguation, label AX & Paste preview focus')
+    print(f'PASS v370-ux {width}x{height}: D01-D10 + R2 D01-D06 shortcuts, lock-time expiry, picker clear/badInput, disambiguation, label AX & Paste preview focus')
 
 
 def main():

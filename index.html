@@ -1201,11 +1201,19 @@ function poolDisambigSuffix(q,siblings){
  const mk=String(q.model||'').trim().toLowerCase();
  const same=siblings.filter(x=>x.window===q.window&&String(x.model||'').trim().toLowerCase()===mk);
  if(same.length<=1)return '';
- const sc=String(q.scope||'').trim();
- const sameScope=same.filter(x=>String(x.scope||'').trim().toLowerCase()===sc.toLowerCase());
- if(sc&&sameScope.length===1)return sc;
- const idx=sameScope.indexOf(q)+1;
- return sc?`${sc} #${idx}`:`Pool ${same.indexOf(q)+1}`;
+ const sc=String(q.scope||'').trim(),scLow=sc.toLowerCase();
+ const posOf=arr=>Math.max(0,arr.findIndex(x=>x===q||(q.id&&x.id===q.id)))+1;
+ const sameScope=same.filter(x=>String(x.scope||'').trim().toLowerCase()===scLow);
+ if(sc&&sameScope.length===1){
+  const otherBlank=same.some(x=>!String(x.scope||'').trim());
+  if(!(otherBlank&&/^pool\s+\d+$/i.test(sc)))return sc;
+  return `${sc} #${posOf(same)}`;
+ }
+ if(sc)return `${sc} #${posOf(sameScope)}`;
+ const taken=new Set(same.map(x=>String(x.scope||'').trim().toLowerCase()).filter(Boolean));
+ let n=posOf(same),cand=`Pool ${n}`;
+ while(taken.has(cand.toLowerCase()))cand=`Pool #${++n}`;
+ return cand;
 }
 const tabs=[['overview','Home','home'],['quotas','Quotas','sliders'],['subscriptions','Plans','wallet'],['deadlines','Dates','calendar'],['backup','Backup','download']];
 const icons={home:'<path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/>',sliders:'<path d="M4 7h16M4 17h16"/><circle cx="9" cy="7" r="2" fill="currentColor" stroke="none"/><circle cx="15" cy="17" r="2" fill="currentColor" stroke="none"/>',wallet:'<rect x="3" y="6" width="18" height="15" rx="2"/><path d="M3 9V5a2 2 0 0 1 2-2h13M16 14h5"/>',calendar:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4M17 3v4M3 10h18"/>',download:'<path d="M12 3v12m-5-5 5 5 5-5M4 17v4h16v-4"/>',plus:'<path d="M12 5v14M5 12h14"/>',edit:'<path d="m4 20 4-.8L19 8.2a2 2 0 0 0-3-3L5 16z"/>',arrow:'<path d="M5 12h14m-6-6 6 6-6 6"/>'};
@@ -2104,7 +2112,7 @@ function useFirstMarkup(now=Date.now()){
   const modelClean=String(q.model||'').trim();
   const baseSub=subPools>1&&modelClean&&!isDuplicateWindowLabel(modelClean,q.window)&&!planName.toLowerCase().includes(modelClean.toLowerCase())?modelClean:'';
   const modelSub=[baseSub,suffix].filter(Boolean).join(' · ');
-  const quickAria=['Quick update',planName,modelSub||w,account].filter(Boolean).join(' · ');
+  const quickAria=['Quick update',planName,modelSub,w,account].filter(Boolean).join(' · ');
   return `<li class="use-first-row hx-row" data-row-key="q:${escapeHTML(q.id)}" data-ub-state="${r.state}"><button type="button" class="use-first-main-btn" data-open-provider="${escapeHTML(r.s.id)}" data-focus-pool="${escapeHTML(q.id)}"><span class="hx-head"><span class="hx-head-left"><strong class="hx-title">${escapeHTML(planName)}</strong>${modelSub?`<span class="hx-model-sub">${escapeHTML(modelSub)}</span>`:''}</span><span class="use-first-left hx-big hx-${tone}">${escapeHTML(ubPct(100-r.used))} left</span></span><small class="use-first-note hx-chip hx-${tone} ${soon?'soon':r.state}">${escapeHTML(note)}</small><span class="use-first-main hx-main">${escapeHTML(hxLeftText(d,now))}</span><small class="hx-detail">${escapeHTML(detail)}</small></button><button type="button" class="tiny-btn use-first-quick" data-quick="${escapeHTML(q.id)}" aria-label="${escapeHTML(quickAria)}">Update</button></li>`;
  }).join('')}</ol>${rows.length>3?`<p class="use-first-more">${rows.length-3} more on the Use-before board below.</p>`:''}`;
 }
@@ -2578,18 +2586,18 @@ function refreshOpenSheetStatus(now=Date.now()){
 const defs={quota:[['subId','Subscription','select-sub'],['model','Model / quota name','text'],['scope','Account / tracked scope','text'],['window','Window type','select-window'],['used','Used % (blank if unknown)','number'],['nextReset','Next reset (Dhaka)','date-text'],['behavior','Reset behavior','select-behavior'],['cycleHours','Projection interval (hours)','number'],['project','Enable estimated projection','checkbox'],['verified','Personally verified in provider UI','checkbox'],['note','Notes','textarea']],sub:[['provider','Provider','text'],['plan','Plan name','text'],['emails','Accounts / members','textarea'],['status','Decision','select-status'],['renewDay','Renewal day (1–31)','number'],['cancelDate','Planned cancel (date)','date-text'],['endDate','Access ends','date-text'],['endDateVerified','Access end verified in provider UI','checkbox'],['credit','Credit notes','textarea'],['memo','Other notes','textarea']],milestone:[['title','Title','text'],['date','Due date','date-text'],['kind','Category','text'],['note','Notes','textarea']]};
 function fmtDhakaInput(ms){
  if(!Number.isFinite(ms))return '';
- const d=new Date(ms+21600000);
+ const d=new Date(ms);
  if(!Number.isFinite(d.getTime()))return '';
  const y=d.getUTCFullYear();if(y<1000||y>9999)return '';
- const pad=n=>String(n).padStart(2,'0');
- return `${y}-${pad(d.getUTCMonth()+1)}-${pad(d.getUTCDate())} ${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())}`;
+ try{return new Intl.DateTimeFormat('sv-SE',{timeZone:BD,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(d).replace(',','');}catch(_){return '';}
 }
 function fmtDhakaDateOnly(ms){const s=fmtDhakaInput(ms);return s?s.slice(0,10):'';}
 function toNativeDateValue(val,dateOnly){
  const p=parseBD(val);if(!p)return '';
  if(dateOnly)return p.ymd;
- const m=String(val||'').trim().match(/^(\d{4}-\d{2}-\d{2})(?:[ T](\d{2}:\d{2}))?$/);
- return m?(m[2]?`${m[1]}T${m[2]}`:`${m[1]}T09:00`):'';
+ if(p.dateOnly)return '';
+ const m=String(val||'').trim().match(/^(\d{4}-\d{2}-\d{2})[ T](\d{2}:\d{2})$/);
+ return m?`${m[1]}T${m[2]}`:'';
 }
 function quickSheetTitle(item){
  const s=subFor(item),win={weekly:'Weekly','5h':'5-hour',custom:'Custom'}[item.window]||'';
@@ -3339,7 +3347,11 @@ const cockpitDialog=$('#cockpitDialog');
  if(bReset&&editor?.quick){
   const rawCycle=String(editor.item.cycleHours??'').trim();
   const parsedCycle=rawCycle!==''&&validCycleHoursLegacy(rawCycle)?Number(rawCycle):NaN;
-  const hrs=Number.isFinite(parsedCycle)&&parsedCycle>0?parsedCycle:(editor.item.window==='5h'?5:168);
+  const hrs=Number.isFinite(parsedCycle)&&parsedCycle>0?parsedCycle:(editor.item.window==='5h'?5:editor.item.window==='weekly'?168:NaN);
+  if(!Number.isFinite(hrs)){
+   const box=$('#sheetError');if(box){box.textContent='Custom pool has no projection interval; set Remaining to 100% and enter Next reset manually.';box.hidden=false;}
+   $('#f-nextReset')?.focus();return;
+  }
   const formatted=fmtDhakaInput(Date.now()+hrs*3600000);
   if(!formatted||!parseBD(formatted)){
    const box=$('#sheetError');if(box){box.textContent='Could not calculate the next reset time for this cycle.';box.hidden=false;}
