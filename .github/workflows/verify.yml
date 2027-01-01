@@ -14,6 +14,7 @@ jobs:
         with:
           node-version: '22'
       - run: npm test
+      - run: node tests/quota_live.cjs
       - run: npm run build:hosting
   browser-smoke:
     runs-on: ubuntu-24.04
@@ -31,6 +32,7 @@ jobs:
       - run: python -m playwright install --with-deps chromium
       - run: npm run build:hosting
       - run: QUOTA_REAL_ORIGIN_TEST=1 python tests/browser_smoke.py
+      - run: python tests/quota_live_smoke.py
       - name: Use-before board, Use first and focus smoke (synthetic, 320 and 390 px)
         run: python tests/use_before_smoke.py "$RUNNER_TEMP/use-before-evidence"
       - name: Build the combined OCR Production Hosting package
