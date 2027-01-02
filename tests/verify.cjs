@@ -2,13 +2,14 @@
 const fs=require('node:fs'),assert=require('node:assert/strict'),cp=require('node:child_process'),path=require('node:path');
 const root=path.resolve(__dirname,'..'),read=f=>fs.readFileSync(path.join(root,f),'utf8');
 const version=require('../package.json').version,html=read('index.html'),sw=read('sw.js'),m=JSON.parse(read('manifest.webmanifest'));
-assert.equal(version,'3.7.1');
+assert.equal(version,'3.8.0');
 // Release rule (3.4.1): every place a user or an installed app reads the version names the same one, and the
 // first What's new entry is for it, so a release can no longer ship under the previous number.
 {
   const v=version,dash=v.replace(/\./g,'-');
   const checks=[
     ['README',read('README.md').includes(`**Version:** ${v}`)],
+    ['README_BN',read('README_BN.txt').includes(`v${v}`)],
     ['CHANGELOG',read('CHANGELOG.md').includes(`## [${v}]`)&&read('CHANGELOG.md').includes('## [3.3.1]')],
     ['VERSION',html.includes(`VERSION='${v}'`)],
     ['title',html.includes(`<title>AI Quota Control · Mobile PWA v${v}</title>`)],
@@ -618,6 +619,11 @@ for(const phrase of ['function rankedQuotas(', 'function compactQuotaCard(', 'da
  const fbLive=JSON.parse(read('firebase.ocr-live.json'));
  as.deepEqual(fbLive,{hosting:{...fb.hosting,public:'dist-ocr'}},'M3/M8 firebase.ocr-live.json matches firebase.json');
  as.ok(fb.hosting.headers.some(r=>r.source==='**'&&r.headers.some(h=>h.key==='Content-Security-Policy'&&h.value.includes("frame-ancestors 'none'"))),'M3 Firebase CSP header');
+ // v3.8.0 Quick links & resources static invariants (I3, I5, I10, M3, M6).
+ as.ok(html.includes('data-quick-links-box')&&html.includes('function quickLinksCard()')&&html.includes('let publicResetsOpen=false,quickLinksOpen=false;'),'v3.8.0 quickLinksCard & memory-only quickLinksOpen present');
+ as.ok(html.includes("connect-src 'self';"),'v3.8.0 base CSP connect-src remains self only');
+ as.ok(html.includes('rel="noopener noreferrer" referrerpolicy="no-referrer"'),'v3.8.0 static links enforce noopener noreferrer and no-referrer');
+ as.ok(html.indexOf('${quickLinksCard()}')>html.indexOf('data-public-resets-box')&&html.indexOf('${quickLinksCard()}')<html.indexOf('<h2>More dates</h2>'),'v3.8.0 quickLinksCard placed between Public reset announcements and More dates heading (I5)');
  console.log('PASS: use-before board order (22 pools, 6 resets, 3 credit pools + Duet), pace math, states, reset/credit validation, paste merge — synthetic only');
 }
 require('./use_before_oracle.cjs');

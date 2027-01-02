@@ -1,4 +1,4 @@
-const CACHE='ai-quota-shell-v3-7-1';
+const CACHE='ai-quota-shell-v3-8-0';
 const ASSETS=['./','./manifest.webmanifest','./icon-192.png','./icon-512.png'];
 const scopePath=new URL(self.registration.scope).pathname;
 const appUrl=new URL('./',self.registration.scope).href;

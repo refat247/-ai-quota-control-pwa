@@ -5,7 +5,7 @@
 <meta charset="utf-8"/><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'"/><meta content="width=device-width,initial-scale=1,viewport-fit=cover" name="viewport"/>
 <meta content="#E3FDFD" name="theme-color"/>
 <meta content="Privacy-safe AI quota PWA shell. Personal data saved locally in browser after one-time import." name="description"/>
-<title>AI Quota Control · Mobile PWA v3.7.1</title>
+<title>AI Quota Control · Mobile PWA v3.8.0</title>
 <style>:root{color-scheme:light;--canvas:#E3FDFD;--paper:#FFFFFF;--paper2:#F7FBFB;--ink:#0B3B45;--muted:#265C66;--soft:#486169;--line:#A6E3E9;--accent:#085463;--accent-soft:#CBF1F5;--mint:#0E6B78;--mint-soft:#F3FAFA;--amber:#78490A;--amber-soft:#FDF5E6;--red:#742A2A;--red-soft:#FDF2F2;--radius:14px;--shadow:0 1px 3px rgba(16,42,67,.06),0 8px 24px rgba(16,42,67,.04)}
 *{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;min-width:280px;background:var(--canvas);color:#144B56;font:14px/1.55 system-ui,-apple-system,'Segoe UI','Noto Sans Bengali',sans-serif;word-spacing:.10em;-webkit-font-smoothing:antialiased}button,input,select,textarea{font:inherit}button{cursor:pointer}button:disabled{opacity:.48;cursor:not-allowed}button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid #064552;outline-offset:2px}button,input,select,textarea{font-size:16px}input::placeholder,textarea::placeholder{color:#486169;opacity:1}a{color:var(--accent)}.hide{display:none!important}.sr-only{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap}
 .layout{max-width:1470px;margin:auto;min-height:100dvh}.main-content{min-width:0;padding:20px 15px calc(105px + env(safe-area-inset-bottom,0px));max-width:1170px;margin:0 auto}.side-nav{position:fixed;z-index:20;left:12px;right:12px;bottom:calc(8px + env(safe-area-inset-bottom,0px));display:grid;grid-template-columns:repeat(5,minmax(0,1fr));background:rgba(247,251,251,.96);backdrop-filter:blur(16px);box-shadow:0 4px 22px rgba(11,59,69,.14);border:1px solid #A6E3E9;border-radius:18px;padding:6px 4px;max-width:640px;margin:auto}.nav-brand{display:none}.navitem{color:var(--muted);min-height:52px;border:0;background:none;border-radius:12px;padding:6px 3px;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:3px;font-size:10px;line-height:1.1;letter-spacing:-.01em;font-weight:660}.navitem svg{width:20px;height:20px;stroke:currentColor;stroke-width:1.85;fill:none;stroke-linejoin:round;stroke-linecap:round}.navitem.active{color:#085463;background:#CBF1F5}.nav-footer{display:none}
@@ -551,6 +551,15 @@ html[data-quota-vnext="yes"] .cockpit-icon-tile .meter-text small{font-size:9px}
 .public-resets[open]>summary::after{content:'Hide ▴'}
 .public-resets>summary h2{margin:0}
 .public-resets a{display:inline-flex;align-items:center;min-height:44px;min-width:44px;padding:0 4px}
+.quick-links .quick-links-note{margin:6px 0 8px;font-size:12px;color:#334155}
+.quick-links-group{margin-top:10px}
+.quick-links-group h3{margin:0 0 4px;font-size:12px;font-weight:750;text-transform:uppercase;letter-spacing:.03em;color:#475569}
+.quick-links .quick-links-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px}
+.quick-links .quick-links-list li+li{border-top:0;margin-top:0;padding-top:0}
+.quick-links .quick-links-list a{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:44px;width:100%;padding:8px 10px;border:1px solid #e2e8f0;border-radius:10px;background:#f8fafc;color:#064552;font-size:13.5px;font-weight:600;text-decoration:none;overflow-wrap:anywhere;box-sizing:border-box}
+.quick-links .quick-links-list a:hover{background:#f1f5f9;border-color:#cbd5e1}
+.quick-links .quick-links-list a:focus-visible{outline:2px solid #064552;outline-offset:2px}
+.quick-link-ext{flex-shrink:0;font-size:12px;color:#475569}
 /* 3.6.0 visual hierarchy (owner, 14 Dec 2026): headline (plan + big % left) -> one meaning-coded chip -> main line
    (time left) -> muted detail. Chip colours: amber = use now / under-use, red = at limit / over-use, teal = OK,
    grey = old reading / last saved / unknown. The same colours on Home, board, Quotas, Plans and Dates. */
@@ -630,13 +639,13 @@ html[data-quota-vnext="yes"] .cockpit-icon-tile .meter-text small{font-size:9px}
 <body>
 <div class="layout"><nav aria-label="Main sections" class="side-nav" id="navigation"></nav>
 <main class="main-content" id="main">
-<header class="topbar"><div class="brand-line"><span aria-hidden="true" class="brand-icon">Q</span><div><div class="brand-title">Quota Control</div><div class="eyebrow">AI usage workspace</div></div></div><div class="top-date"><strong aria-label="Dhaka local time" id="localClock">Asia/Dhaka</strong><span id="lastEdit">Offline snapshot</span><button class="version-chip" id="versionChip" type="button" aria-label="App version 3.7.1, open build and release history">v3.7.1</button></div></header>
+<header class="topbar"><div class="brand-line"><span aria-hidden="true" class="brand-icon">Q</span><div><div class="brand-title">Quota Control</div><div class="eyebrow">AI usage workspace</div></div></div><div class="top-date"><strong aria-label="Dhaka local time" id="localClock">Asia/Dhaka</strong><span id="lastEdit">Offline snapshot</span><button class="version-chip" id="versionChip" type="button" aria-label="App version 3.8.0, open build and release history">v3.8.0</button></div></header>
 <section aria-live="polite" class="save-strip" id="saveStatus" role="status"></section>
-<div class="pwa-update-banner version-notice" id="versionNotice" role="status" hidden><button class="pwa-update-btn" id="versionNoticeOpen" type="button">Updated to v3.7.1 · See what's new</button><button class="version-notice-close" id="versionNoticeClose" type="button" aria-label="Dismiss update notice">×</button></div>
+<div class="pwa-update-banner version-notice" id="versionNotice" role="status" hidden><button class="pwa-update-btn" id="versionNoticeOpen" type="button">Updated to v3.8.0 · See what's new</button><button class="version-notice-close" id="versionNoticeClose" type="button" aria-label="Dismiss update notice">×</button></div>
 <div class="pwa-update-banner" id="pwaUpdateBanner" role="status" aria-live="polite" hidden><button class="pwa-update-btn" id="pwaUpdateRefresh" type="button">New version ready · Tap to refresh</button></div>
 <section aria-live="off" id="appview"></section>
 </main></div>
-<footer class="footnote">Browser-saved personal dashboard · Manual data only · No provider API or automatic cancellations <div class="footer-status" id="footerVersion">v3.7.1 · Browser storage</div></footer>
+<footer class="footnote">Browser-saved personal dashboard · Manual data only · No provider API or automatic cancellations <div class="footer-status" id="footerVersion">v3.8.0 · Browser storage</div></footer>
 <dialog id="cockpitDialog" class="cockpit-dialog" aria-labelledby="cockpitDialogTitle"></dialog>
 <div id="saveToast" class="save-toast" role="status" aria-live="polite" hidden></div>
 <div aria-hidden="true" aria-labelledby="sheetTitle" aria-modal="true" class="sheetback" id="sheetback" role="dialog"><div class="sheet"><div aria-hidden="true" class="grab"></div><div class="sheethead"><h2 id="sheetTitle" tabindex="-1">Edit quota</h2><button aria-label="Close editor" class="sheet-close" id="sheetClose" type="button">×</button></div><p class="form-hint" id="sheetHint"></p><form id="editForm" novalidate><p class="sheet-error" id="sheetError" role="alert" hidden></p><div class="form-grid" id="sheetFields"></div><div class="form-actions"><button class="btn" id="sheetCancel" type="button">Cancel</button><button class="btn primary" id="sheetSave" type="submit">Save changes</button></div></form></div></div>
@@ -647,7 +656,7 @@ html[data-quota-vnext="yes"] .cockpit-icon-tile .meter-text small{font-size:9px}
   "meta": {
     "snapshot": "Awaiting one-time private data import",
     "timezone": "Asia/Dhaka",
-    "version": "3.7.1",
+    "version": "3.8.0",
     "updated": "",
     "source": "Private local browser; not uploaded to hosting"
   },
@@ -658,9 +667,10 @@ html[data-quota-vnext="yes"] .cockpit-icon-tile .meter-text small{font-size:9px}
 </script>
 <script>
 (()=>{'use strict';
-const STORE='ai-quota-control-center-v1', VERSION='3.7.1';
+const STORE='ai-quota-control-center-v1', VERSION='3.8.0';
 const BUILD_REVISION='source';
 const releaseHistory=[
+ ["3.8.0 · Curated quick links on Dates tab", "Added a collapsed Quick links & resources card on the Dates tab with 3 groups of static HTTPS links (provider usage & billing pages for Claude, Codex, Gemini, Grok, Antigravity and OpenRouter; public resets & status pages; and free credits & pricing references). Zero network requests, no storage or schema changes, and clear multi-account guidance."],
  ["3.7.1 · Android keyboard focus, stale-expiring prompt & Home polish", "Stopped Quick Update chip taps and touch-screen sheet opens from popping up the Android keyboard over Reset and Save changes, surfaced expiring-soon stale pools inside Use first now with a 1-tap Update shortcut, strengthened Under-use amber badge contrast, added a 1-tap Still same % confirm button in Quick Update, added direct Update on Check before starting, compacted duplicate Next weekly reset, multi-pool Custom grids and Access ended cards on Home, and added a brief Saved toast confirmation."],
  ["3.7.0 · 1-tap date/time & mobile UX", "Added native calendar/clock picker, Resets-in hours/minutes helper, ±1h/±1d nudge chips, Plan date presets, side-by-side Remaining/Used inputs with 1-tap % chips and Just reset shortcut, deduplicated Quick Update header with Paste text jump, fixed Home Use-first alignment and model visibility, compacted the mobile top bar, and stopped bottom-nav scroll bleed."],
  ["3.6.3 · Validation, guard & a11y hardening", "Rejected non-string/non-number usage values on import/load, enforced shared-origin/recovery/stale-tab entry guards before confirm or parse, replaced raw JSON/OCR error echoes with safe messages, added base CSP, raised remaining controls to 44px, moved footer outside main, and improved focus-ring contrast."],
@@ -1252,13 +1262,13 @@ const tabs=[['overview','Home','home'],['quotas','Quotas','sliders'],['subscript
 const icons={home:'<path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/>',sliders:'<path d="M4 7h16M4 17h16"/><circle cx="9" cy="7" r="2" fill="currentColor" stroke="none"/><circle cx="15" cy="17" r="2" fill="currentColor" stroke="none"/>',wallet:'<rect x="3" y="6" width="18" height="15" rx="2"/><path d="M3 9V5a2 2 0 0 1 2-2h13M16 14h5"/>',calendar:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4M17 3v4M3 10h18"/>',download:'<path d="M12 3v12m-5-5 5 5 5-5M4 17v4h16v-4"/>',plus:'<path d="M12 5v14M5 12h14"/>',edit:'<path d="m4 20 4-.8L19 8.2a2 2 0 0 0-3-3L5 16z"/>',arrow:'<path d="M5 12h14m-6-6 6 6-6 6"/>'};
 const svg=k=>`<svg viewBox="0 0 24 24" aria-hidden="true">${icons[k]||''}</svg>`;
 let tab='overview',query='',category='all',provider='all',sort='default',allDeadlines=false,showAllProviders=false,editor=null,restoreFocus=null,restoreFocusSelector=null,restoreFocusSection=null,quotaOnboarding=false;
-let publicResetsOpen=false;
+let publicResetsOpen=false,quickLinksOpen=false;
 let overlayMode=null,overlayNext=null,returnToProvider=null,dialogReturnFocus=null;
 let usageDraft=null,usageNotice='',usageSeq=0,tabSeq=0,editorOpenSeq=0,fileImportSeq=0,fileImportTab=null,fileImportTabSeq=0,fileImportLaunch=null;
 // 3.5.0 review 1 (#1, #9): live sections are rebuilt on the tick even under focus, so they never show a stale balance.
 // Focus is found again by what the control points at (pool, credit, plan, action), never by position; when that item
 // has gone, focus goes to the section's heading instead of jumping to another pool or to the page body.
-const FOCUS_KEYS=['data-focus-pool','data-focus-credit','data-focus-duet','data-focus-reset','data-open-provider','data-open-plan','data-open-events','data-date-mode','data-new','data-sub-id','data-ub-toggle','data-home-filter','data-tab','data-quick','data-edit','data-id','data-usage-provider','data-usage-row','data-usage-resetpool','data-usage-invsub','data-usage-inventory','data-usage-verify','data-usage-action'];
+const FOCUS_KEYS=['data-focus-pool','data-focus-credit','data-focus-duet','data-focus-reset','data-open-provider','data-open-plan','data-open-events','data-date-mode','data-new','data-sub-id','data-ub-toggle','data-home-filter','data-tab','data-quick','data-quick-link','data-edit','data-id','data-usage-provider','data-usage-row','data-usage-resetpool','data-usage-invsub','data-usage-inventory','data-usage-verify','data-usage-action'];
 function focusSelector(el){
  if(!el||!el.getAttribute)return null;
  const parts=FOCUS_KEYS.filter(k=>el.hasAttribute(k)).map(k=>`[${k}="${CSS.escape(el.getAttribute(k))}"]`);
@@ -2335,6 +2345,34 @@ function datesLiveParts(){
   more:`<button class="cockpit-panel-action" data-open-events="all">All events · ${all.length} ›</button> <button class="cockpit-panel-action" data-open-events="past">Past · ${past.length} ›</button>`
  };
 }
+const QUICK_LINK_GROUPS=[
+ {title:'Provider usage & billing',links:[
+  {id:'claude-usage',label:'Claude usage',url:'https://claude.ai/settings/usage'},
+  {id:'codex-usage',label:'Codex usage & billing',url:'https://chatgpt.com/codex/settings/usage'},
+  {id:'gemini-usage',label:'Gemini app usage',url:'https://gemini.google.com/usage'},
+  {id:'grok-usage',label:'Grok usage & limits (help)',url:'https://grok.com/help/usage-and-limits/how-do-i-check-my-usage'},
+  {id:'antigravity-quotas',label:'Antigravity quotas (docs)',url:'https://antigravity.google/docs/plans/'},
+  {id:'openrouter-credits',label:'OpenRouter credits',url:'https://openrouter.ai/settings/credits'}
+ ]},
+ {title:'Resets & status',links:[
+  {id:'si-resets',label:'SI Resets (public announcements)',url:'https://si-resets.com/'},
+  {id:'claude-status',label:'Claude status',url:'https://status.claude.com/'},
+  {id:'openai-status',label:'OpenAI status',url:'https://status.openai.com/'},
+  {id:'google-workspace-status',label:'Google Workspace status (Gemini)',url:'https://www.google.com/appsstatus/dashboard/'},
+  {id:'xai-status',label:'xAI / Grok status',url:'https://status.x.ai/'}
+ ]},
+ {title:'Free credits & pricing',links:[
+  {id:'ai-credits',label:'AI Credits (free & API credits)',url:'https://ai-credits.ai/free-ai-credits'},
+  {id:'artificial-analysis',label:'Artificial Analysis leaderboard',url:'https://artificialanalysis.ai/leaderboards/models'}
+ ]}
+];
+function quickLinksCard(){
+ const groups=QUICK_LINK_GROUPS.map(g=>{
+  const items=g.links.filter(item=>/^https:\/\//i.test(item.url)).map(item=>`<li><a data-quick-link="${escapeHTML(item.id)}" href="${escapeHTML(item.url)}" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer"><span>${escapeHTML(item.label)}</span><span class="quick-link-ext" aria-hidden="true">↗</span></a></li>`).join('');
+  return `<section class="quick-links-group" aria-label="${escapeHTML(g.title)}"><h3>${escapeHTML(g.title)}</h3><ul class="quick-links-list">${items}</ul></section>`;
+ }).join('');
+ return `<details class="card help weekly-priority public-resets quick-links" data-quick-links-box ${quickLinksOpen?'open':''}><summary><h2 id="quickLinksTitle">Quick links &amp; resources</h2></summary><p class="quick-links-note">Needs internet. Usage links open the account you are signed in to — check it matches the plan before you update.</p>${groups}</details>`;
+}
 function visualDates(){
  const d=datesLiveParts(),v=cockpitDateMode;
  datesListLastMarkup=d.list;datesMoreLastMarkup=d.more;
@@ -2347,6 +2385,7 @@ function visualDates(){
  <p data-public-reset-status role="status">Refresh to check SI Resets.</p>
  <ul data-public-reset-list></ul>
  </details>
+ ${quickLinksCard()}
  <div class="cockpit-title-line"><h2>More dates</h2></div>
  <div id="datesMoreBtns">${d.more}</div>
  <div style="margin-top:7px"><button class="cockpit-panel-action" data-open-milestones="true">Manage use-before targets · ${data.milestones.length} ›</button></div><p class="cockpit-subtle">Past timestamps require provider verification; no automatic refill.</p></div>`;
@@ -2551,6 +2590,7 @@ window.addEventListener('online',updatePublicResetStatus);
 function render(){
   const filtersOpen=tab==='overview'&&$('#cockpitFilters')?.open;
   const cancelledOpen=tab==='subscriptions'&&$('#cancelledPlans')?.open;
+  if(tab==='deadlines'){const pr=$('[data-public-resets-box]'),ql=$('[data-quick-links-box]');if(pr)publicResetsOpen=pr.open;if(ql)quickLinksOpen=ql.open;}
   nav();
   const renderNow=Date.now();
   let view,homeRendered=false;
@@ -3572,7 +3612,7 @@ $('#filePicker').addEventListener('cancel',()=>{++fileImportSeq;fileImportTab=nu
 const MAX_BACKUP_FILE_BYTES=16*1024*1024;
 $('#filePicker').addEventListener('change',async e=>{const input=e.target,file=input.files?.[0];input.value='';const launch=fileImportLaunch;fileImportLaunch=null;const seq=++fileImportSeq,entryTab=fileImportTab&&fileImportTabSeq===tabSeq?fileImportTab:tab,myTabSeq=tabSeq;fileImportTab=null;if(!file)return;if(launch==='stale'||(launch&&(launch.tabSeq!==tabSeq||launch.tab!==tab)))return;if(!guardWriteEntry('import'))return;const allowedEntry=entryTab==='backup'||(entryTab==='overview'&&!data.subs.length);const owned=()=>seq===fileImportSeq&&tabSeq===myTabSeq&&tab===entryTab&&allowedEntry;let x;try{if(!owned())return;if(file.size>MAX_BACKUP_FILE_BYTES)throw safeInputError('Backup file exceeds 16 MB.');const text=await file.text();if(!owned())return;if(!guardWriteEntry('import'))return;x=JSON.parse(text);}catch(err){if(owned())alert('Import failed: '+(err&&err.safeMessage?err.safeMessage:'file is not valid JSON.'));return;}await importDataset(x,owned);});
 $('#pwaUpdateRefresh')?.addEventListener('click',()=>{location.reload()});
-document.addEventListener('toggle',e=>{if(e.target?.matches?.('[data-public-resets-box]'))publicResetsOpen=e.target.open;},true);
+document.addEventListener('toggle',e=>{if(e.target?.matches?.('[data-public-resets-box]'))publicResetsOpen=e.target.open;if(e.target?.matches?.('[data-quick-links-box]'))quickLinksOpen=e.target.open;},true);
 // Visible version (3.4.1): the chip opens Build version and release history; after an update the app says so once.
 // The last version seen is a UI key apart from the quota data, so the data and its backups are untouched.
 const LAST_SEEN_VERSION_KEY='ai-quota-last-seen-version';

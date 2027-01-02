@@ -2880,8 +2880,8 @@ def run_sw_upgrade_smoke(browser):
                 await reg.update();
                 for (let i = 0; i < 60; i++) {
                     const keys = await caches.keys();
-                    if (keys.includes('ai-quota-shell-v3-7-1') && !keys.includes('ai-quota-shell-v3-6-2') && reg.active && navigator.serviceWorker.controller === reg.active) {
-                        const c = await caches.open('ai-quota-shell-v3-7-1');
+                    if (keys.includes('ai-quota-shell-v3-8-0') && !keys.includes('ai-quota-shell-v3-6-2') && reg.active && navigator.serviceWorker.controller === reg.active) {
+                        const c = await caches.open('ai-quota-shell-v3-8-0');
                         const cachedUrls = (await c.keys()).map(r => new URL(r.url).pathname);
                         return {keys, cachedUrls};
                     }
@@ -2889,23 +2889,23 @@ def run_sw_upgrade_smoke(browser):
                 }
                 return {keys: await caches.keys(), cachedUrls: [], state: reg.installing?.state || reg.waiting?.state || reg.active?.state};
             }""")
-            assert 'ai-quota-shell-v3-7-1' in upgraded['keys'] and 'ai-quota-shell-v3-6-2' not in upgraded['keys'], upgraded
+            assert 'ai-quota-shell-v3-8-0' in upgraded['keys'] and 'ai-quota-shell-v3-6-2' not in upgraded['keys'], upgraded
             assert '/index.html' not in upgraded['cachedUrls'] and '/' in upgraded['cachedUrls'], f'duplicate HTML precache alias: {upgraded}'
-            # Reload online to pick up candidate v3.7.1 HTML, verify version + byte-identical localStorage, then reload offline.
+            # Reload online to pick up candidate v3.8.0 HTML, verify version + byte-identical localStorage, then reload offline.
             page.reload(wait_until='networkidle')
-            assert page.locator('#versionChip').inner_text().strip() == 'v3.7.1', page.locator('#versionChip').inner_text()
+            assert page.locator('#versionChip').inner_text().strip() == 'v3.8.0', page.locator('#versionChip').inner_text()
             assert storage(page) == populated, 'SW upgrade mutated stored data'
             ctx.set_offline(True)
             page.reload(wait_until='domcontentloaded')
-            assert page.locator('#versionChip').inner_text().strip() == 'v3.7.1'
+            assert page.locator('#versionChip').inner_text().strip() == 'v3.8.0'
             assert 'Upgrade Test Plan' in page.locator('#appview').inner_text()
             assert storage(page) == populated
             page.goto(origin + 'index.html', wait_until='domcontentloaded')
-            assert page.locator('#versionChip').inner_text().strip() == 'v3.7.1'
+            assert page.locator('#versionChip').inner_text().strip() == 'v3.8.0'
             assert 'Upgrade Test Plan' in page.locator('#appview').inner_text()
             assert not errs, errs
             ctx.close()
-        print('PASS D20 exact baseline SW upgrade: b9210e6b (v3.6.2) -> candidate dist/ (v3.7.1) activated, old cache purged, single canonical ./ precache, data preserved offline')
+        print('PASS D20 exact baseline SW upgrade: b9210e6b (v3.6.2) -> candidate dist/ (v3.8.0) activated, old cache purged, single canonical ./ precache, data preserved offline')
     finally:
         shutil.rmtree(stage, ignore_errors=True)
 
@@ -3157,6 +3157,75 @@ def run_v370_ux(browser, origin, width, height):
     print(f'PASS v370-ux {width}x{height}: v3.7.0 D01-D10 + R2 D01-D06 + v3.7.1 keyboard/scroll/stale-prompt/confirm-exact-and-hex/Plans-live/overflow verified')
 
 
+def run_v380_quick_links(browser, origin, width, height, evidence):
+    """v3.8.0 Dates tab Quick links & resources card: collapsed default, 0 network, I3, I5, I8, 44px."""
+    ctx = browser.new_context(viewport={'width': width, 'height': height}, is_mobile=True, has_touch=True,
+                              timezone_id='Asia/Dhaka', service_workers='block')
+    seed = board_data()
+    raw0 = json.dumps(seed)
+    ctx.add_init_script(f'if (!localStorage.getItem({json.dumps(STORE)})) '
+                        f'localStorage.setItem({json.dumps(STORE)}, {json.dumps(raw0)});')
+    p = ctx.new_page()
+    errs, external_reqs = [], []
+    p.on('pageerror', lambda e: errs.append(str(e)))
+    p.on('request', lambda req: external_reqs.append(req.url) if not req.url.startswith(origin) else None)
+    p.clock.install(time='2026-12-12T10:00:00.000Z')
+    p.goto(origin, wait_until='networkidle')
+    p.locator('[data-tab="deadlines"]').first.click()
+    before_storage = storage(p)
+    box = p.locator('[data-quick-links-box]')
+    expect(box).to_be_visible()
+    assert not box.evaluate('(el) => el.open'), 'Quick links card must be collapsed by default'
+    assert not box.evaluate('(el) => el.hasAttribute("data-public-resets") || el.hasAttribute("data-public-resets-box")'), 'Must not carry public-resets attributes'
+    box.locator('summary').click()
+    assert box.evaluate('(el) => el.open'), 'Quick links card must open on tap'
+    assert not external_reqs, f'Opening quick links triggered external requests: {external_reqs}'
+    assert storage(p) == before_storage, 'Opening quick links must not mutate localStorage (I3)'
+    links = box.locator('a[data-quick-link]')
+    expect(links).to_have_count(13)
+    meta = links.evaluate_all('''(els) => els.map(a => ({
+        id: a.getAttribute('data-quick-link'),
+        href: a.getAttribute('href'),
+        target: a.getAttribute('target'),
+        rel: a.getAttribute('rel'),
+        refpol: a.getAttribute('referrerpolicy'),
+        h: a.getBoundingClientRect().height
+    }))''')
+    for m in meta:
+        assert m['href'].startswith('https://'), f'Non-HTTPS link: {m}'
+        assert m['target'] == '_blank', f'Missing target=_blank: {m}'
+        assert m['rel'] == 'noopener noreferrer', f'Bad rel: {m}'
+        assert m['refpol'] == 'no-referrer', f'Bad referrerpolicy: {m}'
+        assert m['h'] >= 43.5, f'Touch target < 44px at {width}x{height}: {m}'
+    fits(p, '[data-quick-links-box]')
+    # Stays open/closed across Dates filter click (full render), even when render() runs synchronously before queued toggle
+    for want in (False, True):
+        p.evaluate('''(want) => {
+            document.querySelector('[data-quick-links-box]').open = want;
+            document.querySelector('[data-date-mode="all"]').click();
+        }''', want)
+        assert p.locator('[data-quick-links-box]').evaluate('(el) => el.open') == want, f'Quick links open state lost on sync render() for want={want}'
+    # Focus stays on the same link DOM node with 0 extra focusin events across a 30s live tick (I5)
+    first_link = p.locator('[data-quick-link="claude-usage"]')
+    first_link.focus()
+    p.evaluate('''() => {
+        window.__qlNode = document.activeElement;
+        window.__qlFocusCount = 0;
+        document.addEventListener('focusin', () => { window.__qlFocusCount++; });
+    }''')
+    p.clock.run_for(35000)
+    same_node, focus_count = p.evaluate('() => [document.activeElement === window.__qlNode, window.__qlFocusCount]')
+    assert same_node and focus_count == 0, f'I5 focus broken on live tick: same={same_node}, focusin={focus_count}'
+    if width == 390:
+        p.screenshot(path=str(evidence / f'v380-quick-links-{width}x{height}.png'), full_page=True)
+    elif width == 320:
+        p.screenshot(path=str(evidence / f'v380-quick-links-{width}x{height}.png'), full_page=True)
+    assert storage(p) == before_storage, 'Dates interaction with quick links must not mutate localStorage (I3)'
+    assert not errs, errs
+    ctx.close()
+    print(f'PASS v380-quick-links {width}x{height}: 13 static HTTPS links, 0 network, I3/I5/I8/44px verified')
+
+
 def main():
     evidence = Path(sys.argv[1] if len(sys.argv) > 1 else 'use-before-evidence').resolve()
     assert ROOT not in evidence.parents and evidence != ROOT, 'keep screenshots outside the repository'
@@ -3186,6 +3255,7 @@ def main():
             run_plan_delete_ux(browser, origin, width, height)
             run_v363_hardening(browser, origin, width, height)
             run_v370_ux(browser, origin, width, height)
+            run_v380_quick_links(browser, origin, width, height, evidence)
         run_sw_upgrade_smoke(browser)
         browser.close()
 

@@ -1,4 +1,4 @@
-AI Quota Control PWA — v3.7.1 (Android কিবোর্ড ফোকাস ফিক্স, expiring-stale চেক ও উজ্জ্বল অ্যাম্বার ব্যানার)
+AI Quota Control PWA — v3.8.0 (Dates ট্যাবে curated static quick links & resources কার্ড)
 
 এটি mobile-first, manual AI quota tracking app। এটি provider-এর live quota API বা automatic account sync নয়।
 
