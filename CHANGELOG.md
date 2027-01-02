@@ -2,6 +2,15 @@
 
 Quota Control history from the original offline HTML through PR #34 and Option 1 PWA Polish. Pull request numbers distinguish updates that shared the same app version. Merged work and offline milestones are listed without inferring separate Firebase deployments.
 
+## [3.8.0] · Curated quick links on Dates tab (2 Jan 2027)
+
+Owner-approved Feature Freeze exception (Option B1, zero network requests, no storage key or data format change):
+- **Quick links & resources card (`Dates` tab):** Added a by-default collapsed `<details>` card below `Public reset announcements` (and before `More dates`) with 3 groups of static HTTPS links (`target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer"`):
+  - **Provider usage & billing:** Claude usage, Codex usage & billing, Gemini app usage, Grok usage & limits (help), Antigravity quotas (docs), OpenRouter credits.
+  - **Resets & status:** SI Resets (public announcements), Claude status (`status.claude.com`), OpenAI status, Google Workspace status (Gemini), xAI / Grok status.
+  - **Free credits & pricing:** AI Credits (free & API credits), Artificial Analysis leaderboard.
+- **Safety, focus & ergonomics:** Memory-only open/closed state (`quickLinksOpen`) preserved across `render()` without touching `localStorage`; multi-account + internet disclosure text; `>= 44px` single-column tap targets with `overflow-wrap: anywhere` and `0` horizontal overflow at `320px`/`390px`; base CSP (`connect-src 'self'`) unchanged.
+
 ## [3.7.1] · Android keyboard focus, expiring-stale prompt & Home polish (30 Dec 2026)
 
 Bounded mobile UX bug-fix pack (no storage key or data format change):
